@@ -24,6 +24,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'assign-role/:id',
+        loadComponent: () =>
+          import('./components/assign-role/assign-role')
+            .then(m => m.AssignRole)
+      },
+
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'
@@ -34,13 +41,13 @@ export const routes: Routes = [
 
   {
     path: '',
-    redirectTo: 'admin/dashboard',
+    redirectTo: 'login',
     pathMatch: 'full'
   },
 
   {
     path: '**',
-    redirectTo: 'admin/dashboard'
+    redirectTo: 'login'
   }
 
 ];
