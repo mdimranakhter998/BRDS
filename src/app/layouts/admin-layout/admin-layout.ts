@@ -1,37 +1,85 @@
 
-import { Component } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, OnInit, HostListener } from '@angular/core';
+import {
+  Router,
+  RouterOutlet,
+  RouterLink,
+  RouterLinkActive
+} from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AvatarModule } from 'primeng/avatar';
-import { InputTextModule } from 'primeng/inputtext';
+
+interface MenuItem {
+  label: string;
+  icon: string;
+  route?: string;
+  children?: MenuItem[];
+}
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, AvatarModule, InputTextModule],
-  styleUrl: './admin-layout.css',
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive
+  ],
   templateUrl: './admin-layout.html',
+  styleUrl: './admin-layout.css'
 })
-export class AdminLayout {
+export class AdminLayout implements OnInit {
 
   sidebarOpen = true;
+  masterOpen = false;
 
-  menuItems = [
-    { label: 'Dashboard', icon: 'pi pi-home', route: '/admin/dashboard' },
-    { label: 'Inspections', icon: 'pi pi-clipboard', route: '/admin/inspections' },
-    { label: 'Schools', icon: 'pi pi-building', route: '/admin/schools' },
-    { label: 'Districts', icon: 'pi pi-map', route: '/admin/districts' },
-    { label: 'Reports', icon: 'pi pi-chart-bar', route: '/admin/reports' }
-  ];
+  constructor(private router: Router) {}
 
-  managementItems = [
-    { label: 'Users', icon: 'pi pi-users', route: '/admin/users' },
-    { label: 'Settings', icon: 'pi pi-cog', route: '/admin/settings' },
-    { label: 'Help & Support', icon: 'pi pi-question-circle', route: '/admin/help' },
-    { label: 'Logout', icon: 'pi pi-sign-out', route: '/login' }
-  ];
+  ngOnInit() {
+    this.sidebarOpen = window.innerWidth > 768;
+
+    this.masterOpen = this.isMasterActive;
+  }
+
+  @HostListener('window:resize')
+  onResize() {
+    this.sidebarOpen = window.innerWidth > 768;
+  }
+
+  get isMasterActive(): boolean {
+    return this.router.url.startsWith('/admin/user');
+  }
+
+ menuItems: MenuItem[] = [
+  {
+    label: 'Dashboard',
+    icon: 'fa-solid fa-house',
+    route: '/admin/dashboard'
+  },
+  {
+    label: 'Master',
+    icon: 'fa-solid fa-layer-group',
+    children: [
+      {
+        label: 'User',
+        icon: 'fa-solid fa-users',
+        route: '/admin/users'
+      }
+    ]
+  }
+];
 
   toggleSidebar() {
     this.sidebarOpen = !this.sidebarOpen;
   }
+
+  closeSidebar() {
+    if (window.innerWidth <= 768) {
+      this.sidebarOpen = false;
+    }
+  }
+
+  toggleMaster() {
+    this.masterOpen = !this.masterOpen;
+  }
+
 }

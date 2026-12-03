@@ -1,0 +1,344 @@
+
+<div class="user-page container-fluid">
+
+  <div class="page-heading">
+    <div class="d-flex align-items-center gap-3">
+      <div class="heading-icon">
+        <i class="fa-solid fa-users"></i>
+      </div>
+      <div>
+        <h2>User Creation</h2>
+        <p>Create and manage user information</p>
+      </div>
+    </div>
+
+    <button
+      *ngIf="!showForm"
+      type="button"
+      class="btn-add"
+      (click)="openAddForm()">
+      <i class="fa-solid fa-plus me-2"></i>
+      Add New User
+    </button>
+  </div>
+
+  <div class="form-card" *ngIf="showForm">
+
+    <div class="card-heading">
+      <div>
+        <h3>
+          <i class="fa-solid fa-user-pen me-2"></i>
+          {{ isEditMode ? 'Edit User Details' : 'Add New User' }}
+        </h3>
+        <p>Fill in all required information</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-close-form"
+        (click)="cancelForm()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form [formGroup]="userForm" (ngSubmit)="saveUser()">
+
+      <div class="form-section-title">
+        <i class="fa-solid fa-user me-2"></i>
+        Personal Information
+      </div>
+
+      <div class="row g-3 form-grid">
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>User Type <span>*</span></label>
+
+          <ng-select
+            [items]="roles"
+            formControlName="role"
+            placeholder="Select User Type"
+            [searchable]="true"
+            [clearable]="true"
+            [class.is-invalid]="f['role'].touched && f['role'].invalid"
+            notFoundText="No user type found">
+          </ng-select>
+
+          <div class="invalid-feedback d-block"
+               *ngIf="f['role'].touched && f['role'].invalid">
+            Please select user type.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Full Name <span>*</span></label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="name"
+            placeholder="Enter full name"
+            [class.is-invalid]="f['name'].touched && f['name'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['name'].touched && f['name'].invalid">
+            Please enter a valid name (minimum 3 characters).
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Date of Birth <span>*</span></label>
+
+          <input
+            type="date"
+            class="form-control"
+            formControlName="dob"
+            [max]="today"
+            [class.is-invalid]="f['dob'].touched && f['dob'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['dob'].touched && f['dob'].invalid">
+            Date of birth is required.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Gender <span>*</span></label>
+
+          <ng-select
+            [items]="genders"
+            formControlName="gender"
+            placeholder="Select Gender"
+            [searchable]="true"
+            [clearable]="true"
+            [class.is-invalid]="f['gender'].touched && f['gender'].invalid"
+            notFoundText="No gender found">
+          </ng-select>
+
+          <div class="invalid-feedback d-block"
+               *ngIf="f['gender'].touched && f['gender'].invalid">
+            Please select gender.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Aadhaar Number <span>*</span></label>
+
+          <input
+            type="password"
+            class="form-control"
+            formControlName="aadhaar"
+            maxlength="12"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Enter 12 digit Aadhaar"
+            [class.is-invalid]="f['aadhaar'].touched && f['aadhaar'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['aadhaar'].touched && f['aadhaar'].invalid">
+            Enter a valid 12 digit Aadhaar number.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="form-section-title">
+        <i class="fa-solid fa-building me-2"></i>
+        Official Information
+      </div>
+
+      <div class="row g-3 form-grid">
+
+        
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Designation <span>*</span></label>
+
+          <ng-select
+            [items]="designations"
+            formControlName="designation"
+            placeholder="Select Designation"
+            [searchable]="true"
+            [clearable]="true"
+            [class.is-invalid]="f['designation'].touched && f['designation'].invalid"
+            notFoundText="No designation found">
+          </ng-select>
+
+          <div class="invalid-feedback d-block"
+               *ngIf="f['designation'].touched && f['designation'].invalid">
+            Please select designation.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>District <span>*</span></label>
+
+          <ng-select
+            [items]="districts"
+            bindLabel="name"
+            bindValue="name"
+            formControlName="district"
+            placeholder="Select District"
+            [searchable]="true"
+            [clearable]="true"
+            (change)="onDistrictChange()"
+            [class.is-invalid]="f['district'].touched && f['district'].invalid"
+            notFoundText="No district found">
+          </ng-select>
+
+          <div class="invalid-feedback d-block"
+               *ngIf="f['district'].touched && f['district'].invalid">
+            Please select district.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Block <span>*</span></label>
+
+          <ng-select
+            [items]="blockList"
+            formControlName="block"
+            placeholder="Select Block"
+            [searchable]="true"
+            [clearable]="true"
+            [disabled]="!userForm.get('district')?.value"
+            (change)="onBlockChange()"
+            [class.is-invalid]="f['block'].touched && f['block'].invalid"
+            notFoundText="No block found">
+          </ng-select>
+
+          <div class="invalid-feedback d-block"
+               *ngIf="f['block'].touched && f['block'].invalid">
+            Please select block.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Panchayat <span>*</span></label>
+
+          <ng-select
+            [items]="panchayatList"
+            formControlName="panchayat"
+            placeholder="Select Panchayat"
+            [searchable]="true"
+            [clearable]="true"
+            [disabled]="!userForm.get('block')?.value"
+            [class.is-invalid]="f['panchayat'].touched && f['panchayat'].invalid"
+            notFoundText="No panchayat found">
+          </ng-select>
+
+          <div class="invalid-feedback d-block"
+               *ngIf="f['panchayat'].touched && f['panchayat'].invalid">
+            Please select panchayat.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="form-section-title">
+        <i class="fa-solid fa-address-book me-2"></i>
+        Contact Information
+      </div>
+
+      <div class="row g-3 form-grid">
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Email Address <span>*</span></label>
+
+          <input
+            type="email"
+            class="form-control"
+            formControlName="email"
+            placeholder="example@email.com"
+            [class.is-invalid]="f['email'].touched && f['email'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['email'].touched && f['email'].invalid">
+            Enter a valid email address.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>Phone Number <span>*</span></label>
+
+          <input
+            type="tel"
+            class="form-control"
+            formControlName="phone"
+            maxlength="10"
+            inputmode="numeric"
+            placeholder="Enter 10 digit mobile number"
+            [class.is-invalid]="f['phone'].touched && f['phone'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['phone'].touched && f['phone'].invalid">
+            Enter a valid 10 digit mobile number.
+          </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>
+            Alternative Phone <small>(Optional)</small>
+          </label>
+
+          <input
+            type="tel"
+            class="form-control"
+            formControlName="altPhone"
+            maxlength="10"
+            inputmode="numeric"
+            placeholder="Enter alternative mobile number"
+            [class.is-invalid]="f['altPhone'].touched && f['altPhone'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['altPhone'].touched && f['altPhone'].invalid">
+            Enter a valid 10 digit alternative number.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+
+        <div class="required-note">
+          <span>*</span>
+          All fields are mandatory except Alternative Phone.
+        </div>
+
+        <div class="d-flex gap-2">
+
+          <button
+            type="button"
+            class="btn-cancel"
+            (click)="cancelForm()">
+            Cancel
+          </button>
+
+          <button
+            *ngIf="userForm.valid"
+            type="submit"
+            class="btn-submit">
+            <i class="fa-solid fa-check me-2"></i>
+            {{ isEditMode ? 'Update User' : 'Submit User' }}
+          </button>
+
+        </div>
+
+      </div>
+
+      <div class="validation-note" *ngIf="userForm.invalid">
+        <i class="fa-solid fa-circle-info me-1"></i>
+        Complete all mandatory fields correctly to enable submission.
+      </div>
+
+    </form>
+
+  </div>
+
+  <div class="empty-form-state" *ngIf="!showForm">
+    <div class="empty-icon">
+      <i class="fa-solid fa-user-plus"></i>
+    </div>
+    <h4>Create New User</h4>
+    <p>Click on Add New User to enter user details.</p>
+  </div>
+
+</div>
