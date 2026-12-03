@@ -12,14 +12,14 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/district/dashboard/dashboard')
+          import('./pages/department/dashboard/dashboard')
             .then(m => m.Dashboard)
       },
 
       {
         path: 'users',
         loadComponent: () =>
-          import('./pages/district/master/user/user')
+          import('./components/user/user')
             .then(m => m.User)
       },
 
