@@ -1,27 +1,6 @@
 
 <div class="user-page container-fluid">
 
-  <div class="page-heading">
-    <div class="d-flex align-items-center gap-3">
-      <div class="heading-icon">
-        <i class="fa-solid fa-users"></i>
-      </div>
-      <div>
-        <h2>User Creation</h2>
-        <p>Create and manage user information</p>
-      </div>
-    </div>
-
-    <button
-      *ngIf="!showForm"
-      type="button"
-      class="btn-add"
-      (click)="openAddForm()">
-      <i class="fa-solid fa-plus me-2"></i>
-      Add New User
-    </button>
-  </div>
-
   <div class="form-card" *ngIf="showForm">
 
     <div class="card-heading">
@@ -35,9 +14,10 @@
 
       <button
         type="button"
-        class="btn-close-form"
+        class="btn-user-list"
         (click)="cancelForm()">
-        <i class="fa-solid fa-xmark"></i>
+        <i class="fa-solid fa-list-ul me-2"></i>
+        User List
       </button>
     </div>
 
@@ -52,7 +32,6 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>User Type <span>*</span></label>
-
           <ng-select
             [items]="roles"
             formControlName="role"
@@ -62,7 +41,6 @@
             [class.is-invalid]="f['role'].touched && f['role'].invalid"
             notFoundText="No user type found">
           </ng-select>
-
           <div class="invalid-feedback d-block"
                *ngIf="f['role'].touched && f['role'].invalid">
             Please select user type.
@@ -71,30 +49,29 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Full Name <span>*</span></label>
-
           <input
             type="text"
             class="form-control"
             formControlName="name"
             placeholder="Enter full name"
+            (input)="allowOnlyNameCharacters($event)"
+            maxlength="100"
+            autocomplete="off"
             [class.is-invalid]="f['name'].touched && f['name'].invalid">
-
           <div class="invalid-feedback"
                *ngIf="f['name'].touched && f['name'].invalid">
-            Please enter a valid name (minimum 3 characters).
+            Please enter a valid name (only alphabets and spaces, minimum 3 characters).
           </div>
         </div>
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Date of Birth <span>*</span></label>
-
           <input
             type="date"
             class="form-control"
             formControlName="dob"
             [max]="today"
             [class.is-invalid]="f['dob'].touched && f['dob'].invalid">
-
           <div class="invalid-feedback"
                *ngIf="f['dob'].touched && f['dob'].invalid">
             Date of birth is required.
@@ -103,17 +80,15 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Gender <span>*</span></label>
-
           <ng-select
             [items]="genders"
             formControlName="gender"
             placeholder="Select Gender"
-            [searchable]="true"
+            [searchable]="false"
             [clearable]="true"
             [class.is-invalid]="f['gender'].touched && f['gender'].invalid"
             notFoundText="No gender found">
           </ng-select>
-
           <div class="invalid-feedback d-block"
                *ngIf="f['gender'].touched && f['gender'].invalid">
             Please select gender.
@@ -122,9 +97,8 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Aadhaar Number <span>*</span></label>
-
           <input
-            type="password"
+            type="text"
             class="form-control"
             formControlName="aadhaar"
             maxlength="12"
@@ -132,7 +106,6 @@
             autocomplete="off"
             placeholder="Enter 12 digit Aadhaar"
             [class.is-invalid]="f['aadhaar'].touched && f['aadhaar'].invalid">
-
           <div class="invalid-feedback"
                *ngIf="f['aadhaar'].touched && f['aadhaar'].invalid">
             Enter a valid 12 digit Aadhaar number.
@@ -148,10 +121,8 @@
 
       <div class="row g-3 form-grid">
 
-        
         <div class="col-12 col-md-6 col-lg-4">
           <label>Designation <span>*</span></label>
-
           <ng-select
             [items]="designations"
             formControlName="designation"
@@ -161,7 +132,6 @@
             [class.is-invalid]="f['designation'].touched && f['designation'].invalid"
             notFoundText="No designation found">
           </ng-select>
-
           <div class="invalid-feedback d-block"
                *ngIf="f['designation'].touched && f['designation'].invalid">
             Please select designation.
@@ -170,7 +140,6 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>District <span>*</span></label>
-
           <ng-select
             [items]="districts"
             bindLabel="name"
@@ -183,7 +152,6 @@
             [class.is-invalid]="f['district'].touched && f['district'].invalid"
             notFoundText="No district found">
           </ng-select>
-
           <div class="invalid-feedback d-block"
                *ngIf="f['district'].touched && f['district'].invalid">
             Please select district.
@@ -192,7 +160,6 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Block <span>*</span></label>
-
           <ng-select
             [items]="blockList"
             formControlName="block"
@@ -204,7 +171,6 @@
             [class.is-invalid]="f['block'].touched && f['block'].invalid"
             notFoundText="No block found">
           </ng-select>
-
           <div class="invalid-feedback d-block"
                *ngIf="f['block'].touched && f['block'].invalid">
             Please select block.
@@ -213,7 +179,6 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Panchayat <span>*</span></label>
-
           <ng-select
             [items]="panchayatList"
             formControlName="panchayat"
@@ -224,7 +189,6 @@
             [class.is-invalid]="f['panchayat'].touched && f['panchayat'].invalid"
             notFoundText="No panchayat found">
           </ng-select>
-
           <div class="invalid-feedback d-block"
                *ngIf="f['panchayat'].touched && f['panchayat'].invalid">
             Please select panchayat.
@@ -242,23 +206,30 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Email Address <span>*</span></label>
-
           <input
             type="email"
             class="form-control"
             formControlName="email"
-            placeholder="example@email.com"
+            placeholder="Enter email address"
+            maxlength="254"
+            autocomplete="email"
             [class.is-invalid]="f['email'].touched && f['email'].invalid">
-
           <div class="invalid-feedback"
-               *ngIf="f['email'].touched && f['email'].invalid">
-            Enter a valid email address.
+               *ngIf="f['email'].touched && f['email'].hasError('required')">
+            Email address is required.
+          </div>
+          <div class="invalid-feedback"
+               *ngIf="f['email'].touched && f['email'].hasError('email')">
+            Please enter a valid email address.
+          </div>
+          <div class="invalid-feedback"
+               *ngIf="f['email'].touched && f['email'].hasError('maxlength')">
+            Email cannot exceed 254 characters.
           </div>
         </div>
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Phone Number <span>*</span></label>
-
           <input
             type="tel"
             class="form-control"
@@ -266,8 +237,8 @@
             maxlength="10"
             inputmode="numeric"
             placeholder="Enter 10 digit mobile number"
+            (input)="allowOnlyNumbers($event)"
             [class.is-invalid]="f['phone'].touched && f['phone'].invalid">
-
           <div class="invalid-feedback"
                *ngIf="f['phone'].touched && f['phone'].invalid">
             Enter a valid 10 digit mobile number.
@@ -275,10 +246,7 @@
         </div>
 
         <div class="col-12 col-md-6 col-lg-4">
-          <label>
-            Alternative Phone <small>(Optional)</small>
-          </label>
-
+          <label>Alternative Phone <small>(Optional)</small></label>
           <input
             type="tel"
             class="form-control"
@@ -286,8 +254,8 @@
             maxlength="10"
             inputmode="numeric"
             placeholder="Enter alternative mobile number"
+            (input)="allowOnlyNumbers($event)"
             [class.is-invalid]="f['altPhone'].touched && f['altPhone'].invalid">
-
           <div class="invalid-feedback"
                *ngIf="f['altPhone'].touched && f['altPhone'].invalid">
             Enter a valid 10 digit alternative number.
@@ -297,31 +265,17 @@
       </div>
 
       <div class="form-actions">
-
         <div class="required-note">
-          <span>*</span>
-          All fields are mandatory except Alternative Phone.
+          
         </div>
 
-        <div class="d-flex gap-2">
-
-          <button
-            type="button"
-            class="btn-cancel"
-            (click)="cancelForm()">
-            Cancel
-          </button>
-
-          <button
-            *ngIf="userForm.valid"
-            type="submit"
-            class="btn-submit">
-            <i class="fa-solid fa-check me-2"></i>
-            {{ isEditMode ? 'Update User' : 'Submit User' }}
-          </button>
-
-        </div>
-
+        <button
+          type="submit"
+          class="btn-submit"
+          [disabled]="userForm.invalid">
+          <i class="fa-solid fa-check me-2"></i>
+          {{ isEditMode ? 'Update' : 'Create' }}
+        </button>
       </div>
 
       <div class="validation-note" *ngIf="userForm.invalid">
@@ -330,15 +284,16 @@
       </div>
 
     </form>
-
   </div>
 
-  <div class="empty-form-state" *ngIf="!showForm">
-    <div class="empty-icon">
-      <i class="fa-solid fa-user-plus"></i>
-    </div>
-    <h4>Create New User</h4>
-    <p>Click on Add New User to enter user details.</p>
-  </div>
+  <app-user-list
+    *ngIf="!showForm"
+    [users]="users"
+    [roles]="roles"
+    (add)="openAddForm()"
+    (edit)="editUser($event)"
+    (delete)="deleteUser($event)"
+    (assignRole)="assignUserRole($event)">
+  </app-user-list>
 
 </div>

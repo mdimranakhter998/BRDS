@@ -1,0 +1,227 @@
+
+<div class="user-list-page">
+
+  <div class="list-toolbar">
+
+    <div>
+      <h4>
+        <i class="fa-solid fa-users me-2"></i>
+        User List
+      </h4>
+      <p>View and manage all registered users</p>
+    </div>
+
+    <div class="toolbar-right">
+
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input
+          type="text"
+          placeholder="Search users..."
+          [value]="searchTerm"
+          (input)="onSearch($any($event.target).value)">
+      </div>
+
+      <select
+        class="page-size"
+        [value]="pageSize"
+        (change)="onPageSizeChange(+$any($event.target).value)">
+        <option [value]="5">5 Records</option>
+        <option [value]="10">10 Records</option>
+        <option [value]="25">25 Records</option>
+        <option [value]="50">50 Records</option>
+      </select>
+
+      <button
+        type="button"
+        class="btn-add"
+        (click)="add.emit()">
+        <i class="fa-solid fa-plus me-2"></i>
+        Add New User
+      </button>
+
+    </div>
+
+  </div>
+
+  <div class="list-card">
+
+    <div class="table-responsive">
+
+      <table class="table user-table align-middle">
+
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User Type</th>
+            <th>Full Name</th>
+            <th>Date of Birth</th>
+            <th>Gender</th>
+            <th>Aadhaar Number</th>
+            <th>Designation</th>
+            <th>District</th>
+            <th>Block</th>
+            <th>Panchayat</th>
+            <th>Email Address</th>
+            <th>Phone Number</th>
+            <th>Alternative Phone</th>
+            <th>Assign Role</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let user of paginatedUsers; let i = index">
+
+            <td class="serial-number">
+              {{ (currentPage - 1) * pageSize + i + 1 }}
+            </td>
+
+            <td>
+              <span class="role-badge">
+                {{ user.role }}
+              </span>
+            </td>
+
+            <td>
+              <div class="user-name">{{ user.name }}</div>
+            </td>
+
+            <td>{{ user.dob | date:'dd-MM-yyyy' }}</td>
+
+            <td>{{ user.gender }}</td>
+
+            <td class="aadhaar-text">
+              {{ user.aadhaar ? 'XXXX XXXX ' + user.aadhaar.slice(-4) : '-' }}
+            </td>
+
+            <td>{{ user.designation }}</td>
+
+            <td>{{ user.district }}</td>
+
+            <td>{{ user.block }}</td>
+
+            <td>{{ user.panchayat }}</td>
+
+            <td>
+              <span class="email-text">{{ user.email }}</span>
+            </td>
+
+            <td>{{ user.phone }}</td>
+
+            <td>{{ user.altPhone || '-' }}</td>
+
+            <td>
+              <div class="assign-role-control">
+
+                <ng-select
+                  [items]="roles"
+                  [(ngModel)]="selectedRoles[user.id]"
+                  placeholder="Select Role"
+                  [searchable]="true"
+                  [clearable]="false"
+                  appendTo="body"
+                  notFoundText="No role found">
+                </ng-select>
+
+                <button
+                  type="button"
+                  class="btn-assign"
+                  [disabled]="!selectedRoles[user.id]"
+                  (click)="saveAssignedRole(user)"
+                  title="Save assigned role">
+                  <i class="fa-solid fa-check"></i>
+                </button>
+
+              </div>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button
+                  type="button"
+                  class="action-btn edit-btn"
+                  title="Edit User"
+                  (click)="editUser(user)">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn delete-btn"
+                  title="Delete User"
+                  (click)="deleteUser(user.id)">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredUsers.length === 0">
+            <td colspan="15">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <i class="fa-solid fa-users-slash"></i>
+                </div>
+                <h5>No Users Found</h5>
+                <p>
+                  {{ searchTerm
+                    ? 'No records match your search.'
+                    : 'No users have been created yet.' }}
+                </p>
+              </div>
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="pagination-area" *ngIf="filteredUsers.length > 0">
+
+      <div class="pagination-info">
+        Showing <strong>{{ startRecord }}</strong> to
+        <strong>{{ endRecord }}</strong> of
+        <strong>{{ filteredUsers.length }}</strong> users
+      </div>
+
+      <div class="pagination-controls">
+
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage === 1"
+          (click)="changePage(currentPage - 1)">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+
+        <button
+          type="button"
+          class="page-btn"
+          *ngFor="let page of pageNumbers"
+          [class.active]="currentPage === page"
+          (click)="changePage(page)">
+          {{ page }}
+        </button>
+
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage === totalPages"
+          (click)="changePage(currentPage + 1)">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

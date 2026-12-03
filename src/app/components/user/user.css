@@ -16,63 +16,14 @@
   background: #eef3f9;
 }
 
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 22px;
-}
-
-.heading-icon {
-  width: 46px;
-  height: 46px;
-  background: #dcecff;
-  color: #0969c7;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  font-size: 20px;
-}
-
-.page-heading h2 {
-  font-size: 21px;
-  font-weight: 700;
-  margin: 0;
-  color: #123456;
-}
-
-.page-heading p {
-  font-size: 12px;
-  margin: 5px 0 0;
-  color: #728197;
-}
-
-.btn-add {
-  background: #0969c7;
-  color: #fff;
-  border: none;
-  border-radius: 7px;
-  padding: 11px 17px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: .2s;
-}
-
-.btn-add:hover,
-.btn-submit:hover {
-  background: #07549f;
-  color: #fff;
-}
+/* Form Card */
 
 .form-card {
   background: #fff;
   border: 1px solid #e1e9f2;
   border-radius: 11px;
-  box-shadow: 0 3px 12px rgba(30,60,90,.045);
-  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(30, 60, 90, .045);
+  overflow: visible;
 }
 
 .card-heading {
@@ -80,7 +31,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 15px;
   border-bottom: 1px solid #e8edf3;
+  border-radius: 11px 11px 0 0;
 }
 
 .card-heading h3 {
@@ -100,20 +53,29 @@
   color: #78879b;
 }
 
-.btn-close-form {
-  width: 34px;
-  height: 34px;
-  border: none;
-  background: #f0f3f7;
-  color: #53657a;
-  border-radius: 7px;
+/* User List Button */
+
+.btn-user-list {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #cbdced;
+  background: #eef6ff;
+  color: #0969c7;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
+  transition: .2s;
+  white-space: nowrap;
 }
 
-.btn-close-form:hover {
-  background: #ffe9e9;
-  color: #d32f2f;
+.btn-user-list:hover {
+  background: #0969c7;
+  color: #fff;
+  border-color: #0969c7;
 }
+
+/* Section Heading */
 
 .form-section-title {
   margin: 22px 22px 15px;
@@ -123,6 +85,8 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+/* Form Grid */
 
 .form-grid {
   padding: 0 22px;
@@ -146,8 +110,9 @@
   font-weight: 400;
 }
 
-.form-grid .form-control,
-.form-grid .form-select {
+/* Input Fields */
+
+.form-grid .form-control {
   width: 100%;
   height: 41px;
   border: 1px solid #dce4ed;
@@ -155,169 +120,50 @@
   font-size: 12px;
   color: #273e56;
   box-shadow: none;
+  background-color: #fff;
 }
 
-.form-grid .form-control:focus,
-.form-grid .form-select:focus {
+.form-grid .form-control:focus {
   border-color: #2785d1;
-  box-shadow: 0 0 0 3px rgba(39,133,209,.09);
+  box-shadow: 0 0 0 3px rgba(39, 133, 209, .09);
 }
 
 .form-grid .form-control::placeholder {
   color: #a3afbd;
 }
 
-.form-grid .form-control.is-invalid,
-.form-grid .form-select.is-invalid {
+.form-grid .form-control.is-invalid {
   border-color: #dc3545;
 }
 
 .form-grid .invalid-feedback {
   font-size: 10px;
+  margin-top: 4px;
 }
 
-.form-actions {
-  margin-top: 25px;
-  padding: 17px 22px;
-  background: #f8fafc;
-  border-top: 1px solid #e7edf4;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
+/* Datepicker */
 
-.required-note {
-  font-size: 11px;
-  color: #758399;
-}
-
-.btn-cancel,
-.btn-submit {
-  padding: 10px 19px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
+.date-picker-input {
+  height: 41px;
   cursor: pointer;
-}
-
-.btn-cancel {
   background: #fff;
-  border: 1px solid #d5dee8;
-  color: #53657a;
+  color: #273e56;
 }
 
-.btn-cancel:hover {
-  background: #edf1f5;
+.date-picker-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: .8;
+  width: 18px;
+  height: 18px;
 }
 
-.btn-submit {
-  background: #0871c5;
-  color: #fff;
-  border: 1px solid #0871c5;
+.date-picker-input:focus {
+  border-color: #2785d1;
+  box-shadow: 0 0 0 3px rgba(39, 133, 209, .09);
 }
 
-.validation-note {
-  padding: 0 22px 17px;
-  color: #a27621;
-  font-size: 11px;
-}
+/* Ng Select */
 
-.empty-form-state {
-  min-height: 300px;
-  background: #fff;
-  border: 1px solid #e1e9f2;
-  border-radius: 11px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 30px;
-}
-
-.empty-icon {
-  width: 65px;
-  height: 65px;
-  background: #e4f0ff;
-  color: #0969c7;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 27px;
-  margin-bottom: 15px;
-}
-
-.empty-form-state h4 {
-  font-size: 17px;
-  color: #153b60;
-  font-weight: 700;
-  margin: 0 0 8px;
-}
-
-.empty-form-state p {
-  color: #8491a2;
-  font-size: 12px;
-  margin: 0;
-}
-
-@media (max-width: 768px) {
-
-  .user-page {
-    padding: 12px;
-  }
-
-  .page-heading {
-    align-items: flex-start;
-  }
-
-  .page-heading h2 {
-    font-size: 17px;
-  }
-
-  .page-heading p {
-    font-size: 10px;
-  }
-
-  .btn-add {
-    padding: 10px;
-    font-size: 11px;
-    white-space: nowrap;
-  }
-
-  .form-section-title {
-    margin-left: 15px;
-    margin-right: 15px;
-  }
-
-  .form-grid {
-    padding: 0 15px;
-  }
-
-  .card-heading {
-    padding: 15px;
-  }
-
-  .form-actions {
-    padding: 15px;
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-}
-
-@media (max-width: 480px) {
-
-  .page-heading {
-    flex-wrap: wrap;
-  }
-
-  .page-heading .btn-add {
-    width: 100%;
-  }
-
-}
 .form-grid ng-select {
   display: block;
   width: 100%;
@@ -332,6 +178,7 @@
   border-radius: 6px;
   box-shadow: none;
   font-size: 12px;
+  background: #fff;
 }
 
 .form-grid ng-select.ng-select-focused .ng-select-container {
@@ -362,11 +209,32 @@
   border-color: #2785d1;
 }
 
+.form-grid ng-select.ng-select-disabled .ng-select-container {
+  background: #f3f5f8;
+  cursor: not-allowed;
+}
+
+.form-grid ng-select.is-invalid .ng-select-container {
+  border-color: #dc3545;
+}
+
+.form-grid ng-select.is-invalid.ng-select-focused .ng-select-container {
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, .08);
+}
+
+.form-grid .invalid-feedback.d-block {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+/* Dropdown Panel */
+
 .ng-dropdown-panel {
   border: 1px solid #dce4ed;
   border-radius: 6px;
   box-shadow: 0 5px 15px rgba(30, 60, 90, .12);
   font-size: 12px;
+  z-index: 1060;
 }
 
 .ng-dropdown-panel .ng-dropdown-panel-items {
@@ -393,20 +261,124 @@
   color: #a3afbd;
 }
 
-.form-grid ng-select.ng-select-disabled .ng-select-container {
-  background: #f3f5f8;
+/* Form Actions */
+
+.form-actions {
+  margin-top: 25px;
+  padding: 17px 22px;
+  background: #f8fafc;
+  border-top: 1px solid #e7edf4;
+  border-radius: 0 0 11px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.required-note {
+  font-size: 11px;
+  color: #758399;
+}
+
+.btn-submit {
+  padding: 10px 19px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #0871c5;
+  color: #fff;
+  border: 1px solid #0871c5;
+  transition: .2s;
+}
+
+.btn-submit:not(:disabled):hover {
+  background: #07549f;
+  border-color: #07549f;
+}
+
+.btn-submit:disabled {
+  background: #aab9c9;
+  border-color: #aab9c9;
+  color: #fff;
   cursor: not-allowed;
+  opacity: .75;
 }
 
-.form-grid ng-select.is-invalid .ng-select-container {
-  border-color: #dc3545;
+.validation-note {
+  padding: 0 22px 17px;
+  color: #a27621;
+  font-size: 11px;
 }
 
-.form-grid ng-select.is-invalid.ng-select-focused .ng-select-container {
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, .08);
+/* Responsive */
+
+@media (max-width: 768px) {
+
+  .user-page {
+    padding: 12px;
+  }
+
+  .card-heading {
+    padding: 15px;
+  }
+
+  .card-heading h3 {
+    font-size: 15px;
+  }
+
+  .card-heading p {
+    font-size: 11px;
+  }
+
+  .form-section-title {
+    margin-left: 15px;
+    margin-right: 15px;
+  }
+
+  .form-grid {
+    padding: 0 15px;
+  }
+
+  .form-actions {
+    padding: 15px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .btn-submit {
+    width: 100%;
+  }
+
+  .btn-user-list {
+    white-space: nowrap;
+  }
+
 }
 
-.form-grid .invalid-feedback.d-block {
-  font-size: 10px;
-  margin-top: 4px;
+@media (max-width: 480px) {
+
+  .user-page {
+    padding: 9px;
+  }
+
+  .card-heading {
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .card-heading h3 {
+    font-size: 14px;
+  }
+
+  .card-heading p {
+    font-size: 10px;
+  }
+
+  .btn-user-list {
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
 }
+  

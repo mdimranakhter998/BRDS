@@ -12,7 +12,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/department/dashboard/dashboard')
+          import('./pages/district/dashboard/dashboard')
             .then(m => m.Dashboard)
       },
 
