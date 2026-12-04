@@ -32,6 +32,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>User Type <span>*</span></label>
+
           <ng-select
             [items]="roles"
             formControlName="role"
@@ -41,6 +42,7 @@
             [class.is-invalid]="f['role'].touched && f['role'].invalid"
             notFoundText="No user type found">
           </ng-select>
+
           <div class="invalid-feedback d-block"
                *ngIf="f['role'].touched && f['role'].invalid">
             Please select user type.
@@ -49,6 +51,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Full Name <span>*</span></label>
+
           <input
             type="text"
             class="form-control"
@@ -58,6 +61,7 @@
             maxlength="100"
             autocomplete="off"
             [class.is-invalid]="f['name'].touched && f['name'].invalid">
+
           <div class="invalid-feedback"
                *ngIf="f['name'].touched && f['name'].invalid">
             Please enter a valid name (only alphabets and spaces, minimum 3 characters).
@@ -66,20 +70,46 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Date of Birth <span>*</span></label>
-          <input
-            type="date"
-            class="form-control"
-            formControlName="dob"
-            [max]="today"
-            [class.is-invalid]="f['dob'].touched && f['dob'].invalid">
-          <div class="invalid-feedback"
-               *ngIf="f['dob'].touched && f['dob'].invalid">
-            Date of birth is required.
-          </div>
+
+          <mat-form-field
+            appearance="outline"
+            class="dob-field"
+            subscriptSizing="dynamic">
+
+            <input
+              matInput
+              [matDatepicker]="dobPicker"
+              formControlName="dob"
+              [min]="minDobDate"
+              [max]="maxDobDate"
+              placeholder="DD/MM/YYYY"
+              readonly>
+
+            <mat-datepicker-toggle
+              matIconSuffix
+              [for]="dobPicker">
+            </mat-datepicker-toggle>
+
+            <mat-datepicker #dobPicker></mat-datepicker>
+
+            <mat-error *ngIf="f['dob'].hasError('required')">
+              Date of birth is required.
+            </mat-error>
+
+            <mat-error *ngIf="f['dob'].hasError('matDatepickerMin')">
+              Date cannot be before 01/01/1950.
+            </mat-error>
+
+            <mat-error *ngIf="f['dob'].hasError('matDatepickerMax')">
+              Future date is not allowed.
+            </mat-error>
+
+          </mat-form-field>
         </div>
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Gender <span>*</span></label>
+
           <ng-select
             [items]="genders"
             formControlName="gender"
@@ -89,6 +119,7 @@
             [class.is-invalid]="f['gender'].touched && f['gender'].invalid"
             notFoundText="No gender found">
           </ng-select>
+
           <div class="invalid-feedback d-block"
                *ngIf="f['gender'].touched && f['gender'].invalid">
             Please select gender.
@@ -97,16 +128,30 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Aadhaar Number <span>*</span></label>
-          <input
-            type="text"
-            class="form-control"
-            formControlName="aadhaar"
-            maxlength="12"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="Enter 12 digit Aadhaar"
-            [class.is-invalid]="f['aadhaar'].touched && f['aadhaar'].invalid">
-          <div class="invalid-feedback"
+
+          <div class="password-input-wrapper">
+            <input
+              [type]="showAadhaar ? 'text' : 'password'"
+              class="form-control"
+              formControlName="aadhaar"
+              maxlength="12"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="Enter 12 digit Aadhaar"
+              (input)="allowOnlyAadhaarNumbers($event)"
+              [class.is-invalid]="f['aadhaar'].touched && f['aadhaar'].invalid">
+
+            <button
+              type="button"
+              class="eye-toggle"
+              (click)="toggleAadhaarVisibility()"
+              [attr.aria-label]="showAadhaar ? 'Hide Aadhaar number' : 'Show Aadhaar number'"
+              [attr.title]="showAadhaar ? 'Hide Aadhaar number' : 'Show Aadhaar number'">
+              <i [class]="showAadhaar ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+            </button>
+          </div>
+
+          <div class="invalid-feedback d-block"
                *ngIf="f['aadhaar'].touched && f['aadhaar'].invalid">
             Enter a valid 12 digit Aadhaar number.
           </div>
@@ -123,6 +168,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Designation <span>*</span></label>
+
           <ng-select
             [items]="designations"
             formControlName="designation"
@@ -132,6 +178,7 @@
             [class.is-invalid]="f['designation'].touched && f['designation'].invalid"
             notFoundText="No designation found">
           </ng-select>
+
           <div class="invalid-feedback d-block"
                *ngIf="f['designation'].touched && f['designation'].invalid">
             Please select designation.
@@ -140,6 +187,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>District <span>*</span></label>
+
           <ng-select
             [items]="districts"
             bindLabel="name"
@@ -152,6 +200,7 @@
             [class.is-invalid]="f['district'].touched && f['district'].invalid"
             notFoundText="No district found">
           </ng-select>
+
           <div class="invalid-feedback d-block"
                *ngIf="f['district'].touched && f['district'].invalid">
             Please select district.
@@ -160,6 +209,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Block <span>*</span></label>
+
           <ng-select
             [items]="blockList"
             formControlName="block"
@@ -171,6 +221,7 @@
             [class.is-invalid]="f['block'].touched && f['block'].invalid"
             notFoundText="No block found">
           </ng-select>
+
           <div class="invalid-feedback d-block"
                *ngIf="f['block'].touched && f['block'].invalid">
             Please select block.
@@ -179,6 +230,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Panchayat <span>*</span></label>
+
           <ng-select
             [items]="panchayatList"
             formControlName="panchayat"
@@ -189,6 +241,7 @@
             [class.is-invalid]="f['panchayat'].touched && f['panchayat'].invalid"
             notFoundText="No panchayat found">
           </ng-select>
+
           <div class="invalid-feedback d-block"
                *ngIf="f['panchayat'].touched && f['panchayat'].invalid">
             Please select panchayat.
@@ -206,6 +259,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Email Address <span>*</span></label>
+
           <input
             type="email"
             class="form-control"
@@ -214,14 +268,17 @@
             maxlength="254"
             autocomplete="email"
             [class.is-invalid]="f['email'].touched && f['email'].invalid">
+
           <div class="invalid-feedback"
                *ngIf="f['email'].touched && f['email'].hasError('required')">
             Email address is required.
           </div>
+
           <div class="invalid-feedback"
                *ngIf="f['email'].touched && f['email'].hasError('email')">
             Please enter a valid email address.
           </div>
+
           <div class="invalid-feedback"
                *ngIf="f['email'].touched && f['email'].hasError('maxlength')">
             Email cannot exceed 254 characters.
@@ -230,6 +287,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Phone Number <span>*</span></label>
+
           <input
             type="tel"
             class="form-control"
@@ -239,6 +297,7 @@
             placeholder="Enter 10 digit mobile number"
             (input)="allowOnlyNumbers($event)"
             [class.is-invalid]="f['phone'].touched && f['phone'].invalid">
+
           <div class="invalid-feedback"
                *ngIf="f['phone'].touched && f['phone'].invalid">
             Enter a valid 10 digit mobile number.
@@ -247,6 +306,7 @@
 
         <div class="col-12 col-md-6 col-lg-4">
           <label>Alternative Phone <small>(Optional)</small></label>
+
           <input
             type="tel"
             class="form-control"
@@ -256,6 +316,7 @@
             placeholder="Enter alternative mobile number"
             (input)="allowOnlyNumbers($event)"
             [class.is-invalid]="f['altPhone'].touched && f['altPhone'].invalid">
+
           <div class="invalid-feedback"
                *ngIf="f['altPhone'].touched && f['altPhone'].invalid">
             Enter a valid 10 digit alternative number.
@@ -264,18 +325,71 @@
 
       </div>
 
-      <div class="form-actions">
-        <div class="required-note">
-          
+      <div class="form-section-title">
+        <i class="fa-solid fa-shield-halved me-2"></i>
+        Account Credentials
+      </div>
+
+      <div class="row g-3 form-grid">
+
+        <div class="col-12 col-md-6 col-lg-4">
+          <label>User ID <span>*</span></label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="userId"
+            placeholder="Enter user ID"
+            minlength="4"
+            maxlength="20"
+            autocomplete="off"
+            [class.is-invalid]="f['userId'].touched && f['userId'].invalid">
+
+          <div class="invalid-feedback"
+               *ngIf="f['userId'].touched && f['userId'].hasError('required')">
+            User ID is required.
+          </div>
+
+          <div class="invalid-feedback"
+               *ngIf="f['userId'].touched && (f['userId'].hasError('minlength') || f['userId'].hasError('maxlength'))">
+            User ID must be between 4 and 20 characters.
+          </div>
+
+          <div class="invalid-feedback"
+               *ngIf="f['userId'].touched && f['userId'].hasError('pattern')">
+            Start with a letter. Only letters, numbers, dot and underscore are allowed.
+          </div>
+
+          <div class="invalid-feedback"
+               *ngIf="f['userId'].touched && f['userId'].hasError('userIdTaken')">
+            This User ID is already registered. Please choose another.
+          </div>
+
+          <small class="field-hint">
+            Example: brds_admin01
+          </small>
         </div>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button
+          type="button"
+          class="btn-clear"
+          (click)="clearForm()">
+          <i class="fa-solid fa-rotate-left me-2"></i>
+          Clear
+        </button>
 
         <button
           type="submit"
           class="btn-submit"
           [disabled]="userForm.invalid">
           <i class="fa-solid fa-check me-2"></i>
-          {{ isEditMode ? 'Update' : 'Create' }}
+          {{ isEditMode ? 'Update' : 'Save' }}
         </button>
+
       </div>
 
       <div class="validation-note" *ngIf="userForm.invalid">
@@ -284,6 +398,7 @@
       </div>
 
     </form>
+
   </div>
 
   <app-user-list

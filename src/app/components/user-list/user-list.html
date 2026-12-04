@@ -1,226 +1,313 @@
 
-<div class="user-list-page">
+<div class="user-list-container">
 
-  <div class="list-toolbar">
+  <!-- Page Header -->
+  <div class="list-header">
 
-    <div>
-      <h4>
-        <i class="fa-solid fa-users me-2"></i>
-        User List
-      </h4>
-      <p>View and manage all registered users</p>
-    </div>
-
-    <div class="toolbar-right">
-
-      <div class="search-box">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <input
-          type="text"
-          placeholder="Search users..."
-          [value]="searchTerm"
-          (input)="onSearch($any($event.target).value)">
+    <div class="header-title">
+      <div class="title-icon">
+        <i class="fa-solid fa-users"></i>
       </div>
 
-      <select
-        class="page-size"
-        [value]="pageSize"
-        (change)="onPageSizeChange(+$any($event.target).value)">
-        <option [value]="5">5 Records</option>
-        <option [value]="10">10 Records</option>
-        <option [value]="25">25 Records</option>
-        <option [value]="50">50 Records</option>
-      </select>
+      <div>
+        <h3>User Management</h3>
+        <p>Manage registered users and their portal access</p>
+      </div>
+    </div>
 
-      <button
-        type="button"
-        class="btn-add"
-        (click)="add.emit()">
-        <i class="fa-solid fa-plus me-2"></i>
-        Add New User
-      </button>
+    <button type="button" class="add-user-btn" (click)="add.emit()">
+      <i class="fa-solid fa-plus"></i>
+      <span>Add New User</span>
+    </button>
 
+  </div>
+
+  <!-- Search -->
+  <div class="table-toolbar">
+
+    <div class="search-box">
+
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-icon matPrefix>search</mat-icon>
+
+        <input
+          matInput
+          placeholder="Search users..."
+          [value]="searchTerm"
+          (input)="applyFilter($event)">
+
+        <button
+          *ngIf="searchTerm"
+          mat-icon-button
+          matSuffix
+          type="button"
+          aria-label="Clear search"
+          (click)="clearSearch()">
+
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-form-field>
+
+    </div>
+
+    <div class="record-info">
+      <i class="fa-solid fa-users"></i>
+      <span>{{ dataSource.filteredData.length }} Records</span>
     </div>
 
   </div>
 
-  <div class="list-card">
+  <!-- Table -->
+  <div class="table-wrapper">
 
-    <div class="table-responsive">
+    <table mat-table
+           [dataSource]="dataSource"
+           matSort
+           matSortDisableClear
+           class="user-material-table">
 
-      <table class="table user-table align-middle">
+      <!-- Serial Number -->
+      <ng-container matColumnDef="serial">
+        <th mat-header-cell *matHeaderCellDef> S.No. </th>
 
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>User Type</th>
-            <th>Full Name</th>
-            <th>Date of Birth</th>
-            <th>Gender</th>
-            <th>Aadhaar Number</th>
-            <th>Designation</th>
-            <th>District</th>
-            <th>Block</th>
-            <th>Panchayat</th>
-            <th>Email Address</th>
-            <th>Phone Number</th>
-            <th>Alternative Phone</th>
-            <th>Assign Role</th>
-            <th class="text-center">Actions</th>
-          </tr>
-        </thead>
+        <td mat-cell *matCellDef="let user; let i = index">
+          {{ (paginator?.pageIndex || 0) * (paginator?.pageSize || 5) + i + 1 }}
+        </td>
+      </ng-container>
 
-        <tbody>
+      <!-- Role -->
+      <ng-container matColumnDef="role">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          User Type
+        </th>
 
-          <tr *ngFor="let user of paginatedUsers; let i = index">
+        <td mat-cell *matCellDef="let user">
+          <span class="role-badge">{{ user.role }}</span>
+        </td>
+      </ng-container>
 
-            <td class="serial-number">
-              {{ (currentPage - 1) * pageSize + i + 1 }}
-            </td>
+      <!-- Name -->
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Full Name
+        </th>
 
-            <td>
-              <span class="role-badge">
-                {{ user.role }}
-              </span>
-            </td>
+        <td mat-cell *matCellDef="let user">
+          <div class="user-name">
+            <span class="user-avatar">
+              {{ user.name?.charAt(0)?.toUpperCase() }}
+            </span>
+            <span>{{ user.name }}</span>
+          </div>
+        </td>
+      </ng-container>
 
-            <td>
-              <div class="user-name">{{ user.name }}</div>
-            </td>
+      <!-- DOB -->
+      <ng-container matColumnDef="dob">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Date of Birth
+        </th>
 
-            <td>{{ user.dob | date:'dd-MM-yyyy' }}</td>
+        <td mat-cell *matCellDef="let user">
+          {{ user.dob | date:'dd/MM/yyyy' }}
+        </td>
+      </ng-container>
 
-            <td>{{ user.gender }}</td>
+      <!-- Gender -->
+      <ng-container matColumnDef="gender">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Gender
+        </th>
 
-            <td class="aadhaar-text">
-              {{ user.aadhaar ? 'XXXX XXXX ' + user.aadhaar.slice(-4) : '-' }}
-            </td>
+        <td mat-cell *matCellDef="let user">
+          {{ user.gender }}
+        </td>
+      </ng-container>
 
-            <td>{{ user.designation }}</td>
+      <!-- Aadhaar -->
+      <ng-container matColumnDef="aadhaar">
+        <th mat-header-cell *matHeaderCellDef>
+          Aadhaar Number
+        </th>
 
-            <td>{{ user.district }}</td>
+        <td mat-cell *matCellDef="let user">
+          XXXX XXXX {{ user.aadhaar?.slice(-4) }}
+        </td>
+      </ng-container>
 
-            <td>{{ user.block }}</td>
+      <!-- Designation -->
+      <ng-container matColumnDef="designation">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Designation
+        </th>
 
-            <td>{{ user.panchayat }}</td>
+        <td mat-cell *matCellDef="let user">
+          {{ user.designation }}
+        </td>
+      </ng-container>
 
-            <td>
-              <span class="email-text">{{ user.email }}</span>
-            </td>
+      <!-- District -->
+      <ng-container matColumnDef="district">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          District
+        </th>
 
-            <td>{{ user.phone }}</td>
+        <td mat-cell *matCellDef="let user">
+          {{ user.district }}
+        </td>
+      </ng-container>
 
-            <td>{{ user.altPhone || '-' }}</td>
+      <!-- Block -->
+      <ng-container matColumnDef="block">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Block
+        </th>
 
-            <td>
-              <div class="assign-role-control">
+        <td mat-cell *matCellDef="let user">
+          {{ user.block }}
+        </td>
+      </ng-container>
 
-                <ng-select
-                  [items]="roles"
-                  [(ngModel)]="selectedRoles[user.id]"
-                  placeholder="Select Role"
-                  [searchable]="true"
-                  [clearable]="false"
-                  appendTo="body"
-                  notFoundText="No role found">
-                </ng-select>
+      <!-- Panchayat -->
+      <ng-container matColumnDef="panchayat">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Panchayat
+        </th>
 
-                <button
-                  type="button"
-                  class="btn-assign"
-                  [disabled]="!selectedRoles[user.id]"
-                  (click)="saveAssignedRole(user)"
-                  title="Save assigned role">
-                  <i class="fa-solid fa-check"></i>
-                </button>
+        <td mat-cell *matCellDef="let user">
+          {{ user.panchayat }}
+        </td>
+      </ng-container>
 
-              </div>
-            </td>
+      <!-- Email -->
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Email Address
+        </th>
 
-            <td>
-              <div class="action-buttons">
+        <td mat-cell *matCellDef="let user">
+          {{ user.email }}
+        </td>
+      </ng-container>
 
-                <button
-                  type="button"
-                  class="action-btn edit-btn"
-                  title="Edit User"
-                  (click)="editUser(user)">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </button>
+      <!-- Phone -->
+      <ng-container matColumnDef="phone">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          Phone Number
+        </th>
 
-                <button
-                  type="button"
-                  class="action-btn delete-btn"
-                  title="Delete User"
-                  (click)="deleteUser(user.id)">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
+        <td mat-cell *matCellDef="let user">
+          {{ user.phone }}
+        </td>
+      </ng-container>
 
-              </div>
-            </td>
+      <!-- Alternative Phone -->
+      <ng-container matColumnDef="altPhone">
+        <th mat-header-cell *matHeaderCellDef>
+          Alternative Phone
+        </th>
 
-          </tr>
+        <td mat-cell *matCellDef="let user">
+          {{ user.altPhone || '-' }}
+        </td>
+      </ng-container>
 
-          <tr *ngIf="filteredUsers.length === 0">
-            <td colspan="15">
-              <div class="empty-state">
-                <div class="empty-icon">
-                  <i class="fa-solid fa-users-slash"></i>
-                </div>
-                <h5>No Users Found</h5>
-                <p>
-                  {{ searchTerm
-                    ? 'No records match your search.'
-                    : 'No users have been created yet.' }}
-                </p>
-              </div>
-            </td>
-          </tr>
+      <!-- Assign Role -->
+      <ng-container matColumnDef="assignRole">
+        <th mat-header-cell *matHeaderCellDef>
+          Assign Role
+        </th>
 
-        </tbody>
+        <td mat-cell *matCellDef="let user">
+          <div class="assign-role-cell">
 
-      </table>
+            <mat-form-field appearance="outline" class="role-select">
+              <mat-select [(ngModel)]="selectedRoles[user.id]">
 
-    </div>
+                <mat-option *ngFor="let role of roles" [value]="role">
+                  {{ role }}
+                </mat-option>
 
-    <div class="pagination-area" *ngIf="filteredUsers.length > 0">
+              </mat-select>
+            </mat-form-field>
 
-      <div class="pagination-info">
-        Showing <strong>{{ startRecord }}</strong> to
-        <strong>{{ endRecord }}</strong> of
-        <strong>{{ filteredUsers.length }}</strong> users
-      </div>
+            <button
+              type="button"
+              class="role-save-btn"
+              mat-icon-button
+              matTooltip="Update Role"
+              [disabled]="!selectedRoles[user.id] || selectedRoles[user.id] === user.role"
+              (click)="saveAssignedRole(user)">
 
-      <div class="pagination-controls">
+              <mat-icon>check</mat-icon>
+            </button>
 
-        <button
-          type="button"
-          class="page-btn"
-          [disabled]="currentPage === 1"
-          (click)="changePage(currentPage - 1)">
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
+          </div>
+        </td>
+      </ng-container>
 
-        <button
-          type="button"
-          class="page-btn"
-          *ngFor="let page of pageNumbers"
-          [class.active]="currentPage === page"
-          (click)="changePage(page)">
-          {{ page }}
-        </button>
+      <!-- Actions -->
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="action-heading">
+          Actions
+        </th>
 
-        <button
-          type="button"
-          class="page-btn"
-          [disabled]="currentPage === totalPages"
-          (click)="changePage(currentPage + 1)">
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
+        <td mat-cell *matCellDef="let user" class="action-cell">
 
-      </div>
+          <button
+            type="button"
+            mat-icon-button
+            class="edit-icon-btn"
+            matTooltip="Edit User"
+            (click)="editUser(user)">
 
-    </div>
+            <mat-icon>edit</mat-icon>
+          </button>
+
+          <button
+            type="button"
+            mat-icon-button
+            class="delete-icon-btn"
+            matTooltip="Delete User"
+            (click)="deleteUser(user)">
+
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+
+        </td>
+      </ng-container>
+
+      <!-- Header and Rows -->
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+      <!-- No Data -->
+      <tr class="mat-row" *matNoDataRow>
+        <td class="no-data-cell" [attr.colspan]="displayedColumns.length">
+
+          <div class="empty-state">
+            <mat-icon>person_search</mat-icon>
+            <h4>No users found</h4>
+            <p>Try changing your search keyword.</p>
+          </div>
+
+        </td>
+      </tr>
+
+    </table>
+
+  </div>
+
+  <!-- Pagination at Bottom -->
+  <div class="pagination-wrapper">
+
+    <mat-paginator
+      [pageSize]="5"
+      [pageSizeOptions]="[5, 10, 25, 50]"
+      [showFirstLastButtons]="true"
+      aria-label="User list pagination">
+    </mat-paginator>
 
   </div>
 

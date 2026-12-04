@@ -5,13 +5,25 @@ import {
   Output,
   EventEmitter,
   OnChanges,
-  SimpleChanges
+  SimpleChanges,
+  ViewChild,
+  AfterViewInit
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { NgSelectModule } from '@ng-select/ng-select';
+
 import type { UserRecord } from '../user/user';
+
+import { MatTableModule, MatTableDataSource } from '@angular/material/table';
+import { MatSortModule, MatSort } from '@angular/material/sort';
+import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 @Component({
   selector: 'app-user-list',
@@ -19,139 +31,165 @@ import type { UserRecord } from '../user/user';
   imports: [
     CommonModule,
     FormsModule,
-    NgSelectModule
+    DatePipe,
+    MatTableModule,
+    MatSortModule,
+    MatPaginatorModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule
   ],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
-export class UserList implements OnChanges {
+export class UserList implements OnChanges, AfterViewInit {
+
   @Input() users: UserRecord[] = [];
   @Input() roles: string[] = [];
 
   @Output() add = new EventEmitter<void>();
   @Output() edit = new EventEmitter<UserRecord>();
-  @Output() delete = new EventEmitter<number>();
-  @Output() assignRole = new EventEmitter<{ id: number; role: string }>();
+  @Output() delete = new EventEmitter<UserRecord>();
+  @Output() assignRole = new EventEmitter<{
+    user: UserRecord;
+    role: string;
+  }>();
+
+  displayedColumns: string[] = [
+    'serial',
+    'role',
+    'name',
+    'dob',
+    'gender',
+    'aadhaar',
+    'designation',
+    'district',
+    'block',
+    'panchayat',
+    'email',
+    'phone',
+    'altPhone',
+    'assignRole',
+    'actions'
+  ];
+
+  dataSource = new MatTableDataSource<UserRecord>([]);
 
   searchTerm = '';
-  currentPage = 1;
-  pageSize = 5;
-
   selectedRoles: { [id: number]: string } = {};
 
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['users']) {
-      this.users.forEach(user => {
-        if (this.selectedRoles[user.id] === undefined) {
-          this.selectedRoles[user.id] = user.role;
-        }
-      });
-
-      this.currentPage = Math.min(
-        this.currentPage,
-        Math.max(1, this.totalPages)
-      );
-    }
-  }
-
-  get filteredUsers(): UserRecord[] {
-    const term = this.searchTerm.trim().toLowerCase();
-
-    if (!term) {
-      return this.users;
-    }
-
-    return this.users.filter(user =>
-      [
-        user.role,
-        user.name,
-        user.designation,
-        user.district,
-        user.block,
-        user.panchayat,
-        user.aadhaar,
-        user.dob,
-        user.gender,
-        user.email,
-        user.phone,
-        user.altPhone
-      ].some(value =>
-        String(value ?? '').toLowerCase().includes(term)
-      )
-    );
-  }
-
-  get paginatedUsers(): UserRecord[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-
-    return this.filteredUsers.slice(
-      start,
-      start + this.pageSize
-    );
-  }
-
-  get totalPages(): number {
-    return Math.ceil(this.filteredUsers.length / this.pageSize);
-  }
-
-  get pageNumbers(): number[] {
-    return Array.from(
-      { length: this.totalPages },
-      (_, index) => index + 1
-    );
-  }
-
-  get startRecord(): number {
-    return this.filteredUsers.length
-      ? (this.currentPage - 1) * this.pageSize + 1
-      : 0;
-  }
-
-  get endRecord(): number {
-    return Math.min(
-      this.currentPage * this.pageSize,
-      this.filteredUsers.length
-    );
-  }
+  @ViewChild(MatSort) sort!: MatSort;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   get assignedRolesCount(): number {
     return this.users.filter(user => !!user.role).length;
   }
 
-  onSearch(value: string) {
-    this.searchTerm = value;
-    this.currentPage = 1;
+  constructor() {
+
+    this.dataSource.filterPredicate = (data: UserRecord, filter: string) => {
+
+      const searchData = [
+        data.role,
+        data.name,
+        data.designation,
+        data.district,
+        data.block,
+        data.panchayat,
+        data.aadhaar,
+        data.dob,
+        data.gender,
+        data.email,
+        data.phone,
+        data.altPhone
+      ].join(' ').toLowerCase();
+
+      return searchData.includes(filter);
+    };
+
+    this.dataSource.sortingDataAccessor = (
+      item: UserRecord,
+      property: string
+    ): string | number => {
+
+      if (property === 'dob') {
+        return item.dob ? new Date(item.dob).getTime() : 0;
+      }
+
+      const value = item[property as keyof UserRecord];
+
+      return typeof value === 'string'
+        ? value.toLowerCase()
+        : value as number;
+    };
   }
 
-  onPageSizeChange(value: number | string) {
-    this.pageSize = Number(value);
-    this.currentPage = 1;
-  }
+  ngOnChanges(changes: SimpleChanges): void {
 
-  changePage(page: number) {
-    if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
+    if (changes['users']) {
+
+      this.dataSource.data = [...this.users];
+
+      this.users.forEach(user => {
+        if (this.selectedRoles[user.id] === undefined) {
+          this.selectedRoles[user.id] = user.role;
+        }
+      });
+    }
+
+    if (changes['roles']) {
+      this.roles = [...this.roles];
     }
   }
 
-  editUser(user: UserRecord) {
+  ngAfterViewInit(): void {
+    this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+  }
+
+  applyFilter(event: Event): void {
+
+    const value = (event.target as HTMLInputElement).value;
+
+    this.searchTerm = value;
+    this.dataSource.filter = value.trim().toLowerCase();
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
+  }
+
+  clearSearch(): void {
+    this.searchTerm = '';
+    this.dataSource.filter = '';
+
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.firstPage();
+    }
+  }
+
+  editUser(user: UserRecord): void {
     this.edit.emit(user);
   }
 
-  deleteUser(id: number) {
-    this.delete.emit(id);
+  deleteUser(user: UserRecord): void {
+    this.delete.emit(user);
   }
 
-  saveAssignedRole(user: UserRecord) {
-    const role = this.selectedRoles[user.id];
+  saveAssignedRole(user: UserRecord): void {
 
-    if (!role) {
+    const selectedRole = this.selectedRoles[user.id];
+
+    if (!selectedRole || selectedRole === user.role) {
       return;
     }
 
     this.assignRole.emit({
-      id: user.id,
-      role
+      user,
+      role: selectedRole
     });
   }
 }
