@@ -1,0 +1,114 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Observable, map, switchMap } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { aesDecrypt, aesEncrypt, generateSessionKey, rsaEncrypt } from '../crypto/client-crypto';
+
+export interface ApiResponse<T = string> {
+  statuscode: string;
+  message: string;
+  authToken: string | null;
+  data: T | null;
+}
+
+export interface LoggedInUser {
+  Id: number;
+  UserId: string;
+  DeptId: number | null;
+  ProfileId: number | null;
+  MobileNo: string | null;
+  Email: string | null;
+  StateId: number;
+  DistrictId: number;
+  BlockId: number;
+  IsActive: string;
+}
+
+interface AuthSession {
+  sessionKey: string;
+  clientKey: string;
+  authToken: string;
+  user: LoggedInUser;
+}
+
+const STORAGE_KEY = 'brds.auth';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private apiUrl = environment.apiUrl;
+
+  private session = signal<AuthSession | null>(this.restore());
+
+  readonly user = computed(() => this.session()?.user ?? null);
+  readonly isLoggedIn = computed(() => this.session() !== null);
+
+  get authToken(): string | null {
+    return this.session()?.authToken ?? null;
+  }
+
+  get clientKey(): string | null {
+    return this.session()?.clientKey ?? null;
+  }
+
+  login(userId: string, password: string): Observable<LoggedInUser> {
+    return this.http.get<ApiResponse>(`${this.apiUrl}/User/GetPublicKey`).pipe(
+      switchMap(res => {
+        if (!res.data) {
+          throw new Error('Could not get the server public key.');
+        }
+        const sessionKey = generateSessionKey();
+        const clientKey = rsaEncrypt(sessionKey, res.data);
+
+        return this.http.post<ApiResponse>(`${this.apiUrl}/User/LoginWithPassword`, {
+          clientKey,
+          userId: aesEncrypt(userId, sessionKey),
+          password: aesEncrypt(password, sessionKey)
+        }).pipe(
+          map(loginRes => {
+            if (loginRes.statuscode !== '200' || !loginRes.authToken || !loginRes.data) {
+              throw new Error(loginRes.message || 'Login failed.');
+            }
+            const user = JSON.parse(aesDecrypt(loginRes.data, sessionKey)) as LoggedInUser;
+            this.setSession({ sessionKey, clientKey, authToken: loginRes.authToken, user });
+            return user;
+          })
+        );
+      })
+    );
+  }
+
+  decrypt<T>(data: string): T {
+    const session = this.session();
+    if (!session) {
+      throw new Error('Not logged in.');
+    }
+    return JSON.parse(aesDecrypt(data, session.sessionKey)) as T;
+  }
+
+  logout(): void {
+    this.setSession(null);
+    this.router.navigate(['/login']);
+  }
+
+  private setSession(session: AuthSession | null): void {
+    this.session.set(session);
+    if (session) {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } else {
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
+  private restore(): AuthSession | null {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as AuthSession) : null;
+    } catch {
+      return null;
+    }
+  }
+}

@@ -1,0 +1,68 @@
+<div class="login-page">
+  <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+    <div class="login-header">
+      <h2>BRDS Inspection Management System</h2>
+      <p>Department of Education, Govt. of Bihar</p>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-danger py-2 small mb-0" role="alert">{{ error() }}</div>
+    }
+
+    <div>
+      <label for="username" class="form-label">Username</label>
+      <input
+        id="username"
+        type="text"
+        class="form-control"
+        formControlName="username"
+        autocomplete="username"
+        [class.is-invalid]="form.controls.username.touched && form.controls.username.invalid" />
+      <div class="invalid-feedback">Username is required.</div>
+    </div>
+
+    <div>
+      <label for="password" class="form-label">Password</label>
+      <div class="input-group has-validation">
+        <input
+          id="password"
+          class="form-control"
+          formControlName="password"
+          autocomplete="current-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="showPassword.set(!showPassword())"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+          <i class="fa-solid" [class.fa-eye]="!showPassword()" [class.fa-eye-slash]="showPassword()"></i>
+        </button>
+        <div class="invalid-feedback">Password is required.</div>
+      </div>
+    </div>
+
+    <div>
+      <label for="captcha" class="form-label">Captcha</label>
+      <img class="captcha-img d-block mb-2" [src]="captchaImage" alt="Captcha" />
+      <input
+        id="captcha"
+        type="text"
+        class="form-control"
+        formControlName="captcha"
+        autocomplete="off"
+        placeholder="Enter the text shown above" />
+    </div>
+
+    <button type="submit" class="btn login-btn w-100" [disabled]="loading()">
+      @if (loading()) {
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        Logging in...
+      } @else {
+        Login
+      }
+    </button>
+
+  </form>
+</div>

@@ -116,19 +116,37 @@
 
       </div>
 
-      <div class="admin-profile">
+      <div class="dropdown">
 
-        <div class="admin-avatar">AD</div>
+        <button
+          type="button"
+          class="admin-profile"
+          data-bs-toggle="dropdown"
+          aria-expanded="false">
 
-        <div class="profile-info">
+          <div class="admin-avatar">{{ initials }}</div>
 
-          <h4>Administrator</h4>
+          <div class="profile-info">
 
-          <p>Super Admin</p>
+            <h4>{{ user()?.UserId }}</h4>
 
-        </div>
+            @if (user()?.MobileNo) {
+              <p>{{ user()?.MobileNo }}</p>
+            }
 
-        <i class="fa-solid fa-chevron-down"></i>
+          </div>
+
+          <i class="fa-solid fa-chevron-down"></i>
+
+        </button>
+
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li>
+            <button type="button" class="dropdown-item" (click)="logout()">
+              <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+            </button>
+          </li>
+        </ul>
 
       </div>
 

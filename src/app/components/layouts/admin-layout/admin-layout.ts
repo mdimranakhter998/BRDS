@@ -1,5 +1,5 @@
 
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, HostListener, inject } from '@angular/core';
 import {
   Router,
   RouterOutlet,
@@ -7,6 +7,7 @@ import {
   RouterLinkActive
 } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../../core/auth/auth-service';
 
 interface MenuItem {
   label: string;
@@ -32,7 +33,18 @@ export class AdminLayout implements OnInit {
   sidebarOpen = true;
   masterOpen = false;
 
+  private auth = inject(AuthService);
+  readonly user = this.auth.user;
+
   constructor(private router: Router) {}
+
+  get initials(): string {
+    return (this.user()?.UserId ?? '').slice(0, 2).toUpperCase();
+  }
+
+  logout() {
+    this.auth.logout();
+  }
 
   ngOnInit() {
     this.sidebarOpen = window.innerWidth > 768;

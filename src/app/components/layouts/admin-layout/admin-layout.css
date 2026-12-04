@@ -281,6 +281,10 @@
   padding: 5px;
   color: #102b4e;
   flex-shrink: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
 }
 
 .admin-avatar {

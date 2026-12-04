@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="50" viewBox="0 0 160 50">
+  <rect width="160" height="50" fill="#e8eef7"/>
+  <path d="M0 30 Q40 10 80 28 T160 20" stroke="#9fb3cf" stroke-width="2" fill="none"/>
+  <path d="M0 15 Q50 40 100 18 T160 35" stroke="#c4d1e3" stroke-width="2" fill="none"/>
+  <text x="18" y="35" font-family="Courier New, monospace" font-size="26" font-weight="bold" fill="#082e57" letter-spacing="6" transform="rotate(-3 80 25)">X7K2P</text>
+</svg>
