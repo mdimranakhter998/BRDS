@@ -8,7 +8,7 @@ import {
   ReactiveFormsModule
 } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
-import { UserList } from '../../user-list/user-list';
+import { UserList } from '../user-list/user-list';
 interface DistrictMaster {
   name: string;
   blocks: {

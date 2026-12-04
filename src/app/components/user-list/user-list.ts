@@ -11,7 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
-import type { UserRecord } from '../components/user/user';
+import type { UserRecord } from '../user/user';
 
 @Component({
   selector: 'app-user-list',
