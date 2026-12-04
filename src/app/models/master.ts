@@ -1,0 +1,79 @@
+export interface District {
+  Id: number;
+  Code: number;
+  Name: string;
+  NameInHindi: string;
+}
+
+export interface Block {
+  Id: number;
+  BlockCode: string;
+  BlockCodeOld: string;
+  LGBlkCode: string;
+  Unique_Block_Code: string;
+  Name: string;
+  NameInHindi: string;
+  DistCode: number;
+  SubDivCode: string;
+}
+
+export interface Panchayat {
+  Id: number;
+  Code: number;
+  PanchayatCodeOld: string;
+  Name: string;
+  NameInHindi: string;
+  DistrictCode: string;
+  BlockCode: string;
+  AreaType: string;
+}
+
+export interface Ward {
+  Sno: number;
+  DistrictCode: number;
+  BlockCode: number;
+  PanchayatCode: number;
+  WardCode: number;
+  WardName: string;
+  AreaType: string;
+}
+
+export interface Thana {
+  PS_Code: number;
+  Police_Station: string;
+  District_code: number;
+  Subdivision_Code: number;
+  Circle_Code: number;
+  Range_id: number;
+  Active: string;
+}
+
+export interface Scheme {
+  Id: number;
+  Name: string;
+  Created_On: string;
+  IsActive: string;
+}
+
+export interface Role {
+  Id: number;
+  DeptId: number;
+  Name: string;
+  Created_On: string;
+  IsActive: string;
+}
+
+export interface Division {
+  Id: number;
+  Code: string;
+  Name: string;
+  Created_On: string;
+  IsActive: string;
+}
+
+export interface Designation {
+  Id: number;
+  Name: string;
+  Created_On: string;
+  IsActive: string;
+}

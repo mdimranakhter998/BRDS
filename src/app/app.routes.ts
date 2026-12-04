@@ -41,6 +41,66 @@ export const routes: Routes = [
       },
 
       {
+        path: 'master',
+        children: [
+          {
+            path: 'division',
+            loadComponent: () =>
+              import('./pages/master/division-list/division-list')
+                .then(m => m.DivisionList)
+          },
+          {
+            path: 'district',
+            loadComponent: () =>
+              import('./pages/master/district-list/district-list')
+                .then(m => m.DistrictList)
+          },
+          {
+            path: 'block',
+            loadComponent: () =>
+              import('./pages/master/block-list/block-list')
+                .then(m => m.BlockList)
+          },
+          {
+            path: 'panchayat',
+            loadComponent: () =>
+              import('./pages/master/panchayat-list/panchayat-list')
+                .then(m => m.PanchayatList)
+          },
+          {
+            path: 'ward',
+            loadComponent: () =>
+              import('./pages/master/ward-list/ward-list')
+                .then(m => m.WardList)
+          },
+          {
+            path: 'thana',
+            loadComponent: () =>
+              import('./pages/master/thana-list/thana-list')
+                .then(m => m.ThanaList)
+          },
+          {
+            path: 'scheme',
+            loadComponent: () =>
+              import('./pages/master/scheme-list/scheme-list')
+                .then(m => m.SchemeList)
+          },
+          {
+            path: 'role',
+            loadComponent: () =>
+              import('./pages/master/role-list/role-list')
+                .then(m => m.RoleList)
+          },
+          {
+            path: 'designation',
+            loadComponent: () =>
+              import('./pages/master/designation-list/designation-list')
+                .then(m => m.DesignationList)
+          }
+        ]
+      },
+
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'

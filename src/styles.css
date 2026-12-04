@@ -10,3 +10,20 @@ body {
 * {
   box-sizing: border-box;
 }
+
+.master-filter {
+  width: 240px;
+  max-width: 100%;
+}
+
+.master-filter label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #40576c;
+}
+
+.master-filter .ng-select {
+  font-size: 13px;
+}

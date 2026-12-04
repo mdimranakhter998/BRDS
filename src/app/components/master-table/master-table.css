@@ -1,0 +1,254 @@
+:host {
+  display: block;
+  width: 100%;
+  color: #263b50;
+}
+
+.master-container {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e4eaf0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.list-header {
+  min-height: 76px;
+  padding: 15px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid #e8edf2;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.title-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #eaf3fc;
+  color: #1268a8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.header-title h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #173b5c;
+  margin: 0 0 4px;
+}
+
+.header-title p {
+  font-size: 12px;
+  color: #7b8997;
+  margin: 0;
+}
+
+.create-btn {
+  height: 39px;
+  padding: 0 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  border-radius: 6px;
+  background: #1268b3;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.create-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.filters:not(:empty) {
+  padding: 15px 22px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.table-toolbar {
+  padding: 15px 22px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.search-field {
+  width: 320px;
+  max-width: 100%;
+}
+
+.search-field .input-group-text {
+  background: #ffffff;
+  color: #71869a;
+}
+
+.search-field .form-control {
+  border-left: 0;
+  font-size: 13px;
+}
+
+.search-field .form-control:focus {
+  box-shadow: none;
+  border-color: #dee2e6;
+}
+
+.record-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #66798b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  padding: 0 22px;
+}
+
+.master-table {
+  width: 100%;
+}
+
+:host ::ng-deep .master-table .mat-mdc-header-row {
+  height: 46px;
+  background: #edf4fa;
+}
+
+:host ::ng-deep .master-table .mat-mdc-header-cell {
+  color: #174d76;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #dce7f0;
+  padding: 0 12px;
+}
+
+:host ::ng-deep .master-table .mat-mdc-row {
+  height: 50px;
+}
+
+:host ::ng-deep .master-table .mat-mdc-row:hover {
+  background: #f5f9fc;
+}
+
+:host ::ng-deep .master-table .mat-mdc-cell {
+  color: #43566a;
+  font-size: 12px;
+  white-space: nowrap;
+  border-bottom: 1px solid #edf0f3;
+  padding: 0 12px;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: #e8f5ed;
+  color: #16834a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-badge.inactive {
+  background: #fff0f0;
+  color: #d34444;
+}
+
+.action-heading,
+.action-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.edit-btn,
+.delete-btn {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  margin: 0 3px;
+  border-radius: 6px !important;
+  font-size: 13px;
+}
+
+.edit-btn {
+  color: #1268b3 !important;
+  background: #eaf3fc !important;
+}
+
+.delete-btn {
+  color: #d34444 !important;
+  background: #fff0f0 !important;
+}
+
+.edit-btn:disabled,
+.delete-btn:disabled {
+  opacity: 0.45;
+}
+
+.no-data-cell {
+  padding: 0 !important;
+  text-align: center;
+}
+
+.empty-state {
+  padding: 35px 15px;
+  color: #8291a0;
+}
+
+.empty-state i {
+  font-size: 32px;
+  color: #aab9c7;
+}
+
+.empty-state h4 {
+  margin: 8px 0 0;
+  color: #40576c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.pagination-wrapper {
+  padding: 5px 12px;
+  border-top: 1px solid #e9eef2;
+}
+
+:host ::ng-deep .pagination-wrapper .mat-mdc-paginator {
+  background: transparent;
+  color: #53687b;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .list-header,
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-field {
+    width: 100%;
+  }
+}

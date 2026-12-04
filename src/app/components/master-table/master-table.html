@@ -1,0 +1,141 @@
+<div class="master-container">
+
+  <div class="list-header">
+
+    <div class="header-title">
+      <div class="title-icon">
+        <i [class]="icon()"></i>
+      </div>
+
+      <div>
+        <h3>{{ heading() }}</h3>
+        @if (subtitle()) {
+          <p>{{ subtitle() }}</p>
+        }
+      </div>
+    </div>
+
+    <button type="button" class="create-btn" disabled>
+      <i class="fa-solid fa-plus"></i>
+      <span>Create New</span>
+    </button>
+
+  </div>
+
+  <div class="filters">
+    <ng-content select="[filters]" />
+  </div>
+
+  <div class="table-toolbar">
+
+    <div class="input-group search-field">
+      <span class="input-group-text">
+        <i class="fa-solid fa-magnifying-glass"></i>
+      </span>
+      <input
+        type="text"
+        class="form-control"
+        placeholder="Search..."
+        aria-label="Search"
+        [value]="searchTerm()"
+        (input)="search($any($event.target).value)">
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          aria-label="Clear search"
+          (click)="search('')">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      }
+    </div>
+
+    <div class="record-info">
+      <i class="fa-solid fa-list"></i>
+      <span>{{ dataSource.filteredData.length }} Records</span>
+    </div>
+
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger mx-4 py-2 small" role="alert">{{ error() }}</div>
+  }
+
+  <div class="table-wrapper">
+
+    <table mat-table [dataSource]="dataSource" matSort matSortDisableClear class="master-table">
+
+      <ng-container matColumnDef="serial">
+        <th mat-header-cell *matHeaderCellDef>S.No.</th>
+        <td mat-cell *matCellDef="let row; let i = index">
+          {{ (paginator()?.pageIndex ?? 0) * (paginator()?.pageSize ?? 10) + i + 1 }}
+        </td>
+      </ng-container>
+
+      @for (col of columns(); track col.key) {
+        <ng-container [matColumnDef]="col.key">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ col.label }}</th>
+          <td mat-cell *matCellDef="let row">
+            @switch (col.type) {
+              @case ('status') {
+                <span class="status-badge" [class.inactive]="!isActive(row, col)">
+                  {{ isActive(row, col) ? 'Active' : 'Inactive' }}
+                </span>
+              }
+              @case ('date') {
+                {{ display(row, col) ? (display(row, col) | date: 'dd/MM/yyyy') : '-' }}
+              }
+              @default {
+                {{ display(row, col) || '-' }}
+              }
+            }
+          </td>
+        </ng-container>
+      }
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="action-heading">Actions</th>
+        <td mat-cell *matCellDef="let row" class="action-cell">
+          <button type="button" mat-icon-button class="edit-btn" aria-label="Edit" disabled>
+            <i class="fa-solid fa-pen"></i>
+          </button>
+          <button type="button" mat-icon-button class="delete-btn" aria-label="Delete" disabled>
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
+
+      <tr class="mat-row" *matNoDataRow>
+        <td class="no-data-cell" [attr.colspan]="displayedColumns().length">
+          <div class="empty-state">
+            @if (loading()) {
+              <p>Loading...</p>
+            } @else {
+              <i class="fa-regular fa-folder-open"></i>
+              <h4>{{ searchTerm() ? 'No matching records' : emptyText() }}</h4>
+            }
+          </div>
+        </td>
+      </tr>
+
+    </table>
+
+  </div>
+
+  <div class="pagination-wrapper">
+    <mat-paginator
+      [pageSize]="10"
+      [pageSizeOptions]="[10, 25, 50, 100]"
+      [showFirstLastButtons]="true"
+      aria-label="Pagination">
+    </mat-paginator>
+  </div>
+
+</div>

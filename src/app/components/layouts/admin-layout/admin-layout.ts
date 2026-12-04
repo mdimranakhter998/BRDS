@@ -58,7 +58,7 @@ export class AdminLayout implements OnInit {
   }
 
   get isMasterActive(): boolean {
-    return this.router.url.startsWith('/admin/user');
+    return this.router.url.startsWith('/admin/user') || this.router.url.startsWith('/admin/master');
   }
 
  menuItems: MenuItem[] = [
@@ -75,7 +75,16 @@ export class AdminLayout implements OnInit {
         label: 'User',
         icon: 'fa-solid fa-users',
         route: '/admin/users'
-      }
+      },
+      { label: 'Division', icon: 'fa-solid fa-sitemap', route: '/admin/master/division' },
+      { label: 'District', icon: 'fa-solid fa-map', route: '/admin/master/district' },
+      { label: 'Block', icon: 'fa-solid fa-cubes', route: '/admin/master/block' },
+      { label: 'Panchayat', icon: 'fa-solid fa-people-roof', route: '/admin/master/panchayat' },
+      { label: 'Ward', icon: 'fa-solid fa-map-pin', route: '/admin/master/ward' },
+      { label: 'Thana', icon: 'fa-solid fa-building-shield', route: '/admin/master/thana' },
+      { label: 'Scheme', icon: 'fa-solid fa-clipboard-list', route: '/admin/master/scheme' },
+      { label: 'Role', icon: 'fa-solid fa-user-shield', route: '/admin/master/role' },
+      { label: 'Designation', icon: 'fa-solid fa-id-badge', route: '/admin/master/designation' }
     ]
   }
 ];
