@@ -7,7 +7,7 @@ import {
   RouterLinkActive
 } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../../core/auth/auth-service';
+import { AuthService } from '../../../services/auth-service';
 
 interface MenuItem {
   label: string;

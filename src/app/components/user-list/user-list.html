@@ -75,14 +75,14 @@
         </td>
       </ng-container>
 
-      <!-- Role -->
-      <ng-container matColumnDef="role">
+      <!-- Department -->
+      <ng-container matColumnDef="department">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
-          User Type
+          Department
         </th>
 
         <td mat-cell *matCellDef="let user">
-          <span class="role-badge">{{ user.role }}</span>
+          <span class="department-badge">{{ user.department }}</span>
         </td>
       </ng-container>
 
@@ -209,40 +209,6 @@
 
         <td mat-cell *matCellDef="let user">
           {{ user.altPhone || '-' }}
-        </td>
-      </ng-container>
-
-      <!-- Assign Role -->
-      <ng-container matColumnDef="assignRole">
-        <th mat-header-cell *matHeaderCellDef>
-          Assign Role
-        </th>
-
-        <td mat-cell *matCellDef="let user">
-          <div class="assign-role-cell">
-
-            <mat-form-field appearance="outline" class="role-select">
-              <mat-select [(ngModel)]="selectedRoles[user.id]">
-
-                <mat-option *ngFor="let role of roles" [value]="role">
-                  {{ role }}
-                </mat-option>
-
-              </mat-select>
-            </mat-form-field>
-
-            <button
-              type="button"
-              class="role-save-btn"
-              mat-icon-button
-              matTooltip="Update Role"
-              [disabled]="!selectedRoles[user.id] || selectedRoles[user.id] === user.role"
-              (click)="saveAssignedRole(user)">
-
-              <mat-icon>check</mat-icon>
-            </button>
-
-          </div>
         </td>
       </ng-container>
 

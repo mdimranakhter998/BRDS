@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 
 import { CommonModule, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 
 import type { UserRecord } from '../user/user';
 
@@ -20,7 +19,6 @@ import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -30,14 +28,12 @@ import { MatTooltipModule } from '@angular/material/tooltip';
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     DatePipe,
     MatTableModule,
     MatSortModule,
     MatPaginatorModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule
@@ -53,14 +49,10 @@ export class UserList implements OnChanges, AfterViewInit {
   @Output() add = new EventEmitter<void>();
   @Output() edit = new EventEmitter<UserRecord>();
   @Output() delete = new EventEmitter<UserRecord>();
-  @Output() assignRole = new EventEmitter<{
-    user: UserRecord;
-    role: string;
-  }>();
 
   displayedColumns: string[] = [
     'serial',
-    'role',
+    'department',
     'name',
     'dob',
     'gender',
@@ -72,28 +64,22 @@ export class UserList implements OnChanges, AfterViewInit {
     'email',
     'phone',
     'altPhone',
-    'assignRole',
     'actions'
   ];
 
   dataSource = new MatTableDataSource<UserRecord>([]);
 
   searchTerm = '';
-  selectedRoles: { [id: number]: string } = {};
 
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
-
-  get assignedRolesCount(): number {
-    return this.users.filter(user => !!user.role).length;
-  }
 
   constructor() {
 
     this.dataSource.filterPredicate = (data: UserRecord, filter: string) => {
 
       const searchData = [
-        data.role,
+        data.department,
         data.name,
         data.designation,
         data.district,
@@ -133,15 +119,6 @@ export class UserList implements OnChanges, AfterViewInit {
 
       this.dataSource.data = [...this.users];
 
-      this.users.forEach(user => {
-        if (this.selectedRoles[user.id] === undefined) {
-          this.selectedRoles[user.id] = user.role;
-        }
-      });
-    }
-
-    if (changes['roles']) {
-      this.roles = [...this.roles];
     }
   }
 
@@ -179,17 +156,4 @@ export class UserList implements OnChanges, AfterViewInit {
     this.delete.emit(user);
   }
 
-  saveAssignedRole(user: UserRecord): void {
-
-    const selectedRole = this.selectedRoles[user.id];
-
-    if (!selectedRole || selectedRole === user.role) {
-      return;
-    }
-
-    this.assignRole.emit({
-      user,
-      role: selectedRole
-    });
-  }
 }
