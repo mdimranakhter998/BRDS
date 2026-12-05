@@ -47,9 +47,9 @@
           <button
             type="button"
             class="nav-item master-toggle"
-            [class.expanded]="masterOpen"
-            [class.active]="isMasterActive"
-            (click)="toggleMaster()">
+            [class.expanded]="item.open"
+            [class.active]="isGroupActive(item)"
+            (click)="item.open = !item.open">
 
             <i [class]="item.icon"></i>
 
@@ -57,14 +57,14 @@
 
             <i
               class="fa-solid fa-chevron-down submenu-arrow"
-              [class.rotate]="masterOpen">
+              [class.rotate]="item.open">
             </i>
 
           </button>
 
           <div
             class="submenu"
-            [class.open]="masterOpen">
+            [class.open]="item.open">
 
             <a
               *ngFor="let child of item.children"

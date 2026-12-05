@@ -1,0 +1,21 @@
+.form-grid textarea.form-control {
+  height: auto;
+}
+
+.form-grid ng-select.ng-select-multiple .ng-select-container {
+  height: auto;
+}
+
+.form-grid .form-check-label {
+  display: inline-block;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.form-grid .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.location-types .form-check-inline {
+  margin-right: 24px;
+}

@@ -14,6 +14,7 @@ interface MenuItem {
   icon: string;
   route?: string;
   children?: MenuItem[];
+  open?: boolean;
 }
 
 @Component({
@@ -31,7 +32,6 @@ interface MenuItem {
 export class AdminLayout implements OnInit {
 
   sidebarOpen = true;
-  masterOpen = false;
 
   private auth = inject(AuthService);
   readonly user = this.auth.user;
@@ -49,7 +49,7 @@ export class AdminLayout implements OnInit {
   ngOnInit() {
     this.sidebarOpen = window.innerWidth > 768;
 
-    this.masterOpen = this.isMasterActive;
+    this.menuItems.forEach(item => item.open = this.isGroupActive(item));
   }
 
   @HostListener('window:resize')
@@ -57,8 +57,11 @@ export class AdminLayout implements OnInit {
     this.sidebarOpen = window.innerWidth > 768;
   }
 
-  get isMasterActive(): boolean {
-    return this.router.url.startsWith('/admin/user') || this.router.url.startsWith('/admin/master');
+  isGroupActive(item: MenuItem): boolean {
+    if (item.label === 'Master') {
+      return this.router.url.startsWith('/admin/user') || this.router.url.startsWith('/admin/master');
+    }
+    return !!item.children?.some(child => this.router.url.startsWith(child.route!));
   }
 
  menuItems: MenuItem[] = [
@@ -86,6 +89,13 @@ export class AdminLayout implements OnInit {
       { label: 'Role', icon: 'fa-solid fa-user-shield', route: '/admin/master/role' },
       { label: 'Designation', icon: 'fa-solid fa-id-badge', route: '/admin/master/designation' }
     ]
+  },
+  {
+    label: 'Task Management',
+    icon: 'fa-solid fa-list-check',
+    children: [
+      { label: 'Task Creation', icon: 'fa-solid fa-square-plus', route: '/admin/task/create' }
+    ]
   }
 ];
 
@@ -97,10 +107,6 @@ export class AdminLayout implements OnInit {
     if (window.innerWidth <= 768) {
       this.sidebarOpen = false;
     }
-  }
-
-  toggleMaster() {
-    this.masterOpen = !this.masterOpen;
   }
 
 }

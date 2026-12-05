@@ -1,8 +1,8 @@
 
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -94,7 +94,7 @@ export class AuthService {
               loginRes.data === null ||
               loginRes.data === undefined
             ) {
-              throw new Error(loginRes.message || 'Login failed.');
+              throw new Error(this.decryptMessage(loginRes.message, sessionKey) || 'Login failed.');
             }
 
             let decryptedData: unknown;
@@ -138,10 +138,37 @@ export class AuthService {
             });
 
             return user;
-          })
+          }),
+          catchError(err => throwError(() => this.decryptError(err, sessionKey)))
         );
       })
     );
+  }
+
+  decryptMessage(message: string, key = this.session()?.sessionKey): string {
+    if (!message || !key) {
+      return message;
+    }
+
+    try {
+      return String(aesDecrypt(message, key));
+    } catch {
+      return message;
+    }
+  }
+
+  decryptError(err: unknown, key?: string): unknown {
+    if (!(err instanceof HttpErrorResponse) || typeof err.error?.message !== 'string') {
+      return err;
+    }
+
+    return new HttpErrorResponse({
+      error: { ...err.error, message: this.decryptMessage(err.error.message, key) },
+      headers: err.headers,
+      status: err.status,
+      statusText: err.statusText,
+      url: err.url ?? undefined
+    });
   }
 
   encrypt(data: unknown): string {

@@ -1,7 +1,7 @@
 
   import { Injectable, inject } from '@angular/core';
   import { HttpClient, HttpHeaders } from '@angular/common/http';
-  import { Observable, map } from 'rxjs';
+  import { Observable, catchError, map, throwError } from 'rxjs';
 
   import { environment } from '../../environments/environment';
   import { AuthService, ApiResponse } from './auth-service';
@@ -138,7 +138,8 @@
 
         map(response =>
           this.decryptResponse<T>(response)
-        )
+        ),
+        catchError(err => throwError(() => this.auth.decryptError(err)))
 
       );
     }
@@ -161,7 +162,8 @@
 
         map(response =>
           this.decryptResponse<T>(response)
-        )
+        ),
+        catchError(err => throwError(() => this.auth.decryptError(err)))
 
       );
     }
@@ -261,7 +263,43 @@
       );
     }
 
-    
+    getProfileList(): Observable<ApiResponse<any[]>> {
+
+      return this.post<any[]>(
+        '/User/GetProfileList'
+      );
+    }
+
+    getLocation(): Observable<ApiResponse<any[]>> {
+
+      return this.get<any[]>(
+        '/Master/GetLocation'
+      );
+    }
+
+    getCheckList(): Observable<ApiResponse<any[]>> {
+
+      return this.get<any[]>(
+        '/Master/GetCheckList'
+      );
+    }
+
+    getTaskCategory(): Observable<ApiResponse<any[]>> {
+
+      return this.get<any[]>(
+        '/Task/GetTaskCategory'
+      );
+    }
+
+    createTask(
+      payload: Record<string, any>
+    ): Observable<ApiResponse<any>> {
+
+      return this.post<any>(
+        '/Task/TaskCreation',
+        payload
+      );
+    }
 
     saveUserProfile(
       payload: Record<string, any>

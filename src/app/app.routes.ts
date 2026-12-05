@@ -101,6 +101,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'task/create',
+        loadComponent: () =>
+          import('./pages/task/task-creation/task-creation')
+            .then(m => m.TaskCreation)
+      },
+
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'

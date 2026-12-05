@@ -1,0 +1,251 @@
+<div class="user-page container-fluid">
+
+  <div class="form-card">
+
+    <div class="card-heading">
+      <div class="heading-info">
+        <div class="heading-icon">
+          <i class="fa-solid fa-list-check"></i>
+        </div>
+        <div>
+          <h3>Create Task</h3>
+          <p>Fill in all required information</p>
+        </div>
+      </div>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="save()">
+
+      <section class="form-section">
+
+        <div class="form-section-title">
+          <span class="section-icon"><i class="fa-solid fa-file-pen"></i></span>
+          <span>Task Details</span>
+        </div>
+
+        <div class="row g-3 form-grid">
+
+          <div class="col-12">
+            <label>Task Subject <span>*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              formControlName="subject"
+              maxlength="200"
+              placeholder="Enter task subject"
+              [class.is-invalid]="f.subject.touched && f.subject.invalid">
+            <div class="invalid-feedback">Please enter task subject.</div>
+          </div>
+
+          <div class="col-12">
+            <label>Task Description <span>*</span></label>
+            <textarea
+              class="form-control"
+              formControlName="description"
+              rows="4"
+              placeholder="Enter task description"
+              [class.is-invalid]="f.description.touched && f.description.invalid"></textarea>
+            <div class="invalid-feedback">Please enter task description.</div>
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label>Task Category <span>*</span></label>
+            <ng-select
+              [items]="categories"
+              bindLabel="Name"
+              bindValue="Id"
+              formControlName="category"
+              placeholder="Select Category">
+            </ng-select>
+            <div class="invalid-feedback d-block" *ngIf="f.category.touched && f.category.invalid">
+              Please select category.
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label>Task Scheme <span>*</span></label>
+            <ng-select
+              [items]="schemes"
+              bindLabel="Name"
+              bindValue="Id"
+              formControlName="scheme"
+              placeholder="Select Scheme">
+            </ng-select>
+            <div class="invalid-feedback d-block" *ngIf="f.scheme.touched && f.scheme.invalid">
+              Please select scheme.
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="form-check">
+              <input
+                id="isDelegated"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="isDelegated"
+                (change)="onDelegatedChange()">
+              <label class="form-check-label" for="isDelegated">Can this task be delegated?</label>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="form-section" *ngIf="f.isDelegated.value">
+
+        <div class="form-section-title">
+          <span class="section-icon"><i class="fa-solid fa-location-dot"></i></span>
+          <span>Task Location</span>
+        </div>
+
+        <div class="row g-3 form-grid">
+
+          <div class="col-12 location-types">
+            <div class="form-check form-check-inline" *ngFor="let t of locationTypes">
+              <input
+                type="radio"
+                class="form-check-input"
+                [id]="'loc-' + t.Id"
+                [value]="t.Id"
+                formControlName="locationType"
+                [attr.disabled]="t.Id !== addressLocationId ? true : null">
+              <label class="form-check-label" [for]="'loc-' + t.Id">{{ t.Name }}</label>
+            </div>
+          </div>
+
+          <ng-container *ngIf="f.locationType.value === addressLocationId">
+
+            <div class="col-12 col-md-6 col-lg-4">
+              <label>District <span>*</span></label>
+              <ng-select
+                [items]="districts"
+                bindLabel="Name"
+                bindValue="Code"
+                formControlName="district"
+                placeholder="Select District"
+                (change)="onDistrictChange()">
+              </ng-select>
+              <div class="invalid-feedback d-block" *ngIf="f.district.touched && f.district.invalid">
+                Please select district.
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4">
+              <label>Block <span>*</span></label>
+              <ng-select
+                [items]="blocks"
+                bindLabel="Name"
+                bindValue="BlockCode"
+                formControlName="block"
+                placeholder="Select Block"
+                (change)="onBlockChange()">
+              </ng-select>
+              <div class="invalid-feedback d-block" *ngIf="f.block.touched && f.block.invalid">
+                Please select block.
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4">
+              <label>Panchayat <span>*</span></label>
+              <ng-select
+                [items]="panchayats"
+                bindLabel="Name"
+                bindValue="Code"
+                formControlName="panchayat"
+                placeholder="Select Panchayat">
+              </ng-select>
+              <div class="invalid-feedback d-block" *ngIf="f.panchayat.touched && f.panchayat.invalid">
+                Please select panchayat.
+              </div>
+            </div>
+
+            <div class="col-12">
+              <label>Address <span>*</span></label>
+              <textarea
+                class="form-control"
+                formControlName="address"
+                rows="2"
+                placeholder="Enter address"
+                [class.is-invalid]="f.address.touched && f.address.invalid"></textarea>
+              <div class="invalid-feedback">Please enter address.</div>
+            </div>
+
+          </ng-container>
+
+        </div>
+      </section>
+
+      <section class="form-section" *ngIf="f.isDelegated.value">
+
+        <div class="form-section-title">
+          <span class="section-icon"><i class="fa-solid fa-user-check"></i></span>
+          <span>Assignment</span>
+        </div>
+
+        <div class="row g-3 form-grid">
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label>Task Duration (Days) <span>*</span></label>
+            <input
+              type="number"
+              class="form-control"
+              formControlName="duration"
+              min="1"
+              placeholder="Enter number of days"
+              [class.is-invalid]="f.duration.touched && f.duration.invalid">
+            <div class="invalid-feedback">Please enter a valid duration.</div>
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label>Task Checklist <span>*</span></label>
+            <ng-select
+              [items]="checklists"
+              bindLabel="Name"
+              bindValue="Id"
+              formControlName="checklist"
+              [multiple]="true"
+              [closeOnSelect]="false"
+              placeholder="Select Checklist">
+            </ng-select>
+            <div class="invalid-feedback d-block" *ngIf="f.checklist.touched && f.checklist.invalid">
+              Please select at least one checklist item.
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label>Assign Task to Officer <span>*</span></label>
+            <ng-select
+              [items]="officers"
+              bindLabel="label"
+              bindValue="Id"
+              formControlName="officers"
+              [multiple]="true"
+              [closeOnSelect]="false"
+              placeholder="Select Officers">
+            </ng-select>
+            <div class="invalid-feedback d-block" *ngIf="f.officers.touched && f.officers.invalid">
+              Please select at least one officer.
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <div class="form-actions">
+        <div class="required-note"><span>*</span> Mandatory fields</div>
+        <div class="action-buttons">
+          <button type="button" class="btn-clear" (click)="clearForm()">
+            <i class="fa-solid fa-rotate-left"></i>
+            Clear
+          </button>
+          <button type="submit" class="btn-submit" [disabled]="isSaving">
+            <i class="fa-solid fa-floppy-disk"></i>
+            {{ isSaving ? 'Saving...' : 'Create Task' }}
+          </button>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+</div>
