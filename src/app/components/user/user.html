@@ -216,25 +216,30 @@
 
         <div class="row g-3 form-grid">
 
-          <div class="col-12 col-md-6 col-lg-4">
-            <label>Department <span>*</span></label>
+          
+<div class="col-12 col-md-6 col-lg-4">
+  <label>Department <span>*</span></label>
 
-            <ng-select
-  [items]="departments"
-  bindLabel="name"
-  bindValue="code"
-  formControlName="department"
-  placeholder="Select Department"
-  [loading]="departmentLoading"
-  [searchable]="true"
-  [clearable]="false">
-</ng-select>
-            <div
-              class="invalid-feedback d-block"
-              *ngIf="f['department'].touched && f['department'].invalid">
-              Please select department.
-            </div>
-          </div>
+  <ng-select
+    [items]="departments"
+    bindLabel="name"
+    bindValue="code"
+    formControlName="department"
+    placeholder="Select Department"
+    [loading]="departmentLoading"
+    [searchable]="false"
+    [clearable]="false"
+    [readonly]="true"
+    notFoundText="No department found">
+  </ng-select>
+
+  <div
+    class="invalid-feedback d-block"
+    *ngIf="f['department'].touched && f['department'].invalid">
+    Please select department.
+  </div>
+</div>
+
 
           <div class="col-12 col-md-6 col-lg-4">
             <label>Designation <span>*</span></label>

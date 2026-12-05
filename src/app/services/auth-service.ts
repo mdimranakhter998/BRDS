@@ -13,7 +13,7 @@ import {
   rsaEncrypt
 } from '../core/crypto/client-crypto';
 
-export interface ApiResponse<T = string> {
+export interface ApiResponse<T = unknown> {
   statuscode: string;
   message: string;
   authToken: string | null;
@@ -49,7 +49,6 @@ export class AuthService {
 
   private http = inject(HttpClient);
   private router = inject(Router);
-
   private apiUrl = environment.apiUrl;
 
   private session = signal<AuthSession | null>(this.restore());
@@ -67,20 +66,19 @@ export class AuthService {
 
   login(userId: string, password: string): Observable<LoggedInUser> {
 
-    return this.http.get<ApiResponse>(
+    return this.http.get<ApiResponse<string>>(
       `${this.apiUrl}/User/GetPublicKey`
     ).pipe(
-
       switchMap(res => {
 
-        if (!res.data) {
+        if (!res.data || typeof res.data !== 'string') {
           throw new Error('Could not get the server public key.');
         }
 
         const sessionKey = generateSessionKey();
         const clientKey = rsaEncrypt(sessionKey, res.data);
 
-        return this.http.post<ApiResponse>(
+        return this.http.post<ApiResponse<unknown>>(
           `${this.apiUrl}/User/LoginWithPassword`,
           {
             clientKey,
@@ -88,21 +86,50 @@ export class AuthService {
             password: aesEncrypt(password, sessionKey)
           }
         ).pipe(
-
           map(loginRes => {
 
             if (
               loginRes.statuscode !== '200' ||
               !loginRes.authToken ||
-              !loginRes.data
+              loginRes.data === null ||
+              loginRes.data === undefined
             ) {
               throw new Error(loginRes.message || 'Login failed.');
             }
-            
-            const user = JSON.parse(
-              aesDecrypt(loginRes.data, sessionKey)
-            ) as LoggedInUser;
-           console.log('Decrypted User Data:', user);
+
+            let decryptedData: unknown;
+
+            if (typeof loginRes.data === 'string') {
+              decryptedData = aesDecrypt(
+                loginRes.data,
+                sessionKey
+              );
+            } else {
+              decryptedData = loginRes.data;
+            }
+
+            let userData: unknown = decryptedData;
+
+            if (typeof userData === 'string') {
+              try {
+                userData = JSON.parse(userData);
+              } catch {
+                throw new Error('Invalid user data received from server.');
+              }
+            }
+
+            if (
+              !userData ||
+              typeof userData !== 'object' ||
+              Array.isArray(userData)
+            ) {
+              throw new Error('Invalid login user data.');
+            }
+
+            const user = userData as LoggedInUser;
+
+            console.log('Decrypted User Data:', user);
+
             this.setSession({
               sessionKey,
               clientKey,
@@ -112,10 +139,8 @@ export class AuthService {
 
             return user;
           })
-
         );
       })
-
     );
   }
 
@@ -131,10 +156,14 @@ export class AuthService {
       ? data
       : JSON.stringify(data);
 
+    if (plainText === undefined) {
+      throw new Error('Invalid data for encryption.');
+    }
+
     return aesEncrypt(plainText, session.sessionKey);
   }
 
-  decrypt<T>(data: string): T {
+  decryptText(data: string): string {
 
     const session = this.session();
 
@@ -142,15 +171,32 @@ export class AuthService {
       throw new Error('Not logged in.');
     }
 
-    return JSON.parse(
-      aesDecrypt(data, session.sessionKey)
-    ) as T;
+    return aesDecrypt<string>(
+      data,
+      session.sessionKey
+    );
+  }
+
+  decrypt<T = unknown>(data: unknown): T {
+
+    const session = this.session();
+
+    if (!session) {
+      throw new Error('Not logged in.');
+    }
+
+    if (typeof data !== 'string') {
+      return data as T;
+    }
+
+    return aesDecrypt<T>(
+      data,
+      session.sessionKey
+    );
   }
 
   logout(): void {
-
     this.setSession(null);
-
     this.router.navigate(['/login']);
   }
 
@@ -171,7 +217,6 @@ export class AuthService {
   private restore(): AuthSession | null {
 
     try {
-
       const raw = sessionStorage.getItem(STORAGE_KEY);
 
       return raw
@@ -179,9 +224,7 @@ export class AuthService {
         : null;
 
     } catch {
-
       return null;
-
     }
   }
 }

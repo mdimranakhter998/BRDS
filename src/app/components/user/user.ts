@@ -19,7 +19,7 @@ import {
 import { AuthService } from '../../services/auth-service';
 import { MasterService } from '../../services/master-service';
 import { UserList } from '../user-list/user-list';
-
+import Swal from 'sweetalert2';
 export interface MasterOption {
   code: string;
   name: string;
@@ -222,35 +222,35 @@ export class User implements OnInit {
     ];
   }
 
-  loadDepartments(): void {
-    this.departmentLoading = true;
+ 
+loadDepartments(): void {
+  this.departmentLoading = true;
 
-    this.masterService.getDepartmentList().subscribe({
-      next: response => {
-        const list = this.normalizeList(
-          response,
-          ['DepartmentId'],
-          ['DepartmentName']
-        );
+  this.masterService.getDepartmentList().subscribe({
+    next: response => {
+      this.departments = this.normalizeList(
+        response,
+        ['DepartmentId'],
+        ['DepartmentName']
+      );
 
-        this.departments = this.addAllOption(list);
+      const deptId = String(this.auth.user()?.DeptId ?? '');
 
-        const deptId = this.auth.user()?.DeptId;
+      console.log('Logged-in Department ID:', deptId);
 
-        if (deptId !== null && deptId !== undefined) {
-          this.userForm.patchValue({
-            department: String(deptId)
-          });
-        }
+      this.userForm.patchValue({
+        department: deptId
+      });
 
-        this.departmentLoading = false;
-      },
-      error: error => {
-        console.error('Department API Error:', error);
-        this.departmentLoading = false;
-      }
-    });
-  }
+      this.departmentLoading = false;
+    },
+    error: error => {
+      console.error('Department API Error:', error);
+      this.departmentLoading = false;
+    }
+  });
+}
+
 
   loadDesignations(): void {
     this.designationLoading = true;
@@ -593,11 +593,12 @@ export class User implements OnInit {
       phone: '',
       altPhone: '',
       aadhaar: '',
-      department: null,
+      department: String(this.auth.user()?.DeptId ?? ''),
       designation: null,
       district: 'ALL',
       block: 'ALL',
       panchayat: 'ALL'
+
     };
   }
 
@@ -665,9 +666,9 @@ export class User implements OnInit {
 
       stateId: 0,
 
-      districtId: String(formValue.district || ''),
-      blockId: String(formValue.block || ''),
-      panchayatId: String(formValue.panchayat || '')
+     districtId: formValue.district === 'ALL' ? null : String(formValue.district),
+blockId: formValue.block === 'ALL' ? null : String(formValue.block),
+panchayatId: formValue.panchayat === 'ALL' ? null : String(formValue.panchayat) 
     };
 
     console.log('Save User Payload:', payload);
@@ -675,36 +676,42 @@ export class User implements OnInit {
     this.isSaving = true;
 
     this.masterService.saveUserProfile(payload).subscribe({
-
       next: response => {
-
-        console.log('Save User API Response:', response);
-
+        console.log('Save User Response:', response);
         this.isSaving = false;
 
-        if (response) {
-          alert('User profile saved successfully.');
-          this.cancelForm();
-        } else {
-          alert('Unable to save user profile.');
+        if (response.statuscode === '200') {
+          Swal.fire({
+            icon: 'success',
+            title: 'Success!',
+            text: response.message || 'User saved successfully.',
+            confirmButtonText: 'OK',
+            confirmButtonColor: '#15803d'
+          }).then(() => {
+            this.cancelForm();
+          });
+          return;
         }
 
+        Swal.fire({
+          icon: 'error',
+          title: 'Failed!',
+          text: response.message || 'Unable to save user.',
+          confirmButtonText: 'OK',
+          confirmButtonColor: '#dc2626'
+        });
       },
-
       error: error => {
-
-        console.error('Save User API Error:', error);
-
         this.isSaving = false;
 
-        alert(
-          error?.error?.message ||
-          error?.message ||
-          'Unable to save user profile. Please try again.'
-        );
-
+        Swal.fire({
+          icon: 'error',
+          title: 'Error!',
+          text: error?.error?.message || 'Something went wrong.',
+          confirmButtonText: 'OK',
+          confirmButtonColor: '#dc2626'
+        });
       }
-
     });
 
   }
