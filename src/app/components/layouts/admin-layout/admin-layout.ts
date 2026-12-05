@@ -91,7 +91,7 @@ export class AdminLayout implements OnInit {
     ]
   },
   {
-    label: 'Task Management',
+    label: 'Task',
     icon: 'fa-solid fa-list-check',
     children: [
       { label: 'Task Creation', icon: 'fa-solid fa-square-plus', route: '/admin/task/create' }

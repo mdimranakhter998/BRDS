@@ -1,519 +1,315 @@
 
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  FormBuilder,
-  FormGroup,
-  Validators,
-  ReactiveFormsModule
-} from '@angular/forms';
-import { NgSelectModule } from '@ng-select/ng-select';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import {
-  MatNativeDateModule,
-  MAT_DATE_LOCALE
-} from '@angular/material/core';
+    import { Component, OnInit, inject,ViewChild  } from '@angular/core';
+    import { CommonModule } from '@angular/common';
+    import {
+      FormBuilder,
+      FormGroup,
+      Validators,
+      ReactiveFormsModule
+    } from '@angular/forms';
+    import { NgSelectModule } from '@ng-select/ng-select';
+    import { MatDatepickerModule } from '@angular/material/datepicker';
+    import { MatFormFieldModule } from '@angular/material/form-field';
+    import { MatInputModule } from '@angular/material/input';
+    import {
+      MatNativeDateModule,
+      MAT_DATE_LOCALE
+    } from '@angular/material/core';
 
-import { AuthService } from '../../services/auth-service';
-import { MasterService } from '../../services/master-service';
-import { UserList } from '../user-list/user-list';
-import Swal from 'sweetalert2';
-export interface MasterOption {
-  code: string;
-  name: string;
-}
-
-export interface UserRecord {
-  id: number;
-  name: string;
-  gender: string;
-  employmentType: string;
-  dob: Date | string | null;
-  email: string;
-  phone: string;
-  altPhone: string;
-  aadhaar: string;
-  department: string;
-  designation: string;
-  district: string;
-  block: string;
-  panchayat: string;
-}
-
-@Component({
-  selector: 'app-user',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    NgSelectModule,
-    MatDatepickerModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatNativeDateModule,
-    UserList
-  ],
-  providers: [
-    { provide: MAT_DATE_LOCALE, useValue: 'en-GB' }
-  ],
-  templateUrl: './user.html',
-  styleUrl: './user.css'
-})
-export class User implements OnInit {
-
-  private auth = inject(AuthService);
-  private fb = inject(FormBuilder);
-  private masterService = inject(MasterService);
-
-  userForm!: FormGroup;
-
-  users: UserRecord[] = [];
-
-  showForm = false;
-  isEditMode = false;
-  editingId: number | null = null;
-
-  isSaving = false;
-  showAadhaar = false;
-
-  minDobDate = new Date(1900, 0, 1);
-  maxDobDate = new Date();
-
-  departments: MasterOption[] = [];
-  designations: MasterOption[] = [];
-  districts: MasterOption[] = [];
-  blockList: MasterOption[] = [];
-  panchayatList: MasterOption[] = [];
-
-  departmentLoading = false;
-  designationLoading = false;
-  districtLoading = false;
-  blockLoading = false;
-  panchayatLoading = false;
-
-  private blockRequestId = 0;
-  private panchayatRequestId = 0;
-
-  genders = [
-    { value: 'M', label: 'Male' },
-    { value: 'F', label: 'Female' },
-    { value: 'O', label: 'Other' }
-  ];
-
-  employmentTypes = [
-    { value: 'Y', label: 'Permanent' },
-    { value: 'N', label: 'Contractual' }
-  ];
-
-  get f() {
-    return this.userForm.controls;
-  }
-
-  ngOnInit(): void {
-    this.initializeForm();
-
-    this.blockList = this.addAllOption([]);
-    this.panchayatList = this.addAllOption([]);
-
-    this.loadDepartments();
-    this.loadDesignations();
-    this.loadDistricts();
-  }
-
-  initializeForm(): void {
-    this.userForm = this.fb.group({
-      name: [
-        '',
-        [
-          Validators.required,
-          Validators.minLength(3),
-          Validators.maxLength(100),
-          Validators.pattern(/^[a-zA-Z ]+$/)
-        ]
-      ],
-      gender: [null, Validators.required],
-      employmentType: [null, Validators.required],
-      dob: [null, Validators.required],
-      email: [
-        '',
-        [
-          Validators.required,
-          Validators.email,
-          Validators.maxLength(254)
-        ]
-      ],
-      phone: [
-        '',
-        [
-          Validators.required,
-          Validators.pattern(/^[6-9][0-9]{9}$/)
-        ]
-      ],
-      altPhone: [
-        '',
-        Validators.pattern(/^[6-9][0-9]{9}$/)
-      ],
-      aadhaar: [
-        '',
-        [
-          Validators.required,
-          Validators.pattern(/^[0-9]{12}$/)
-        ]
-      ],
-      department: [null, Validators.required],
-      designation: [null, Validators.required],
-      district: ['ALL', Validators.required],
-      block: ['ALL', Validators.required],
-      panchayat: ['ALL', Validators.required]
-    });
-  }
-
-  private getResponseList(response: any): any[] {
-    if (Array.isArray(response)) {
-      return response;
+    import { AuthService } from '../../services/auth-service';
+    import { MasterService } from '../../services/master-service';
+    import { UserList } from '../user-list/user-list';
+    import Swal from 'sweetalert2';
+    export interface MasterOption {
+      code: string;
+      name: string;
     }
 
-    if (Array.isArray(response?.data)) {
-      return response.data;
+    export interface UserRecord {
+      id: number;
+      profileId?: string;
+      name: string;
+      gender: string;
+      employmentType: string;
+      dob: Date | string | null;
+      email: string;
+      phone: string;
+      altPhone: string;
+      aadhaar: string;
+      department: string;
+      designation: string;
+      district: string;
+      block: string;
+      panchayat: string;
     }
 
-    return [];
-  }
+    @Component({
+      selector: 'app-user',
+      standalone: true,
+      imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        NgSelectModule,
+        MatDatepickerModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatNativeDateModule,
+        UserList
+      ],
+      providers: [
+        { provide: MAT_DATE_LOCALE, useValue: 'en-GB' }
+      ],
+      templateUrl: './user.html',
+      styleUrl: './user.css'
+    })
+    export class User implements OnInit {
 
-  private normalizeList(
-    response: any,
-    codeKeys: string[],
-    nameKeys: string[]
-  ): MasterOption[] {
+      private auth = inject(AuthService);
+      private fb = inject(FormBuilder);
+      private masterService = inject(MasterService);
 
-    const data = this.getResponseList(response);
+      userForm!: FormGroup;
 
-    return data.map(item => {
-      let code: any = '';
-      let name: any = '';
+      users: UserRecord[] = [];
 
-      for (const key of codeKeys) {
-        if (item[key] !== null && item[key] !== undefined) {
-          code = item[key];
-          break;
-        }
+      showForm = false;
+      isEditMode = false;
+      editingId: number | null = null;
+     @ViewChild(UserList) userList!: UserList;
+      isSaving = false;
+      showAadhaar = false;
+
+      minDobDate = new Date(1900, 0, 1);
+      maxDobDate = new Date();
+
+      departments: MasterOption[] = [];
+      designations: MasterOption[] = [];
+      districts: MasterOption[] = [];
+      blockList: MasterOption[] = [];
+      panchayatList: MasterOption[] = [];
+
+      departmentLoading = false;
+      designationLoading = false;
+      districtLoading = false;
+      blockLoading = false;
+      panchayatLoading = false;
+
+      private blockRequestId = 0;
+      private panchayatRequestId = 0;
+
+      genders = [
+        { value: 'M', label: 'Male' },
+        { value: 'F', label: 'Female' },
+        { value: 'O', label: 'Other' }
+      ];
+
+      employmentTypes = [
+        { value: 'Y', label: 'Permanent' },
+        { value: 'N', label: 'Contractual' }
+      ];
+
+      get f() {
+        return this.userForm.controls;
       }
 
-      for (const key of nameKeys) {
-        if (item[key] !== null && item[key] !== undefined) {
-          name = item[key];
-          break;
-        }
-      }
+      ngOnInit(): void {
+        this.initializeForm();
 
-      return {
-        code: String(code).trim(),
-        name: String(name).trim()
-      };
-    }).filter(item => item.code && item.name);
-  }
-
-  private addAllOption(list: MasterOption[]): MasterOption[] {
-    return [
-      { code: 'ALL', name: 'All' },
-      ...list
-    ];
-  }
-
- 
-loadDepartments(): void {
-  this.departmentLoading = true;
-
-  this.masterService.getDepartmentList().subscribe({
-    next: response => {
-      this.departments = this.normalizeList(
-        response,
-        ['DepartmentId'],
-        ['DepartmentName']
-      );
-
-      const deptId = String(
-        (this.auth.user() as any)?.Department?.Id ?? ''
-      );
-
-      console.log('Logged-in Department ID:', deptId);
-
-      this.userForm.patchValue({
-        department: deptId
-      });
-
-      this.departmentLoading = false;
-    },
-    error: error => {
-      console.error('Department API Error:', error);
-      this.departmentLoading = false;
-    }
-  });
-}
-
-  loadDesignations(): void {
-    this.designationLoading = true;
-
-    this.masterService.getDesignationList().subscribe({
-      next: response => {
-        this.designations = this.normalizeList(
-          response,
-          ['Id'],
-          ['Name']
-        );
-
-        this.designationLoading = false;
-      },
-      error: error => {
-        console.error('Designation API Error:', error);
-        this.designations = [];
-        this.designationLoading = false;
-      }
-    });
-  }
-
-  loadDistricts(): void {
-    this.districtLoading = true;
-
-    this.masterService.getDistrictList().subscribe({
-      next: response => {
-        const list = this.normalizeList(
-          response,
-          ['Code'],
-          ['Name']
-        );
-
-        this.districts = this.addAllOption(list);
-        this.districtLoading = false;
-      },
-      error: error => {
-        console.error('District API Error:', error);
-        this.districts = this.addAllOption([]);
-        this.districtLoading = false;
-      }
-    });
-  }
-
-  onDistrictChange(): void {
-    const districtCode = this.userForm.get('district')?.value;
-
-    this.blockRequestId++;
-    this.panchayatRequestId++;
-
-    this.blockLoading = false;
-    this.panchayatLoading = false;
-
-    if (!districtCode || districtCode === 'ALL') {
-      this.blockList = this.addAllOption([]);
-      this.panchayatList = this.addAllOption([]);
-
-      this.userForm.patchValue({
-        block: 'ALL',
-        panchayat: 'ALL'
-      });
-
-      return;
-    }
-
-    this.blockList = this.addAllOption([]);
-    this.panchayatList = this.addAllOption([]);
-
-    this.userForm.patchValue({
-      block: null,
-      panchayat: null
-    });
-
-    const requestId = this.blockRequestId;
-
-    this.blockLoading = true;
-
-    this.masterService.getBlockList(
-      String(districtCode).trim()
-    ).subscribe({
-      next: response => {
-        if (requestId !== this.blockRequestId) {
-          return;
-        }
-
-        const list = this.normalizeList(
-          response,
-          ['BlockCode'],
-          ['Name']
-        );
-
-        this.blockList = this.addAllOption(list);
-        this.blockLoading = false;
-      },
-      error: error => {
-        if (requestId !== this.blockRequestId) {
-          return;
-        }
-
-        console.error('Block API Error:', error);
         this.blockList = this.addAllOption([]);
-        this.blockLoading = false;
-      }
-    });
-  }
-
-  onBlockChange(): void {
-    const districtCode = this.userForm.get('district')?.value;
-    const blockCode = this.userForm.get('block')?.value;
-
-    this.panchayatRequestId++;
-    this.panchayatLoading = false;
-
-    if (
-      !districtCode ||
-      districtCode === 'ALL' ||
-      !blockCode ||
-      blockCode === 'ALL'
-    ) {
-      this.panchayatList = this.addAllOption([]);
-
-      this.userForm.patchValue({
-        panchayat: 'ALL'
-      });
-
-      return;
-    }
-
-    this.panchayatList = this.addAllOption([]);
-
-    this.userForm.patchValue({
-      panchayat: null
-    });
-
-    const requestId = this.panchayatRequestId;
-
-    this.panchayatLoading = true;
-
-    this.masterService.getPanchayatList(
-      String(districtCode).trim(),
-      String(blockCode).trim()
-    ).subscribe({
-      next: response => {
-        if (requestId !== this.panchayatRequestId) {
-          return;
-        }
-
-        const list = this.normalizeList(
-          response,
-          ['Code'],
-          ['Name']
-        );
-
-        this.panchayatList = this.addAllOption(list);
-        this.panchayatLoading = false;
-      },
-      error: error => {
-        if (requestId !== this.panchayatRequestId) {
-          return;
-        }
-
-        console.error('Panchayat API Error:', error);
         this.panchayatList = this.addAllOption([]);
-        this.panchayatLoading = false;
+
+        this.loadDepartments();
+        this.loadDesignations();
+        this.loadDistricts();
       }
-    });
-  }
 
-  allowOnlyNameCharacters(event: Event): void {
-    const input = event.target as HTMLInputElement;
+      initializeForm(): void {
+        this.userForm = this.fb.group({
+          name: [
+            '',
+            [
+              Validators.required,
+              Validators.minLength(3),
+              Validators.maxLength(100),
+              Validators.pattern(/^[a-zA-Z ]+$/)
+            ]
+          ],
+          gender: [null, Validators.required],
+          employmentType: [null, Validators.required],
+          dob: [null, Validators.required],
+          email: [
+            '',
+            [
+              Validators.required,
+              Validators.email,
+              Validators.maxLength(254)
+            ]
+          ],
+          phone: [
+            '',
+            [
+              Validators.required,
+              Validators.pattern(/^[6-9][0-9]{9}$/)
+            ]
+          ],
+          altPhone: [
+            '',
+            Validators.pattern(/^[6-9][0-9]{9}$/)
+          ],
+          aadhaar: [
+            '',
+            [
+              Validators.required,
+              Validators.pattern(/^[0-9]{12}$/)
+            ]
+          ],
+          department: [null, Validators.required],
+          designation: [null, Validators.required],
+          district: ['ALL', Validators.required],
+          block: ['ALL', Validators.required],
+          panchayat: ['ALL', Validators.required]
+        });
+      }
 
-    input.value = input.value.replace(/[^a-zA-Z ]/g, '');
-
-    this.userForm.get('name')?.setValue(input.value);
-  }
-
-  allowOnlyNumbers(event: Event): void {
-    const input = event.target as HTMLInputElement;
-
-    input.value = input.value.replace(/[^0-9]/g, '').slice(0, 10);
-
-    const controlName = input.getAttribute('formControlName');
-
-    if (controlName) {
-      this.userForm.get(controlName)?.setValue(input.value);
-    }
-  }
-
-  allowOnlyAadhaarNumbers(event: Event): void {
-    const input = event.target as HTMLInputElement;
-
-    input.value = input.value.replace(/[^0-9]/g, '').slice(0, 12);
-
-    this.userForm.get('aadhaar')?.setValue(input.value);
-  }
-
-  toggleAadhaarVisibility(): void {
-    this.showAadhaar = !this.showAadhaar;
-  }
-
-  openAddForm(): void {
-    this.isEditMode = false;
-    this.editingId = null;
-    this.showAadhaar = false;
-
-    this.resetDependentLists();
-    this.userForm.reset(this.defaultFormValues());
-
-    this.showForm = true;
-  }
-
-  editUser(user: UserRecord): void {
-    this.isEditMode = true;
-    this.editingId = user.id;
-    this.showAadhaar = false;
-
-    this.resetDependentLists();
-
-    this.userForm.patchValue({
-      ...user,
-      district: user.district || 'ALL',
-      block: null,
-      panchayat: null
-    });
-
-    this.showForm = true;
-
-    const districtCode = user.district;
-
-    if (!districtCode || districtCode === 'ALL') {
-      this.userForm.patchValue({
-        block: 'ALL',
-        panchayat: 'ALL'
-      });
-
-      return;
-    }
-
-    const blockRequestId = ++this.blockRequestId;
-
-    this.blockLoading = true;
-
-    this.masterService.getBlockList(
-      String(districtCode).trim()
-    ).subscribe({
-      next: response => {
-        if (blockRequestId !== this.blockRequestId) {
-          return;
+      private getResponseList(response: any): any[] {
+        if (Array.isArray(response)) {
+          return response;
         }
 
-        const blocks = this.normalizeList(
-          response,
-          ['BlockCode'],
-          ['Name']
-        );
+        if (Array.isArray(response?.data)) {
+          return response.data;
+        }
 
-        this.blockList = this.addAllOption(blocks);
+        return [];
+      }
+
+      private normalizeList(
+        response: any,
+        codeKeys: string[],
+        nameKeys: string[]
+      ): MasterOption[] {
+
+        const data = this.getResponseList(response);
+
+        return data.map(item => {
+          let code: any = '';
+          let name: any = '';
+
+          for (const key of codeKeys) {
+            if (item[key] !== null && item[key] !== undefined) {
+              code = item[key];
+              break;
+            }
+          }
+
+          for (const key of nameKeys) {
+            if (item[key] !== null && item[key] !== undefined) {
+              name = item[key];
+              break;
+            }
+          }
+
+          return {
+            code: String(code).trim(),
+            name: String(name).trim()
+          };
+        }).filter(item => item.code && item.name);
+      }
+
+      private addAllOption(list: MasterOption[]): MasterOption[] {
+        return [
+          { code: 'ALL', name: 'All' },
+          ...list
+        ];
+      }
+
+    
+    loadDepartments(): void {
+      this.departmentLoading = true;
+
+      this.masterService.getDepartmentList().subscribe({
+        next: response => {
+          this.departments = this.normalizeList(
+            response,
+            ['DepartmentId'],
+            ['DepartmentName']
+          );
+
+          const deptId = String(
+            (this.auth.user() as any)?.Department?.Id ?? ''
+          );
+
+          console.log('Logged-in Department ID:', deptId);
+
+          this.userForm.patchValue({
+            department: deptId
+          });
+
+          this.departmentLoading = false;
+        },
+        error: error => {
+          console.error('Department API Error:', error);
+          this.departmentLoading = false;
+        }
+      });
+    }
+
+      loadDesignations(): void {
+        this.designationLoading = true;
+
+        this.masterService.getDesignationList().subscribe({
+          next: response => {
+            this.designations = this.normalizeList(
+              response,
+              ['Id'],
+              ['Name']
+            );
+
+            this.designationLoading = false;
+          },
+          error: error => {
+            console.error('Designation API Error:', error);
+            this.designations = [];
+            this.designationLoading = false;
+          }
+        });
+      }
+
+      loadDistricts(): void {
+        this.districtLoading = true;
+
+        this.masterService.getDistrictList().subscribe({
+          next: response => {
+            const list = this.normalizeList(
+              response,
+              ['Code'],
+              ['Name']
+            );
+
+            this.districts = this.addAllOption(list);
+            this.districtLoading = false;
+          },
+          error: error => {
+            console.error('District API Error:', error);
+            this.districts = this.addAllOption([]);
+            this.districtLoading = false;
+          }
+        });
+      }
+
+      onDistrictChange(): void {
+        const districtCode = this.userForm.get('district')?.value;
+
+        this.blockRequestId++;
+        this.panchayatRequestId++;
+
         this.blockLoading = false;
+        this.panchayatLoading = false;
 
-        const blockCode = user.block;
+        if (!districtCode || districtCode === 'ALL') {
+          this.blockList = this.addAllOption([]);
+          this.panchayatList = this.addAllOption([]);
 
-        if (!blockCode || blockCode === 'ALL') {
           this.userForm.patchValue({
             block: 'ALL',
             panchayat: 'ALL'
@@ -522,11 +318,76 @@ loadDepartments(): void {
           return;
         }
 
+        this.blockList = this.addAllOption([]);
+        this.panchayatList = this.addAllOption([]);
+
         this.userForm.patchValue({
-          block: blockCode
+          block: null,
+          panchayat: null
         });
 
-        const panchayatRequestId = ++this.panchayatRequestId;
+        const requestId = this.blockRequestId;
+
+        this.blockLoading = true;
+
+        this.masterService.getBlockList(
+          String(districtCode).trim()
+        ).subscribe({
+          next: response => {
+            if (requestId !== this.blockRequestId) {
+              return;
+            }
+
+            const list = this.normalizeList(
+              response,
+              ['BlockCode'],
+              ['Name']
+            );
+
+            this.blockList = this.addAllOption(list);
+            this.blockLoading = false;
+          },
+          error: error => {
+            if (requestId !== this.blockRequestId) {
+              return;
+            }
+
+            console.error('Block API Error:', error);
+            this.blockList = this.addAllOption([]);
+            this.blockLoading = false;
+          }
+        });
+      }
+
+      onBlockChange(): void {
+        const districtCode = this.userForm.get('district')?.value;
+        const blockCode = this.userForm.get('block')?.value;
+
+        this.panchayatRequestId++;
+        this.panchayatLoading = false;
+
+        if (
+          !districtCode ||
+          districtCode === 'ALL' ||
+          !blockCode ||
+          blockCode === 'ALL'
+        ) {
+          this.panchayatList = this.addAllOption([]);
+
+          this.userForm.patchValue({
+            panchayat: 'ALL'
+          });
+
+          return;
+        }
+
+        this.panchayatList = this.addAllOption([]);
+
+        this.userForm.patchValue({
+          panchayat: null
+        });
+
+        const requestId = this.panchayatRequestId;
 
         this.panchayatLoading = true;
 
@@ -534,204 +395,444 @@ loadDepartments(): void {
           String(districtCode).trim(),
           String(blockCode).trim()
         ).subscribe({
-          next: panchayatResponse => {
-            if (panchayatRequestId !== this.panchayatRequestId) {
+          next: response => {
+            if (requestId !== this.panchayatRequestId) {
               return;
             }
 
-            const panchayats = this.normalizeList(
-              panchayatResponse,
+            const list = this.normalizeList(
+              response,
               ['Code'],
               ['Name']
             );
 
-            this.panchayatList = this.addAllOption(panchayats);
+            this.panchayatList = this.addAllOption(list);
             this.panchayatLoading = false;
-
-            this.userForm.patchValue({
-              panchayat: user.panchayat || null
-            });
           },
           error: error => {
-            if (panchayatRequestId !== this.panchayatRequestId) {
+            if (requestId !== this.panchayatRequestId) {
               return;
             }
 
             console.error('Panchayat API Error:', error);
+            this.panchayatList = this.addAllOption([]);
             this.panchayatLoading = false;
           }
         });
-      },
-      error: error => {
-        if (blockRequestId !== this.blockRequestId) {
-          return;
-        }
-
-        console.error('Block API Error:', error);
-        this.blockLoading = false;
       }
-    });
-  }
 
-  private resetDependentLists(): void {
-    this.blockRequestId++;
-    this.panchayatRequestId++;
+      allowOnlyNameCharacters(event: Event): void {
+        const input = event.target as HTMLInputElement;
 
+        input.value = input.value.replace(/[^a-zA-Z ]/g, '');
+
+        this.userForm.get('name')?.setValue(input.value);
+      }
+
+      allowOnlyNumbers(event: Event): void {
+        const input = event.target as HTMLInputElement;
+
+        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 10);
+
+        const controlName = input.getAttribute('formControlName');
+
+        if (controlName) {
+          this.userForm.get(controlName)?.setValue(input.value);
+        }
+      }
+
+      allowOnlyAadhaarNumbers(event: Event): void {
+        const input = event.target as HTMLInputElement;
+
+        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 12);
+
+        this.userForm.get('aadhaar')?.setValue(input.value);
+      }
+
+      toggleAadhaarVisibility(): void {
+        this.showAadhaar = !this.showAadhaar;
+      }
+
+      openAddForm(): void {
+        this.isEditMode = false;
+        this.editingId = null;
+        this.showAadhaar = false;
+
+        this.resetDependentLists();
+        this.userForm.reset(this.defaultFormValues());
+
+        this.showForm = true;
+      }
+
+      private loadEditDependentLists(user: UserRecord): void {
+
+  const districtCode = user.district;
+
+  if (!districtCode || districtCode === 'ALL') {
     this.blockList = this.addAllOption([]);
     this.panchayatList = this.addAllOption([]);
-
-    this.blockLoading = false;
-    this.panchayatLoading = false;
+    return;
   }
 
-  private defaultFormValues(): any {
-    return {
-      name: '',
-      gender: null,
-      employmentType: null,
-      dob: null,
-      email: '',
-      phone: '',
-      altPhone: '',
-      aadhaar: '',
-      department: String((this.auth.user() as any)?.Department?.Id ?? '' ),
-      designation: null,
-      district: 'ALL',
-      block: 'ALL',
-      panchayat: 'ALL'
+  const requestId = ++this.blockRequestId;
+  this.blockLoading = true;
 
-    };
-  }
+  this.masterService.getBlockList(districtCode).subscribe({
 
-  clearForm(): void {
-    this.userForm.reset(this.defaultFormValues());
+    next: response => {
 
-    this.resetDependentLists();
+      if (requestId !== this.blockRequestId) return;
 
-    this.showAadhaar = false;
-  }
+      const blocks = this.normalizeList(
+        response,
+        ['BlockCode'],
+        ['Name']
+      );
 
-  private formatDate(value: any): string {
-    if (!value) {
-      return '';
-    }
+      this.blockList = this.addAllOption(blocks);
+      this.blockLoading = false;
 
-    const date = new Date(value);
+      if (!user.block || user.block === 'ALL') return;
 
-    if (isNaN(date.getTime())) {
-      return '';
-    }
+      this.userForm.patchValue({ block: user.block });
 
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+      const panchayatId = ++this.panchayatRequestId;
+      this.panchayatLoading = true;
 
-    return `${year}-${month}-${day}`;
-  }
+      this.masterService.getPanchayatList(
+        districtCode,
+        user.block
+      ).subscribe({
 
-  saveUser(): void {
+        next: panchayatResponse => {
 
-    if (this.userForm.invalid) {
-      this.userForm.markAllAsTouched();
-      return;
-    }
+          if (panchayatId !== this.panchayatRequestId) return;
 
-    if (this.isSaving) {
-      return;
-    }
+          const panchayats = this.normalizeList(
+            panchayatResponse,
+            ['Code'],
+            ['Name']
+          );
 
-    const formValue = this.userForm.getRawValue();
-    const loggedInUser = this.auth.user();
+          this.panchayatList = this.addAllOption(panchayats);
+          this.panchayatLoading = false;
 
-    const payload = {
-      userId: "",
-
-      userTypeId: "",
-
-      name: String(formValue.name || ''),
-      gender: String(formValue.gender || ''),
-      dob: this.formatDate(formValue.dob),
-
-      mobileNo: String(formValue.phone || ''),
-      alternateMobileNo: String(formValue.altPhone || ''),
-
-      email: String(formValue.email || ''),
-      aadhaarNo: String(formValue.aadhaar || ''),
-
-      deptId: String(formValue.department || ''),
-      designationId: String(formValue.designation || ''),
-
-      isPermanent: String(formValue.employmentType || ''),
-
-      photo: '',
-
-      stateId: 0,
-
-     districtId: formValue.district === 'ALL' ? null : String(formValue.district),
-blockId: formValue.block === 'ALL' ? null : String(formValue.block),
-panchayatId: formValue.panchayat === 'ALL' ? null : String(formValue.panchayat) 
-    };
-
-    console.log('Save User Payload:', payload);
-
-    this.isSaving = true;
-
-    this.masterService.saveUserProfile(payload).subscribe({
-      next: response => {
-        console.log('Save User Response:', response);
-        this.isSaving = false;
-
-        if (response.statuscode === '200') {
-          Swal.fire({
-            icon: 'success',
-            title: 'Success!',
-            text: response.message || 'User saved successfully.',
-            confirmButtonText: 'OK',
-            confirmButtonColor: '#15803d'
-          }).then(() => {
-            this.cancelForm();
+          this.userForm.patchValue({
+            panchayat: user.panchayat || 'ALL'
           });
+        },
+
+        error: error => {
+          console.error('Panchayat API Error:', error);
+          this.panchayatLoading = false;
+        }
+
+      });
+    },
+
+    error: error => {
+      console.error('Block API Error:', error);
+      this.blockLoading = false;
+    }
+
+  });
+}
+   editUser(user: UserRecord): void {
+
+  
+
+  this.masterService.getUserProfileById(String(user.id)).subscribe({
+
+    next: response => {
+
+      const item = response.data;
+
+      if (!item) {
+        Swal.fire('Error!', 'User details not found.', 'error');
+        return;
+      }
+
+      this.isEditMode = true;
+      this.editingId = user.id;
+
+      this.resetDependentLists();
+
+      this.userForm.patchValue({
+        name: item.Name ?? '',
+        gender: item.Gender?.toUpperCase() ?? null,
+        employmentType: item.IsPermanent ?? null,
+        dob: item.DOB ? new Date(item.DOB) : null,
+        email: item.Email?.trim() ?? '',
+        phone: item.MobileNo?.trim() ?? '',
+        altPhone: item.AlternateMobileNo?.trim() ?? '',
+        aadhaar: item.AadhaarNo ?? '',
+        department: String(item.DeptId ?? ''),
+        designation: String(item.DesignationId ?? ''),
+        district: item.DistrictId
+          ? String(item.DistrictId)
+          : 'ALL',
+        block: item.BlockId
+          ? String(item.BlockId)
+          : 'ALL',
+        panchayat: item.PanchayatId
+          ? String(item.PanchayatId)
+          : 'ALL'
+      });
+
+      this.showForm = true;
+
+      // Load dependent dropdowns
+      const editRecord: UserRecord = {
+        ...user,
+        district: item.DistrictId ? String(item.DistrictId) : 'ALL',
+        block: item.BlockId ? String(item.BlockId) : 'ALL',
+        panchayat: item.PanchayatId ? String(item.PanchayatId) : 'ALL'
+      };
+
+      this.loadEditDependentLists(editRecord);
+    },
+
+    error: error => {
+      console.error('Get User By ID Error:', error);
+
+      Swal.fire(
+        'Error!',
+        'Unable to fetch user details.',
+        'error'
+      );
+    }
+
+  });
+}
+      private resetDependentLists(): void {
+        this.blockRequestId++;
+        this.panchayatRequestId++;
+
+        this.blockList = this.addAllOption([]);
+        this.panchayatList = this.addAllOption([]);
+
+        this.blockLoading = false;
+        this.panchayatLoading = false;
+      }
+
+      private defaultFormValues(): any {
+        return {
+          name: '',
+          gender: null,
+          employmentType: null,
+          dob: null,
+          email: '',
+          phone: '',
+          altPhone: '',
+          aadhaar: '',
+          department: String((this.auth.user() as any)?.Department?.Id ?? '' ),
+          designation: null,
+          district: 'ALL',
+          block: 'ALL',
+          panchayat: 'ALL'
+
+        };
+      }
+
+      clearForm(): void {
+        this.userForm.reset(this.defaultFormValues());
+
+        this.resetDependentLists();
+
+        this.showAadhaar = false;
+      }
+
+      private formatDate(value: any): string {
+        if (!value) {
+          return '';
+        }
+
+        const date = new Date(value);
+
+        if (isNaN(date.getTime())) {
+          return '';
+        }
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+
+        return `${year}-${month}-${day}`;
+      }
+
+      saveUser(): void {
+
+        if (this.userForm.invalid) {
+          this.userForm.markAllAsTouched();
           return;
         }
 
-        Swal.fire({
-          icon: 'error',
-          title: 'Failed!',
-          text: response.message || 'Unable to save user.',
-          confirmButtonText: 'OK',
-          confirmButtonColor: '#dc2626'
-        });
-      },
-      error: error => {
-        this.isSaving = false;
+        if (this.isSaving) {
+          return;
+        }
 
-        Swal.fire({
-          icon: 'error',
-          title: 'Error!',
-          text: error?.error?.message || 'Something went wrong.',
-          confirmButtonText: 'OK',
-          confirmButtonColor: '#dc2626'
-        });
-      }
-    });
+        const formValue = this.userForm.getRawValue();
+        const loggedInUser = this.auth.user();
 
-  }
+        const payload = {
+          id: this.isEditMode ? String(this.editingId) : '',
+          userId: "",
+          roleId: "1",
+          userTypeId: "1",
 
-  cancelForm(): void {
-    this.showForm = false;
-    this.isEditMode = false;
-    this.editingId = null;
+          name: String(formValue.name || ''),
+          gender: String(formValue.gender || ''),
+          dob: this.formatDate(formValue.dob),
+
+          mobileNo: String(formValue.phone || ''),
+          alternateMobileNo: String(formValue.altPhone || ''),
+
+          email: String(formValue.email || ''),
+          aadhaarNo: String(formValue.aadhaar || ''),
+
+          deptId: String(formValue.department || ''),
+          designationId: String(formValue.designation || ''),
+
+          isPermanent: String(formValue.employmentType || ''),
+
+          photo: '',
+
+          stateId: 0,
+
+        districtId: formValue.district === 'ALL' ? null : String(formValue.district),
+    blockId: formValue.block === 'ALL' ? null : String(formValue.block),
+    panchayatId: formValue.panchayat === 'ALL' ? null : String(formValue.panchayat),
+    appType: "W" 
+        };
+
+        console.log('Save User Payload:', payload);
+
+        this.isSaving = true;
+
+       
+this.isSaving = true;
+
+const request$ = this.isEditMode
+  ? this.masterService.updateUserProfile(payload)
+  : this.masterService.saveUserProfile(payload);
+
+request$.subscribe({
+
+  next: response => {
+
     this.isSaving = false;
 
-    this.userForm.reset(this.defaultFormValues());
+    if (response.statuscode === '200') {
 
-    this.resetDependentLists();
+      Swal.fire({
+        icon: 'success',
+        title: 'Success!',
+        text: response.message ||
+          (this.isEditMode
+            ? 'User updated successfully.'
+            : 'User saved successfully.'),
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#15803d'
+      }).then(() => {
+        this.cancelForm();
+        this.userList?.loadUsers();
+      });
 
-    this.showAadhaar = false;
+    } else {
+
+      Swal.fire(
+        'Failed!',
+        response.message || 'Unable to save user.',
+        'error'
+      );
+
+    }
+  },
+
+  error: error => {
+
+    this.isSaving = false;
+
+    Swal.fire(
+      'Error!',
+      error?.error?.message || 'Something went wrong.',
+      'error'
+    );
+
   }
 
-  deleteUser(user: UserRecord): void {
-    this.users = this.users.filter(item => item.id !== user.id);
-  }
+});
 
+
+      }
+
+      cancelForm(): void {
+        this.showForm = false;
+        this.isEditMode = false;
+        this.editingId = null;
+        this.isSaving = false;
+
+        this.userForm.reset(this.defaultFormValues());
+
+        this.resetDependentLists();
+
+        this.showAadhaar = false;
+      }
+
+      deleteUser(user: UserRecord): void {
+
+  Swal.fire({
+    title: 'Are you sure?',
+    text: `Do you want to delete ${user.name}?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, Delete',
+    cancelButtonText: 'Cancel',
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b'
+  }).then(result => {
+
+    if (!result.isConfirmed) return;
+
+    this.masterService.deleteUserProfile(user.id).subscribe({
+
+      next: response => {
+
+        if (response.statuscode === '200') {
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Deleted!',
+            text: response.message || 'User deleted successfully.',
+            confirmButtonColor: '#15803d'
+          });
+
+        this.userList?.loadUsers();
+
+        } else {
+
+          Swal.fire(
+            'Failed!',
+            response.message || 'Unable to delete user.',
+            'error'
+          );
+        }
+      },
+
+      error: error => {
+
+        console.error('Delete User Error:', error);
+
+        Swal.fire(
+          'Error!',
+          error?.error?.message || 'Unable to delete user.',
+          'error'
+        );
+      }
+
+    });
+
+  });
 }
+
+    }

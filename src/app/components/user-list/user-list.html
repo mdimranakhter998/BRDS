@@ -1,10 +1,10 @@
 
 <div class="user-list-container">
 
-  <!-- Page Header -->
   <div class="list-header">
 
     <div class="header-title">
+
       <div class="title-icon">
         <i class="fa-solid fa-users"></i>
       </div>
@@ -13,21 +13,27 @@
         <h3>User Management</h3>
         <p>Manage registered users and their portal access</p>
       </div>
+
     </div>
 
-    <button type="button" class="add-user-btn" (click)="add.emit()">
+    <button
+      type="button"
+      class="add-user-btn"
+      (click)="add.emit()">
+
       <i class="fa-solid fa-plus"></i>
       <span>Add New User</span>
+
     </button>
 
   </div>
 
-  <!-- Search -->
   <div class="table-toolbar">
 
     <div class="search-box">
 
       <mat-form-field appearance="outline" class="search-field">
+
         <mat-icon matPrefix>search</mat-icon>
 
         <input
@@ -45,7 +51,9 @@
           (click)="clearSearch()">
 
           <mat-icon>close</mat-icon>
+
         </button>
+
       </mat-form-field>
 
     </div>
@@ -57,152 +65,139 @@
 
   </div>
 
-  <!-- Table -->
   <div class="table-wrapper">
 
-    <table mat-table
-           [dataSource]="dataSource"
-           matSort
-           matSortDisableClear
-           class="user-material-table">
+    <table
+      mat-table
+      [dataSource]="dataSource"
+      matSort
+      matSortDisableClear
+      class="user-material-table">
 
-      <!-- Serial Number -->
       <ng-container matColumnDef="serial">
-        <th mat-header-cell *matHeaderCellDef> S.No. </th>
+
+        <th mat-header-cell *matHeaderCellDef>S.No.</th>
 
         <td mat-cell *matCellDef="let user; let i = index">
           {{ (paginator?.pageIndex || 0) * (paginator?.pageSize || 5) + i + 1 }}
         </td>
+
       </ng-container>
 
-      <!-- Department -->
       <ng-container matColumnDef="department">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Department
         </th>
 
         <td mat-cell *matCellDef="let user">
-          <span class="department-badge">{{ user.department }}</span>
+          <span class="department-badge">
+            {{ user.department || '-' }}
+          </span>
         </td>
+
       </ng-container>
 
-      <!-- Name -->
       <ng-container matColumnDef="name">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Full Name
         </th>
 
-        <td mat-cell *matCellDef="let user">
-          <div class="user-name">
-            <span class="user-avatar">
-              {{ user.name?.charAt(0)?.toUpperCase() }}
-            </span>
-            <span>{{ user.name }}</span>
-          </div>
-        </td>
+       <td mat-cell *matCellDef="let user">
+    <span class="user-name-text">
+      {{ user.name || '-' }}
+    </span>
+  </td>
+
       </ng-container>
 
-      <!-- DOB -->
       <ng-container matColumnDef="dob">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Date of Birth
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.dob | date:'dd/MM/yyyy' }}
+          {{ user.dob ? (user.dob | date:'dd/MM/yyyy') : '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Gender -->
       <ng-container matColumnDef="gender">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Gender
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.gender }}
+          {{ user.gender || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Aadhaar -->
-      <ng-container matColumnDef="aadhaar">
-        <th mat-header-cell *matHeaderCellDef>
-          Aadhaar Number
-        </th>
-
-        <td mat-cell *matCellDef="let user">
-          XXXX XXXX {{ user.aadhaar?.slice(-4) }}
-        </td>
-      </ng-container>
-
-      <!-- Designation -->
       <ng-container matColumnDef="designation">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Designation
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.designation }}
+          {{ user.designation || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- District -->
       <ng-container matColumnDef="district">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           District
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.district }}
+          {{ user.district || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Block -->
       <ng-container matColumnDef="block">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Block
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.block }}
+          {{ user.block || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Panchayat -->
-      <ng-container matColumnDef="panchayat">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>
-          Panchayat
-        </th>
-
-        <td mat-cell *matCellDef="let user">
-          {{ user.panchayat }}
-        </td>
-      </ng-container>
-
-      <!-- Email -->
       <ng-container matColumnDef="email">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Email Address
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.email }}
+          {{ user.email || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Phone -->
       <ng-container matColumnDef="phone">
+
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
           Phone Number
         </th>
 
         <td mat-cell *matCellDef="let user">
-          {{ user.phone }}
+          {{ user.phone || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Alternative Phone -->
       <ng-container matColumnDef="altPhone">
+
         <th mat-header-cell *matHeaderCellDef>
           Alternative Phone
         </th>
@@ -210,10 +205,30 @@
         <td mat-cell *matCellDef="let user">
           {{ user.altPhone || '-' }}
         </td>
+
       </ng-container>
 
-      <!-- Actions -->
+    <ng-container matColumnDef="status">
+
+  <th mat-header-cell *matHeaderCellDef>
+    Status
+  </th>
+
+  <td mat-cell *matCellDef="let user">
+
+    <span
+  class="status-badge"
+  [class.active]="user.isActive === 'Y'"
+  [class.inactive]="user.isActive !== 'Y'">
+  {{ user.isActive === 'Y' ? 'Active' : 'Inactive' }}
+</span>
+
+  </td>
+
+</ng-container>
+
       <ng-container matColumnDef="actions">
+
         <th mat-header-cell *matHeaderCellDef class="action-heading">
           Actions
         </th>
@@ -228,6 +243,7 @@
             (click)="editUser(user)">
 
             <mat-icon>edit</mat-icon>
+
           </button>
 
           <button
@@ -238,34 +254,39 @@
             (click)="deleteUser(user)">
 
             <mat-icon>delete_outline</mat-icon>
+
           </button>
 
         </td>
+
       </ng-container>
 
-      <!-- Header and Rows -->
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
 
       <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
 
-      <!-- No Data -->
       <tr class="mat-row" *matNoDataRow>
+
         <td class="no-data-cell" [attr.colspan]="displayedColumns.length">
 
           <div class="empty-state">
+
             <mat-icon>person_search</mat-icon>
+
             <h4>No users found</h4>
+
             <p>Try changing your search keyword.</p>
+
           </div>
 
         </td>
+
       </tr>
 
     </table>
 
   </div>
 
-  <!-- Pagination at Bottom -->
   <div class="pagination-wrapper">
 
     <mat-paginator

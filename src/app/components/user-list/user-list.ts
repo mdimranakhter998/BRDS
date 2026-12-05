@@ -1,3 +1,4 @@
+
 import {
   Component,
   Input,
@@ -12,7 +13,6 @@ import {
 } from '@angular/core';
 
 import { CommonModule, DatePipe } from '@angular/common';
-
 import type { UserRecord } from '../user/user';
 import { MasterService } from '../../services/master-service';
 
@@ -60,14 +60,13 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
     'name',
     'dob',
     'gender',
-    'aadhaar',
     'designation',
     'district',
     'block',
-    'panchayat',
     'email',
     'phone',
     'altPhone',
+    'status',
     'actions'
   ];
 
@@ -80,7 +79,6 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
   ngOnInit(): void {
-    this.loadUsers();
 
     this.dataSource.filterPredicate = (
       data: UserRecord,
@@ -93,13 +91,12 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
         data.designation,
         data.district,
         data.block,
-        data.panchayat,
-        data.aadhaar,
-        data.dob,
         data.gender,
         data.email,
         data.phone,
-        data.altPhone
+        data.altPhone,
+        data.dob,
+        (data as any).isActive
       ].join(' ').toLowerCase();
 
       return searchData.includes(filter);
@@ -111,38 +108,85 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
     ): string | number => {
 
       if (property === 'dob') {
-        return item.dob ? new Date(item.dob).getTime() : 0;
+        return item.dob
+          ? new Date(item.dob).getTime()
+          : 0;
       }
 
-      const value = item[property as keyof UserRecord];
+      const value = (item as any)[property];
 
-      return typeof value === 'string'
-        ? value.toLowerCase()
-        : value as number;
+      return value === null || value === undefined
+        ? ''
+        : String(value).toLowerCase();
     };
-  }
 
+    this.loadUsers();
+  }
+  getGender(gender: string | null | undefined): string {
+  switch (gender?.trim().toUpperCase()) {
+    case 'M':
+      return 'Male';
+
+    case 'F':
+      return 'Female';
+
+    case 'O':
+      return 'Other';
+
+    default:
+      return '-';
+  }
+}
   loadUsers(): void {
 
     this.loading = true;
 
     this.masterService.getUserProfileList().subscribe({
+
       next: response => {
-        console.log('User List API Response:', response);
+
         const list = Array.isArray(response.data)
           ? response.data
           : [];
 
-        this.users = list as UserRecord[];
+        const mappedUsers = list.map((item: any) => {
 
-        this.dataSource.data = [...this.users];
+          return {
+            id: item.Id,
+            profileId: item.ProfileId,
+            profileTypeId: item.ProfileTypeId,
+
+            department: item.DepName || '-',
+            name: item.Name?.trim() || '-',
+           gender: this.getGender(item.Gender),
+            dob: item.DOB || null,
+
+            designation: item.DesignationName || '-',
+            district: item.DistName || '-',
+            block: item.BlokName || '-',
+            panchayat: '-',
+
+            email: item.Email?.trim() || '-',
+            phone: item.MobileNo?.trim() || '-',
+            altPhone: item.AlternateMobileNo?.trim() || '-',
+
+            aadhaar: '',
+            employmentType: item.IsPermanent,
+            isActive: item.IsActive
+
+          } as UserRecord & { isActive: string };
+
+        });
+
+        this.users = mappedUsers;
+        this.dataSource.data = mappedUsers;
 
         this.loading = false;
 
-        console.log('User List API Response:', response);
-        console.log('Bound Users:', this.dataSource.data);
+        console.log('Mapped User List:', mappedUsers);
 
       },
+
       error: error => {
 
         console.error('User List API Error:', error);
@@ -153,6 +197,7 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
         this.loading = false;
 
       }
+
     });
 
   }
@@ -166,8 +211,10 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
+
   }
 
   applyFilter(event: Event): void {

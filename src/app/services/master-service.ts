@@ -167,6 +167,26 @@
 
       );
     }
+    private put<T>(
+  endpoint: string,
+  payload: Record<string, any> = {}
+): Observable<ApiResponse<T>> {
+
+  const requestPayload = this.encryptPayload(payload);
+
+  return this.http.put<ApiResponse>(
+    `${this.apiUrl}${endpoint}`,
+    requestPayload,
+    {
+      headers: this.getHeaders()
+    }
+  ).pipe(
+    map(response => this.decryptResponse<T>(response)),
+    catchError(err =>
+      throwError(() => this.auth.decryptError(err))
+    )
+  );
+}
 
     // =====================================
     // MASTER API METHODS
@@ -313,6 +333,39 @@
     getUserProfileList(): Observable<ApiResponse<any[]>> {
   return this.get<any[]>(
     '/UserProfile/GetUserProfileList'
+  );
+}
+// Get User Profile By ID
+getUserProfileById(
+  userId: string
+): Observable<ApiResponse<any>> {
+
+  const encryptedUserId = this.auth.encrypt(userId);
+
+  const endpoint =
+    `/UserProfile/GetUserProfileById?UserId=${encodeURIComponent(encryptedUserId)}`;
+
+  return this.get<any>(endpoint);
+}
+// Update User Profile
+updateUserProfile(
+  payload: Record<string, any>
+): Observable<ApiResponse<any>> {
+
+  return this.put<any>(
+    '/UserProfile/UpdateUserProfile',
+    payload
+  );
+}
+
+// Delete User Profile
+deleteUserProfile(
+  id: string | number
+): Observable<ApiResponse<any>> {
+
+  return this.post<any>(
+    '/UserProfile/DeleteUserProfile',
+    { id: String(id) }
   );
 }
   }
