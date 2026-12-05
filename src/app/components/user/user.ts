@@ -234,7 +234,9 @@ loadDepartments(): void {
         ['DepartmentName']
       );
 
-      const deptId = String(this.auth.user()?.DeptId ?? '');
+      const deptId = String(
+        (this.auth.user() as any)?.Department?.Id ?? ''
+      );
 
       console.log('Logged-in Department ID:', deptId);
 
@@ -250,7 +252,6 @@ loadDepartments(): void {
     }
   });
 }
-
 
   loadDesignations(): void {
     this.designationLoading = true;
@@ -593,7 +594,7 @@ loadDepartments(): void {
       phone: '',
       altPhone: '',
       aadhaar: '',
-      department: String(this.auth.user()?.DeptId ?? ''),
+      department: String((this.auth.user() as any)?.Department?.Id ?? '' ),
       designation: null,
       district: 'ALL',
       block: 'ALL',

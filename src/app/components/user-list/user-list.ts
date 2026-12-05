@@ -1,4 +1,3 @@
-
 import {
   Component,
   Input,
@@ -7,12 +6,15 @@ import {
   OnChanges,
   SimpleChanges,
   ViewChild,
-  AfterViewInit
+  AfterViewInit,
+  OnInit,
+  inject
 } from '@angular/core';
 
 import { CommonModule, DatePipe } from '@angular/common';
 
 import type { UserRecord } from '../user/user';
+import { MasterService } from '../../services/master-service';
 
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatSortModule, MatSort } from '@angular/material/sort';
@@ -41,7 +43,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
-export class UserList implements OnChanges, AfterViewInit {
+export class UserList implements OnInit, OnChanges, AfterViewInit {
+
+  private masterService = inject(MasterService);
 
   @Input() users: UserRecord[] = [];
   @Input() roles: string[] = [];
@@ -70,13 +74,18 @@ export class UserList implements OnChanges, AfterViewInit {
   dataSource = new MatTableDataSource<UserRecord>([]);
 
   searchTerm = '';
+  loading = false;
 
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  constructor() {
+  ngOnInit(): void {
+    this.loadUsers();
 
-    this.dataSource.filterPredicate = (data: UserRecord, filter: string) => {
+    this.dataSource.filterPredicate = (
+      data: UserRecord,
+      filter: string
+    ) => {
 
       const searchData = [
         data.department,
@@ -113,13 +122,47 @@ export class UserList implements OnChanges, AfterViewInit {
     };
   }
 
+  loadUsers(): void {
+
+    this.loading = true;
+
+    this.masterService.getUserProfileList().subscribe({
+      next: response => {
+        console.log('User List API Response:', response);
+        const list = Array.isArray(response.data)
+          ? response.data
+          : [];
+
+        this.users = list as UserRecord[];
+
+        this.dataSource.data = [...this.users];
+
+        this.loading = false;
+
+        console.log('User List API Response:', response);
+        console.log('Bound Users:', this.dataSource.data);
+
+      },
+      error: error => {
+
+        console.error('User List API Error:', error);
+
+        this.users = [];
+        this.dataSource.data = [];
+
+        this.loading = false;
+
+      }
+    });
+
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
 
-    if (changes['users']) {
-
+    if (changes['users'] && !changes['users'].firstChange) {
       this.dataSource.data = [...this.users];
-
     }
+
   }
 
   ngAfterViewInit(): void {
@@ -134,18 +177,17 @@ export class UserList implements OnChanges, AfterViewInit {
     this.searchTerm = value;
     this.dataSource.filter = value.trim().toLowerCase();
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+    this.dataSource.paginator?.firstPage();
+
   }
 
   clearSearch(): void {
+
     this.searchTerm = '';
     this.dataSource.filter = '';
 
-    if (this.dataSource.paginator) {
-      this.dataSource.paginator.firstPage();
-    }
+    this.dataSource.paginator?.firstPage();
+
   }
 
   editUser(user: UserRecord): void {

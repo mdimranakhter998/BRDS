@@ -34,6 +34,7 @@
     private getHeaders(): HttpHeaders {
 
       return new HttpHeaders({
+        'AuthToken': this.auth.authToken ?? '',
         'ClientKey': this.getClientKey(),
         'Content-Type': 'application/json'
       });
@@ -271,4 +272,9 @@
         payload
       );
     }
+    getUserProfileList(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>(
+    '/UserProfile/GetUserProfileList'
+  );
+}
   }
