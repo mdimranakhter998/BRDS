@@ -34,7 +34,7 @@ export const routes: Routes = [
       },
 
       {
-        path: 'assign-role/:id',
+        path: 'assign-role',
         loadComponent: () =>
           import('./components/assign-role/assign-role')
             .then(m => m.AssignRole)

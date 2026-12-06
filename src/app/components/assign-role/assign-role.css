@@ -1,85 +1,833 @@
+
 .assign-role-page {
-  padding: 1.5rem;
+  padding: 24px;
+  background: #f5f7fb;
+  min-height: 100vh;
+  color: #26364b;
 }
 
 .page-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 24px;
+  gap: 15px;
+}
+
+.heading-content {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .heading-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: #e8f2ff;
+  color: #1766ae;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eef2ff;
-  color: #4f46e5;
-  font-size: 1.25rem;
+  font-size: 20px;
 }
 
 .page-heading h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
+  color: #172b4d;
+  margin: 0 0 5px;
 }
 
 .page-heading p {
+  font-size: 12px;
+  color: #8490a3;
   margin: 0;
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-
-.form-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.form-grid label {
-  display: block;
-  margin-bottom: 0.4rem;
-  font-weight: 500;
-  font-size: 0.9rem;
-}
-
-.form-grid label span {
-  color: #dc2626;
-}
-
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.btn-save {
-  background: #4f46e5;
-  color: #ffffff;
-  border: none;
-  padding: 0.55rem 1.25rem;
-  border-radius: 8px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.btn-save:hover {
-  background: #4338ca;
 }
 
 .btn-back {
-  background: #f3f4f6;
-  color: #374151;
-  border: 1px solid #d1d5db;
-  padding: 0.45rem 1rem;
-  border-radius: 8px;
-  font-weight: 500;
+  border: 1px solid #dce3ed;
+  background: #fff;
+  color: #34445c;
+  border-radius: 7px;
+  padding: 10px 17px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .btn-back:hover {
-  background: #e5e7eb;
+  background: #edf5ff;
+  border-color: #cbdff5;
+  color: #1766ae;
+}
+
+.section-card {
+  background: #fff;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 23px;
+  box-shadow: 0 3px 15px rgba(30, 50, 80, .035);
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  gap: 12px;
+}
+
+.section-heading h5 {
+  color: #203653;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.section-heading h5 i {
+  color: #1766ae;
+}
+
+.section-heading p {
+  color: #8b96a7;
+  font-size: 12px;
+  margin: 0;
+}
+
+.user-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 13px;
+  border: 1px solid #edf0f5;
+  border-radius: 9px;
+  min-width: 0;
+  background: #fff;
+}
+
+.info-icon {
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 9px;
+  color: #1766ae;
+  background: #edf5ff;
+  font-size: 15px;
+}
+
+.info-content {
+  min-width: 0;
+}
+
+.info-item small {
+  display: block;
+  color: #929bad;
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
+.info-item strong {
+  display: block;
+  font-size: 12px;
+  color: #283c57;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.user-status {
+  background: #eaf7ef;
+  color: #21864c;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.count-badge {
+  background: #eaf4ff;
+  color: #1766ae;
+  border-radius: 20px;
+  padding: 7px 13px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.role-selection-box {
+  border: 1px solid #e5ebf3;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.role-selection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  background: #f7faff;
+  border-bottom: 1px solid #e5ebf3;
+}
+
+.select-all-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #34445c;
+  cursor: pointer;
+  margin: 0;
+}
+
+.select-all-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #1766ae;
+  cursor: pointer;
+}
+
+.role-total {
+  color: #8290a3;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.role-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 17px;
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: start;
+  scrollbar-width: thin;
+  scrollbar-color: #9bbce0 #f1f5f9;
+  overscroll-behavior: contain;
+}
+
+.role-checkbox-grid::-webkit-scrollbar {
+  width: 7px;
+}
+
+.role-checkbox-grid::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.role-checkbox-grid::-webkit-scrollbar-thumb {
+  background: #9bbce0;
+  border-radius: 10px;
+}
+
+.role-checkbox-grid::-webkit-scrollbar-thumb:hover {
+  background: #1766ae;
+}
+
+.role-checkbox-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid #e3e9f1;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+  margin: 0;
+  transition: all .2s ease;
+}
+
+.role-checkbox-card:hover {
+  border-color: #b9d4f1;
+  background: #f8fbff;
+}
+
+.role-checkbox-card.selected {
+  border-color: #8dbbe9;
+  background: #edf5ff;
+}
+
+.role-checkbox-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.role-checkmark {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  color: transparent;
+  font-size: 11px;
+}
+
+.role-checkbox-card.selected .role-checkmark {
+  background: #1766ae;
+  border-color: #1766ae;
+  color: #fff;
+}
+
+.role-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #43536b;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.role-checkbox-card.selected .role-name {
+  color: #155b9d;
+}
+
+.no-roles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 25px;
+  color: #8b96a7;
+  font-size: 12px;
+}
+
+.no-roles i {
+  color: #1766ae;
+  font-size: 15px;
+}
+
+.loading-message {
+  padding: 22px;
+  text-align: center;
+  color: #718096;
+  font-size: 12px;
+}
+
+.additional-toggle {
+  background: #f7faff;
+  border: 1px solid #e3ebf5;
+  padding: 17px;
+  border-radius: 9px;
+}
+
+.additional-toggle:hover {
+  border-color: #bfd7f1;
+  background: #f4f8ff;
+}
+
+.custom-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  cursor: pointer;
+  margin: 0;
+}
+
+.custom-checkbox input {
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  accent-color: #1766ae;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.checkbox-text {
+  min-width: 0;
+}
+
+.checkbox-text strong {
+  display: block;
+  font-size: 13px;
+  color: #273c58;
+  font-weight: 700;
+}
+
+.checkbox-text small {
+  display: block;
+  font-size: 11px;
+  color: #8b96a7;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.assignment-form {
+  border: 1px solid #e8edf4;
+  padding: 22px;
+  border-radius: 9px;
+  background: #fff;
+  animation: slideDown .2s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.form-section-title {
+  margin-bottom: 22px;
+}
+
+.form-section-title h6 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #23476e;
+  margin: 0 0 5px;
+}
+
+.form-section-title h6 i {
+  color: #1766ae;
+}
+
+.form-section-title p {
+  font-size: 11px;
+  color: #929bad;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.assignment-form label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #43536b;
+}
+
+.assignment-form label span {
+  color: #e04b4b;
+}
+
+.assignment-form .ng-select {
+  font-size: 12px;
+}
+
+.assignment-form .ng-select .ng-select-container {
+  min-height: 42px;
+  border: 1px solid #dce3ed;
+  border-radius: 7px;
+  font-size: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.assignment-form .ng-select .ng-placeholder {
+  color: #9aa5b5;
+  font-size: 12px;
+}
+
+.assignment-form .ng-select .ng-value {
+  color: #34445c;
+  font-size: 12px;
+}
+
+.assignment-form .ng-select.ng-select-focused .ng-select-container {
+  border-color: #1766ae;
+  box-shadow: 0 0 0 2px rgba(23, 102, 174, .08);
+}
+
+.ng-dropdown-panel {
+  border: 1px solid #e1e8f0;
+  border-radius: 7px;
+  box-shadow: 0 6px 20px rgba(30, 50, 80, .10);
+  overflow: hidden;
+}
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #34445c;
+}
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  background: #f0f6ff;
+  color: #1766ae;
+}
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected {
+  background: #eaf3ff;
+  color: #1766ae;
+  font-weight: 600;
+}
+
+.error {
+  color: #dc3545;
+  font-size: 11px;
+  display: block;
+  margin-top: 5px;
+}
+
+.form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-cancel,
+.btn-add,
+.btn-final-save {
+  padding: 10px 19px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s ease;
+  outline: none;
+}
+
+.btn-cancel {
+  background: #fff;
+  border: 1px solid #dce3ed;
+  color: #526176;
+}
+
+.btn-cancel:hover {
+  background: #f5f7fa;
+  border-color: #cbd5e1;
+}
+
+.btn-add,
+.btn-final-save {
+  background: #1766ae;
+  border: 1px solid #1766ae;
+  color: #fff;
+}
+
+.btn-add:hover,
+.btn-final-save:hover {
+  background: #104d88;
+  border-color: #104d88;
+}
+
+.btn-add:disabled,
+.btn-final-save:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.assignment-table {
+  width: 100%;
+  margin-bottom: 0;
+  min-width: 850px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.assignment-table thead th {
+  background: #f5f8fc;
+  color: #53647b;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5ebf2;
+  border-top: 1px solid #e5ebf2;
+  white-space: nowrap;
+}
+
+.assignment-table thead th:first-child {
+  border-left: 1px solid #e5ebf2;
+  border-top-left-radius: 7px;
+}
+
+.assignment-table thead th:last-child {
+  border-right: 1px solid #e5ebf2;
+  border-top-right-radius: 7px;
+}
+
+.assignment-table tbody td {
+  font-size: 12px;
+  color: #536176;
+  padding: 14px 12px;
+  border-bottom: 1px solid #edf0f5;
+  vertical-align: middle;
+  background: #fff;
+}
+
+.assignment-table tbody tr:hover td {
+  background: #fafcff;
+}
+
+.role-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 130px;
+  max-width: 260px;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #eaf3ff;
+  color: #1766ae;
+  border: 1px solid #d9e9fa;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.designation-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  background: #edf5ff;
+  color: #1766ae;
+  border: 1px solid #dceafa;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  margin: 0 3px;
+  background: #fff;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.edit-btn {
+  color: #1766ae;
+  border-color: #d8e9fa;
+}
+
+.delete-btn {
+  color: #d94b4b;
+  border-color: #f4dddd;
+}
+
+.edit-btn:hover {
+  background: #edf5ff;
+  border-color: #b9d6f5;
+}
+
+.delete-btn:hover {
+  background: #fff0f0;
+  border-color: #edcaca;
+}
+
+.bottom-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #edf0f5;
+  padding-top: 18px;
+  margin-top: 18px;
+  gap: 15px;
+}
+
+.assignment-summary {
+  color: #7b8798;
+  font-size: 12px;
+}
+
+.assignment-summary strong {
+  color: #1766ae;
+  font-size: 15px;
+  margin-left: 5px;
+}
+
+@media (max-width: 1100px) {
+  .user-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-checkbox-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 576px) {
+  .assign-role-page {
+    padding: 13px;
+  }
+
+  .page-heading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .heading-content {
+    gap: 9px;
+  }
+
+  .heading-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+  }
+
+  .page-heading h2 {
+    font-size: 17px;
+  }
+
+  .page-heading p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .btn-back {
+    padding: 8px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .section-card {
+    padding: 15px;
+    border-radius: 9px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    margin-bottom: 17px;
+  }
+
+  .section-heading h5 {
+    font-size: 14px;
+  }
+
+  .section-heading p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .user-info-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .info-item {
+    padding: 12px;
+  }
+
+  .user-status {
+    font-size: 9px;
+    padding: 6px 8px;
+  }
+
+  .role-checkbox-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px;
+    max-height: 250px;
+  }
+
+  .role-selection-header {
+    padding: 11px 12px;
+  }
+
+  .role-checkbox-card {
+    min-height: 43px;
+  }
+
+  .additional-toggle {
+    padding: 13px;
+  }
+
+  .checkbox-text strong {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .checkbox-text small {
+    font-size: 10px;
+  }
+
+  .assignment-form {
+    padding: 14px;
+  }
+
+  .form-section-title h6 {
+    font-size: 13px;
+  }
+
+  .form-buttons {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .form-buttons button {
+    width: 100%;
+  }
+
+  .count-badge {
+    font-size: 10px;
+    padding: 6px 9px;
+  }
+
+  .bottom-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .bottom-actions button {
+    width: 100%;
+  }
+
+  .assignment-summary {
+    text-align: right;
+  }
+
+  .assignment-table {
+    min-width: 850px;
+  }
+}
+
+@media (max-width: 380px) {
+  .assign-role-page {
+    padding: 9px;
+  }
+
+  .page-heading h2 {
+    font-size: 15px;
+  }
+
+  .heading-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .btn-back {
+    padding: 7px 8px;
+  }
+
+  .section-card {
+    padding: 12px;
+  }
+
+  .section-heading h5 {
+    font-size: 13px;
+  }
 }

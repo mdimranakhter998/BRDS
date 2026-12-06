@@ -53,7 +53,7 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   @Output() add = new EventEmitter<void>();
   @Output() edit = new EventEmitter<UserRecord>();
   @Output() delete = new EventEmitter<UserRecord>();
-
+  @Output() assign = new EventEmitter<UserRecord>();
   displayedColumns: string[] = [
     'serial',
     'department',
@@ -240,6 +240,9 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   editUser(user: UserRecord): void {
     this.edit.emit(user);
   }
+  assignRole(user: UserRecord): void {
+  this.assign.emit(user);
+}
 
   deleteUser(user: UserRecord): void {
     this.delete.emit(user);

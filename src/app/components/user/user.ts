@@ -24,7 +24,7 @@
       code: string;
       name: string;
     }
-
+import { Router } from '@angular/router';
     export interface UserRecord {
       id: number;
       profileId?: string;
@@ -67,7 +67,7 @@
       private auth = inject(AuthService);
       private fb = inject(FormBuilder);
       private masterService = inject(MasterService);
-
+      private router = inject(Router);
       userForm!: FormGroup;
 
       users: UserRecord[] = [];
@@ -537,6 +537,16 @@
 
   });
 }
+onAssignRole(user: UserRecord): void {
+
+  sessionStorage.setItem(
+    'assignRoleUser',
+    JSON.stringify(user)
+  );
+
+  this.router.navigate(['/admin/assign-role']);
+
+}
    editUser(user: UserRecord): void {
 
   
@@ -604,6 +614,7 @@
 
   });
 }
+
       private resetDependentLists(): void {
         this.blockRequestId++;
         this.panchayatRequestId++;
