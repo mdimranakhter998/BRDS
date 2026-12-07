@@ -13,13 +13,49 @@
     import { MatInputModule } from '@angular/material/input';
     import {
       MatNativeDateModule,
-      MAT_DATE_LOCALE
+      MAT_DATE_LOCALE,
+      DateAdapter,
+      NativeDateAdapter,
+      MAT_DATE_FORMATS
     } from '@angular/material/core';
 
     import { AuthService } from '../../services/auth-service';
     import { MasterService } from '../../services/master-service';
     import { UserList } from '../user-list/user-list';
     import Swal from 'sweetalert2';
+    export const APP_DATE_FORMATS = {
+      parse: { dateInput: 'DD/MM/YYYY' },
+      display: {
+        dateInput: { day: '2-digit', month: '2-digit', year: 'numeric' },
+        monthYearLabel: { month: 'short', year: 'numeric' },
+        dateA11yLabel: { day: 'numeric', month: 'long', year: 'numeric' },
+        monthYearA11yLabel: { month: 'long', year: 'numeric' }
+      }
+    };
+
+    export class CustomDateAdapter extends NativeDateAdapter {
+      override parse(value: any): Date | null {
+        if (value instanceof Date && !isNaN(value.getTime())) return value;
+        if (typeof value !== 'string' || !value.trim()) return null;
+
+        const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (!match) return null;
+
+        const day = Number(match[1]);
+        const month = Number(match[2]);
+        const year = Number(match[3]);
+        const date = new Date(year, month - 1, day);
+
+        if (
+          date.getFullYear() !== year ||
+          date.getMonth() !== month - 1 ||
+          date.getDate() !== day
+        ) return null;
+
+        return date;
+      }
+    }
+
     export interface MasterOption {
       code: string;
       name: string;
@@ -57,7 +93,9 @@ import { Router } from '@angular/router';
         UserList
       ],
       providers: [
-        { provide: MAT_DATE_LOCALE, useValue: 'en-GB' }
+        { provide: MAT_DATE_LOCALE, useValue: 'en-GB' },
+        { provide: DateAdapter, useClass: CustomDateAdapter, deps: [MAT_DATE_LOCALE] },
+        { provide: MAT_DATE_FORMATS, useValue: APP_DATE_FORMATS }
       ],
       templateUrl: './user.html',
       styleUrl: './user.css'
@@ -81,7 +119,6 @@ import { Router } from '@angular/router';
 
       minDobDate = new Date(1900, 0, 1);
       maxDobDate = new Date();
-
       departments: MasterOption[] = [];
       designations: MasterOption[] = [];
       districts: MasterOption[] = [];
@@ -571,7 +608,7 @@ onAssignRole(user: UserRecord): void {
         name: item.Name ?? '',
         gender: item.Gender?.toUpperCase() ?? null,
         employmentType: item.IsPermanent ?? null,
-        dob: item.DOB ? new Date(item.DOB) : null,
+        dob: item.DOB ? this.parseDobValue(item.DOB) : null,
         email: item.Email?.trim() ?? '',
         phone: item.MobileNo?.trim() ?? '',
         altPhone: item.AlternateMobileNo?.trim() ?? '',
@@ -651,6 +688,62 @@ onAssignRole(user: UserRecord): void {
         this.resetDependentLists();
 
         this.showAadhaar = false;
+      }
+
+      private parseDobValue(value: any): Date | null {
+        if (!value) {
+          return null;
+        }
+
+        if (value instanceof Date) {
+          return isNaN(value.getTime())
+            ? null
+            : new Date(value.getFullYear(), value.getMonth(), value.getDate());
+        }
+
+        const text = String(value).trim();
+        if (!text) {
+          return null;
+        }
+
+        let year: number;
+        let month: number;
+        let day: number;
+
+        const dmy = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+        if (dmy) {
+          day = Number(dmy[1]);
+          month = Number(dmy[2]);
+          year = Number(dmy[3]);
+        } else if (iso) {
+          year = Number(iso[1]);
+          month = Number(iso[2]);
+          day = Number(iso[3]);
+        } else {
+          const parsed = new Date(text);
+          if (isNaN(parsed.getTime())) {
+            return null;
+          }
+          return new Date(
+            parsed.getFullYear(),
+            parsed.getMonth(),
+            parsed.getDate()
+          );
+        }
+
+        const date = new Date(year, month - 1, day);
+
+        if (
+          date.getFullYear() !== year ||
+          date.getMonth() !== month - 1 ||
+          date.getDate() !== day
+        ) {
+          return null;
+        }
+
+        return date;
       }
 
       private formatDate(value: any): string {

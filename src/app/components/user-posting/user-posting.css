@@ -155,6 +155,21 @@
   white-space: nowrap;
 }
 
+.posting-badge {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.primary-badge {
+  background: #e8f5ed;
+  color: #21864c;
+  border: 1px solid #cdebd7;
+}
+
 .count-badge {
   background: #eaf4ff;
   color: #1766ae;
@@ -165,161 +180,58 @@
   white-space: nowrap;
 }
 
-.role-selection-box {
-  border: 1px solid #e5ebf3;
-  border-radius: 9px;
-  overflow: hidden;
-  background: #fff;
+.assignment-table {
+  width: 100%;
+  margin-bottom: 0;
+  min-width: 650px;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
-.role-selection-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 16px;
-  background: #f7faff;
-  border-bottom: 1px solid #e5ebf3;
-}
-
-.select-all-checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 12px;
+.assignment-table thead th {
+  background: #f5f8fc;
+  color: #53647b;
+  font-size: 11px;
   font-weight: 700;
-  color: #34445c;
-  cursor: pointer;
-  margin: 0;
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5ebf2;
+  border-top: 1px solid #e5ebf2;
+  white-space: nowrap;
 }
 
-.select-all-checkbox input {
-  width: 16px;
-  height: 16px;
-  accent-color: #1766ae;
-  cursor: pointer;
+.assignment-table thead th:first-child {
+  border-left: 1px solid #e5ebf2;
+  border-top-left-radius: 7px;
 }
 
-.role-total {
-  color: #8290a3;
-  font-size: 11px;
-  font-weight: 600;
+.assignment-table thead th:last-child {
+  border-right: 1px solid #e5ebf2;
+  border-top-right-radius: 7px;
 }
 
-.role-checkbox-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 17px;
-  max-height: 300px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  align-content: start;
-  scrollbar-width: thin;
-  scrollbar-color: #9bbce0 #f1f5f9;
-  overscroll-behavior: contain;
-}
-
-.role-checkbox-grid::-webkit-scrollbar {
-  width: 7px;
-}
-
-.role-checkbox-grid::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 10px;
-}
-
-.role-checkbox-grid::-webkit-scrollbar-thumb {
-  background: #9bbce0;
-  border-radius: 10px;
-}
-
-.role-checkbox-grid::-webkit-scrollbar-thumb:hover {
-  background: #1766ae;
-}
-
-.role-checkbox-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 11px 13px;
-  border: 1px solid #e3e9f1;
-  border-radius: 7px;
+.assignment-table tbody td {
+  font-size: 12px;
+  color: #536176;
+  padding: 14px 12px;
+  border-bottom: 1px solid #edf0f5;
+  vertical-align: middle;
   background: #fff;
-  cursor: pointer;
-  margin: 0;
-  transition: all .2s ease;
 }
 
-.role-checkbox-card:hover {
-  border-color: #b9d4f1;
-  background: #f8fbff;
+.assignment-table tbody tr:hover td {
+  background: #fafcff;
 }
 
-.role-checkbox-card.selected {
-  border-color: #8dbbe9;
+.designation-badge {
+  display: inline-block;
+  padding: 6px 10px;
   background: #edf5ff;
-}
-
-.role-checkbox-card input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.role-checkmark {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  background: #fff;
-  color: transparent;
-  font-size: 11px;
-}
-
-.role-checkbox-card.selected .role-checkmark {
-  background: #1766ae;
-  border-color: #1766ae;
-  color: #fff;
-}
-
-.role-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: #43536b;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.role-checkbox-card.selected .role-name {
-  color: #155b9d;
-}
-
-.no-roles {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 25px;
-  color: #8b96a7;
-  font-size: 12px;
-}
-
-.no-roles i {
   color: #1766ae;
-  font-size: 15px;
-}
-
-.loading-message {
-  padding: 22px;
-  text-align: center;
-  color: #718096;
-  font-size: 12px;
+  border: 1px solid #dceafa;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .additional-toggle {
@@ -327,6 +239,7 @@
   border: 1px solid #e3ebf5;
   padding: 17px;
   border-radius: 9px;
+  transition: all .2s ease;
 }
 
 .additional-toggle:hover {
@@ -383,6 +296,7 @@
     opacity: 0;
     transform: translateY(-5px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -475,13 +389,6 @@
   font-weight: 600;
 }
 
-.error {
-  color: #dc3545;
-  font-size: 11px;
-  display: block;
-  margin-top: 5px;
-}
-
 .form-buttons {
   display: flex;
   justify-content: flex-end;
@@ -530,82 +437,6 @@
   cursor: not-allowed;
 }
 
-.assignment-table {
-  width: 100%;
-  margin-bottom: 0;
-  min-width: 850px;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.assignment-table thead th {
-  background: #f5f8fc;
-  color: #53647b;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 14px 12px;
-  border-bottom: 1px solid #e5ebf2;
-  border-top: 1px solid #e5ebf2;
-  white-space: nowrap;
-}
-
-.assignment-table thead th:first-child {
-  border-left: 1px solid #e5ebf2;
-  border-top-left-radius: 7px;
-}
-
-.assignment-table thead th:last-child {
-  border-right: 1px solid #e5ebf2;
-  border-top-right-radius: 7px;
-}
-
-.assignment-table tbody td {
-  font-size: 12px;
-  color: #536176;
-  padding: 14px 12px;
-  border-bottom: 1px solid #edf0f5;
-  vertical-align: middle;
-  background: #fff;
-}
-
-.assignment-table tbody tr:hover td {
-  background: #fafcff;
-}
-
-.role-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  min-width: 130px;
-  max-width: 260px;
-}
-
-.role-badge {
-  display: inline-block;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: #eaf3ff;
-  color: #1766ae;
-  border: 1px solid #d9e9fa;
-  font-size: 10px;
-  font-weight: 600;
-  white-space: nowrap;
-  line-height: 1.4;
-}
-
-.designation-badge {
-  display: inline-block;
-  padding: 6px 10px;
-  background: #edf5ff;
-  color: #1766ae;
-  border: 1px solid #dceafa;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .action-btn {
   width: 32px;
   height: 32px;
@@ -637,6 +468,23 @@
   border-color: #edcaca;
 }
 
+.posting-summary {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding-top: 16px;
+  margin-top: 15px;
+  border-top: 1px solid #edf0f5;
+  color: #7b8798;
+  font-size: 12px;
+}
+
+.posting-summary strong {
+  color: #1766ae;
+  font-size: 15px;
+  margin-left: 7px;
+}
+
 .bottom-actions {
   display: flex;
   justify-content: space-between;
@@ -662,13 +510,10 @@
   .user-info-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .role-checkbox-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 576px) {
+
   .assign-role-page {
     padding: 13px;
   }
@@ -736,21 +581,6 @@
     padding: 6px 8px;
   }
 
-  .role-checkbox-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 12px;
-    max-height: 250px;
-  }
-
-  .role-selection-header {
-    padding: 11px 12px;
-  }
-
-  .role-checkbox-card {
-    min-height: 43px;
-  }
-
   .additional-toggle {
     padding: 13px;
   }
@@ -801,11 +631,13 @@
   }
 
   .assignment-table {
-    min-width: 850px;
+    min-width: 650px;
   }
+
 }
 
 @media (max-width: 380px) {
+
   .assign-role-page {
     padding: 9px;
   }
@@ -830,4 +662,5 @@
   .section-heading h5 {
     font-size: 13px;
   }
+
 }

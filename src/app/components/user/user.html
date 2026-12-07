@@ -77,45 +77,60 @@
             </div>
           </div>
 
+        
+<div class="col-12 col-md-6 col-lg-4">
+  <label>Date of Birth <span>*</span></label>
+
+  <mat-form-field
+    appearance="outline"
+    class="dob-field"
+    subscriptSizing="dynamic">
+
+    <input
+      matInput
+      [matDatepicker]="dobPicker"
+      formControlName="dob"
+      [min]="minDobDate"
+      [max]="maxDobDate"
+      placeholder="DD/MM/YYYY"
+      inputmode="numeric"
+      autocomplete="off">
+
+    <mat-datepicker-toggle
+      matIconSuffix
+      [for]="dobPicker">
+    </mat-datepicker-toggle>
+
+    <mat-datepicker #dobPicker></mat-datepicker>
+
+    <mat-error *ngIf="f['dob'].hasError('required')">
+      Date of birth is required.
+    </mat-error>
+
+    <mat-error *ngIf="f['dob'].hasError('matDatepickerParse')">
+      Enter a valid date in DD/MM/YYYY format.
+    </mat-error>
+
+    <mat-error *ngIf="f['dob'].hasError('matDatepickerMin')">
+      Date cannot be before 01/01/1900.
+    </mat-error>
+
+    <mat-error *ngIf="f['dob'].hasError('matDatepickerMax')">
+      Date cannot be in the future.
+    </mat-error>
+
+  </mat-form-field>
+</div>
+
+
           <div class="col-12 col-md-6 col-lg-4">
-            <label>Date of Birth <span>*</span></label>
-
-            <mat-form-field
-              appearance="outline"
-              class="dob-field"
-              subscriptSizing="dynamic">
-
-              <input
-                matInput
-                [matDatepicker]="dobPicker"
-                formControlName="dob"
-                [min]="minDobDate"
-                [max]="maxDobDate"
-                placeholder="DD/MM/YYYY"
-                readonly>
-
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="dobPicker">
-              </mat-datepicker-toggle>
-
-              <mat-datepicker #dobPicker></mat-datepicker>
-
-              <mat-error *ngIf="f['dob'].hasError('required')">
-                Date of birth is required.
-              </mat-error>
-
-            </mat-form-field>
-          </div>
-
-          <div class="col-12 col-md-6 col-lg-4">
-            <label>Email Address <span>*</span></label>
+            <label>Official Email Address <span>*</span></label>
 
             <input
               type="email"
               class="form-control"
               formControlName="email"
-              placeholder="Enter email address"
+              placeholder="Enter official email address"
               maxlength="254"
               autocomplete="email"
               [class.is-invalid]="f['email'].touched && f['email'].invalid">

@@ -1,0 +1,458 @@
+
+<div class="role-assignment-page container-fluid">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-heading">
+
+    <div class="heading-content">
+
+      <div class="heading-icon">
+        <i class="fa-solid fa-users-gear"></i>
+      </div>
+
+      <div>
+        <h2>Role Assignment</h2>
+        <p>Manage user access and role permissions.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MAIN CARD -->
+
+  <div class="assignment-card">
+
+    <div class="card-heading">
+
+      <div>
+        <h5>
+          <i class="fa-solid fa-user-shield me-2"></i>
+          User Role Mapping
+        </h5>
+
+        <p>Select users and map the required roles.</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-view-assigned"
+        (click)="viewAssignedRoles()">
+
+        <i class="fa-solid fa-list-check me-2"></i>
+        View Assigned Roles
+        <i class="fa-solid fa-arrow-right ms-2"></i>
+
+      </button>
+
+    </div>
+
+    <!-- ASSIGNMENT MODE -->
+
+    <div class="mode-selection">
+
+      <label
+        class="mode-option"
+        [class.active]="mode === 'single'">
+
+        <input
+          type="radio"
+          name="assignmentMode"
+          [checked]="mode === 'single'"
+          (change)="changeMode('single')">
+
+        <span class="mode-icon">
+          <i class="fa-solid fa-user"></i>
+        </span>
+
+        <span class="mode-content">
+          <strong>Single User</strong>
+          <small>Assign multiple roles to one user.</small>
+        </span>
+
+      </label>
+
+      <label
+        class="mode-option"
+        [class.active]="mode === 'multiple'">
+
+        <input
+          type="radio"
+          name="assignmentMode"
+          [checked]="mode === 'multiple'"
+          (change)="changeMode('multiple')">
+
+        <span class="mode-icon">
+          <i class="fa-solid fa-users"></i>
+        </span>
+
+        <span class="mode-content">
+          <strong>Multiple Users</strong>
+          <small>Assign common roles to multiple users.</small>
+        </span>
+
+      </label>
+
+    </div>
+
+    <!-- USER AND ROLE SELECTION -->
+
+    <div class="selection-grid">
+
+      <!-- USER PANEL -->
+
+      <div class="selection-panel">
+
+        <div class="panel-heading">
+
+          <div class="panel-title">
+            <span class="panel-icon user-icon">
+              <i class="fa-solid fa-users"></i>
+            </span>
+
+            <div>
+              <h6>Select Users</h6>
+              <p>
+                {{ mode === 'single'
+                  ? 'Select one user'
+                  : 'Select one or multiple users' }}
+              </p>
+            </div>
+          </div>
+
+          <span class="count-badge">
+            {{ selectedUsers.length }} Selected
+          </span>
+
+        </div>
+
+        <div class="panel-body">
+
+          <!-- USER SEARCH -->
+
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <input
+              type="text"
+              [(ngModel)]="userSearch"
+              name="userSearch"
+              placeholder="Search by User ID or Name">
+          </div>
+
+          <!-- USER SELECT ALL -->
+
+          <div class="select-all-row">
+
+            <label>
+              <input
+                type="checkbox"
+                [checked]="mode === 'multiple' && filteredUsers.length > 0 && filteredUsers.every(u => selectedUserIds.includes(u.userId))"
+                [disabled]="mode === 'single' || filteredUsers.length === 0"
+                (change)="selectAllUsers()">
+
+              <span>Select All</span>
+            </label>
+
+            <button
+              type="button"
+              (click)="clearUsers()">
+              Clear
+            </button>
+
+          </div>
+
+          <!-- USER CHECKBOX LIST -->
+
+          <div class="checkbox-list">
+
+            <label
+              class="checkbox-option"
+              *ngFor="let user of filteredUsers"
+              [class.selected]="isUserSelected(user.userId)">
+
+              <input
+                type="checkbox"
+                [checked]="isUserSelected(user.userId)"
+                (change)="toggleUser(user.userId)">
+
+              <span class="custom-checkbox"></span>
+
+              <span class="option-content">
+                <strong>{{ user.name }}</strong>
+                <small>User ID: {{ user.userId }}</small>
+              </span>
+
+            </label>
+
+            <div
+              class="empty-state"
+              *ngIf="filteredUsers.length === 0">
+
+              <i class="fa-solid fa-user-slash"></i>
+              <span>No users found</span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="panel-footer">
+          Showing {{ filteredUsers.length }} of {{ users.length }} users
+        </div>
+
+      </div>
+
+      <!-- ROLE PANEL -->
+
+      <div class="selection-panel">
+
+        <div class="panel-heading">
+
+          <div class="panel-title">
+            <span class="panel-icon role-icon">
+              <i class="fa-solid fa-shield-halved"></i>
+            </span>
+
+            <div>
+              <h6>Select Roles</h6>
+              <p>Select one or multiple roles</p>
+            </div>
+          </div>
+
+          <span class="count-badge role-count">
+            {{ selectedRoleIds.length }} Selected
+          </span>
+
+        </div>
+
+        <div class="panel-body">
+
+          <!-- ROLE SEARCH -->
+
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <input
+              type="text"
+              [(ngModel)]="roleSearch"
+              name="roleSearch"
+              placeholder="Search roles">
+          </div>
+
+          <!-- ROLE SELECT ALL -->
+
+          <div class="select-all-row">
+
+            <label>
+              <input
+                type="checkbox"
+                [checked]="filteredRoles.length > 0 && filteredRoles.every(r => selectedRoleIds.includes(r.id))"
+                [disabled]="filteredRoles.length === 0"
+                (change)="selectAllRoles()">
+
+              <span>Select All</span>
+            </label>
+
+            <button
+              type="button"
+              (click)="clearRoles()">
+              Clear
+            </button>
+
+          </div>
+
+          <!-- ROLE CHECKBOX LIST -->
+
+          <div class="checkbox-list">
+
+            <label
+              class="checkbox-option"
+              *ngFor="let role of filteredRoles"
+              [class.selected]="isRoleSelected(role.id)">
+
+              <input
+                type="checkbox"
+                [checked]="isRoleSelected(role.id)"
+                (change)="toggleRole(role.id)">
+
+              <span class="custom-checkbox"></span>
+
+              <span class="option-content">
+                <strong>{{ role.name }}</strong>
+                <small>Role ID: {{ role.id }}</small>
+              </span>
+
+            </label>
+
+            <div
+              class="empty-state"
+              *ngIf="filteredRoles.length === 0">
+
+              <i class="fa-solid fa-shield-halved"></i>
+              <span>No roles found</span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="panel-footer">
+          Showing {{ filteredRoles.length }} of {{ roles.length }} roles
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ASSIGNMENT SUMMARY -->
+
+    <div class="summary-section">
+
+      <h6>
+        <i class="fa-solid fa-chart-column me-2"></i>
+        Assignment Summary
+      </h6>
+
+      <div class="summary-grid">
+
+        <div class="summary-card">
+
+          <span class="summary-icon users-summary">
+            <i class="fa-solid fa-users"></i>
+          </span>
+
+          <div>
+            <small>Selected Users</small>
+            <strong>{{ selectedUsers.length }}</strong>
+          </div>
+
+        </div>
+
+        <div class="summary-card">
+
+          <span class="summary-icon roles-summary">
+            <i class="fa-solid fa-user-shield"></i>
+          </span>
+
+          <div>
+            <small>Selected Roles</small>
+            <strong>{{ selectedRoleIds.length }}</strong>
+          </div>
+
+        </div>
+
+        <div class="summary-card">
+
+          <span class="summary-icon assignment-summary">
+            <i class="fa-solid fa-link"></i>
+          </span>
+
+          <div>
+            <small>Total Assignments</small>
+            <strong>{{ totalAssignments }}</strong>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SELECTED USER AND ROLE PREVIEW -->
+
+    <div
+      class="preview-section"
+      *ngIf="selectedUsers.length > 0 && selectedRoles.length > 0">
+
+      <div class="section-title">
+        <h6>
+          <i class="fa-solid fa-eye me-2"></i>
+          Assignment Preview
+        </h6>
+        <p>Review the selected users and roles before saving.</p>
+      </div>
+
+      <div class="table-responsive">
+
+        <table class="table preview-table">
+
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>User ID</th>
+              <th>User Name</th>
+              <th>Selected Roles</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let user of selectedUsers; let i = index">
+
+              <td>{{ i + 1 }}</td>
+
+              <td>{{ user.userId }}</td>
+
+              <td>{{ user.name }}</td>
+
+              <td>
+                <div class="role-tags">
+                  <span *ngFor="let role of selectedRoles">
+                    {{ role.name }}
+                  </span>
+                </div>
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+    <!-- FOOTER -->
+
+    <div class="form-footer">
+
+      <div class="required-note">
+        <i class="fa-solid fa-circle-info me-1"></i>
+        Select at least one user and one role.
+      </div>
+
+      <div class="footer-actions">
+
+        <button
+          type="button"
+          class="btn-reset"
+          (click)="resetForm()">
+
+          <i class="fa-solid fa-rotate-left me-2"></i>
+          Reset
+
+        </button>
+
+        <button
+          type="button"
+          class="btn-submit"
+          [disabled]="selectedUsers.length === 0 || selectedRoleIds.length === 0"
+          (click)="submitAssignment()">
+
+          <i class="fa-solid fa-floppy-disk me-2"></i>
+          Save Assignments
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
