@@ -232,7 +232,7 @@
     getDesignationList(): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetDesignationList'
+        '/Master/GetDesignationList'
       );
     }
 
@@ -241,7 +241,7 @@
     ): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetWardList',
+        '/Master/GetWardList',
         payload
       );
     }
@@ -251,7 +251,7 @@
     ): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetThanaList',
+        '/Master/GetThanaList',
         payload
       );
     }
@@ -261,7 +261,7 @@
     ): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetSchemeList',
+        '/Master/GetSchemeList',
         payload
       );
     }
@@ -269,7 +269,7 @@
     getRoleList(): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetRoleList'
+        '/Master/GetRoleList'
       );
     }
 
@@ -278,7 +278,7 @@
     ): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetDivisionList',
+        '/Master/GetDivisionList',
         payload
       );
     }
@@ -286,7 +286,7 @@
     getProfileList(): Observable<ApiResponse<any[]>> {
 
       return this.post<any[]>(
-        '/User/GetProfileList'
+        '/Master/GetProfileList'
       );
     }
 
