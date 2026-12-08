@@ -15,9 +15,9 @@
       </div>
     </div>
 
-    <button type="button" class="create-btn" disabled>
+    <button type="button" class="create-btn" [disabled]="!canCreate()" (click)="create.emit()">
       <i class="fa-solid fa-plus"></i>
-      <span>Create New</span>
+      <span>{{ createLabel() }}</span>
     </button>
 
   </div>

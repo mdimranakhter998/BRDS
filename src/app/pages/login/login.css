@@ -45,6 +45,17 @@
   margin-bottom: 4px;
 }
 
+.forgot-link {
+  color: #2d6fb6;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
 .captcha-img {
   width: 160px;
   height: 50px;

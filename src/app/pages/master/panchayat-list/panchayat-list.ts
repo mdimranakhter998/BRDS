@@ -63,7 +63,7 @@ export class PanchayatList {
   readonly columns: MasterColumn[] = [
     { key: 'Code', label: 'Panchayat Code' },
     { key: 'Name', label: 'Panchayat Name' },
-    { key: 'NameInHindi', label: 'Name (Hindi)' },
+    { key: 'NameInHindi', label: 'पंचायत का नाम' },
     { key: 'AreaType', label: 'Area Type', format: (row: Panchayat) => areaType(row.AreaType) }
   ];
 

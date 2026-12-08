@@ -1,6 +1,18 @@
 <div class="user-page container-fluid">
 
-  <div class="form-card">
+  <app-master-table
+    *ngIf="!showForm"
+    heading="All Tasks"
+    subtitle="Tasks created in the portal"
+    icon="fa-solid fa-list-check"
+    [columns]="taskColumns"
+    [rows]="tasks"
+    emptyText="No tasks found"
+    createLabel="Create Task"
+    [canCreate]="true"
+    (create)="openForm()" />
+
+  <div class="form-card" *ngIf="showForm">
 
     <div class="card-heading">
       <div class="heading-info">
@@ -8,13 +20,18 @@
           <i class="fa-solid fa-list-check"></i>
         </div>
         <div>
-          <h3>Create Task</h3>
-          <p>Fill in all required information</p>
+          <h3>{{ showPreview ? 'Preview Task' : 'Create Task' }}</h3>
+          <p>{{ showPreview ? 'Review the details before creating the task' : 'Fill in all required information' }}</p>
         </div>
       </div>
+
+      <button type="button" class="btn-user-list" (click)="closeForm()">
+        <i class="fa-solid fa-list-ul"></i>
+        Task List
+      </button>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="save()">
+    <form [formGroup]="form" (ngSubmit)="openPreview()" [hidden]="showPreview">
 
       <section class="form-section">
 
@@ -31,10 +48,16 @@
               type="text"
               class="form-control"
               formControlName="subject"
-              maxlength="200"
               placeholder="Enter task subject"
               [class.is-invalid]="f.subject.touched && f.subject.invalid">
-            <div class="invalid-feedback">Please enter task subject.</div>
+            <div class="field-hint">
+              <span class="invalid-feedback d-block" *ngIf="f.subject.touched && f.subject.invalid">
+                {{ f.subject.hasError('maxWords') ? 'Subject cannot exceed 100 words.' : 'Please enter task subject.' }}
+              </span>
+              <span class="word-count" [class.over]="f.subject.hasError('maxWords')">
+                {{ countWords(f.subject.value) }} / 100 words
+              </span>
+            </div>
           </div>
 
           <div class="col-12">
@@ -45,7 +68,14 @@
               rows="4"
               placeholder="Enter task description"
               [class.is-invalid]="f.description.touched && f.description.invalid"></textarea>
-            <div class="invalid-feedback">Please enter task description.</div>
+            <div class="field-hint">
+              <span class="invalid-feedback d-block" *ngIf="f.description.touched && f.description.invalid">
+                {{ f.description.hasError('maxWords') ? 'Description cannot exceed 500 words.' : 'Please enter task description.' }}
+              </span>
+              <span class="word-count" [class.over]="f.description.hasError('maxWords')">
+                {{ countWords(f.description.value) }} / 500 words
+              </span>
+            </div>
           </div>
 
           <div class="col-12 col-md-6 col-lg-4">
@@ -83,7 +113,7 @@
                 type="checkbox"
                 class="form-check-input"
                 formControlName="isDelegated"
-                (change)="onDelegatedChange()">
+                (change)="updateValidators()">
               <label class="form-check-label" for="isDelegated">Can this task be delegated?</label>
             </div>
           </div>
@@ -108,7 +138,8 @@
                 [id]="'loc-' + t.Id"
                 [value]="t.Id"
                 formControlName="locationType"
-                [attr.disabled]="t.Id !== addressLocationId ? true : null">
+                (change)="updateValidators()"
+                [attr.disabled]="t.Id !== addressLocationId && t.Id !== gisLocationId ? true : null">
               <label class="form-check-label" [for]="'loc-' + t.Id">{{ t.Name }}</label>
             </div>
           </div>
@@ -172,6 +203,42 @@
 
           </ng-container>
 
+          <ng-container *ngIf="f.locationType.value === gisLocationId">
+
+            <div class="col-12 col-md-6 col-lg-4 d-flex flex-column justify-content-end">
+              <button type="button" class="btn-map" (click)="openMap()">
+                <i class="fa-solid fa-map-location-dot"></i>
+                {{ f.latitude.value ? 'Change Location' : 'Pick on Map' }}
+              </button>
+              <div class="invalid-feedback d-block" *ngIf="f.latitude.touched && f.latitude.invalid">
+                Please pick a location on the map.
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4">
+              <label>Latitude <span>*</span></label>
+              <input
+                type="text"
+                class="form-control coord-field"
+                [value]="f.latitude.value ?? ''"
+                placeholder="Pick on map"
+                readonly
+                tabindex="-1">
+            </div>
+
+            <div class="col-12 col-md-6 col-lg-4">
+              <label>Longitude <span>*</span></label>
+              <input
+                type="text"
+                class="form-control coord-field"
+                [value]="f.longitude.value ?? ''"
+                placeholder="Pick on map"
+                readonly
+                tabindex="-1">
+            </div>
+
+          </ng-container>
+
         </div>
       </section>
 
@@ -186,14 +253,36 @@
 
           <div class="col-12 col-md-6 col-lg-4">
             <label>Task Duration (Days) <span>*</span></label>
-            <input
-              type="number"
-              class="form-control"
-              formControlName="duration"
-              min="1"
-              placeholder="Enter number of days"
-              [class.is-invalid]="f.duration.touched && f.duration.invalid">
-            <div class="invalid-feedback">Please enter a valid duration.</div>
+            <div class="duration-field">
+              <input
+                type="number"
+                class="form-control"
+                formControlName="duration"
+                min="1"
+                placeholder="Enter days or pick dates"
+                (input)="durationRange.reset()"
+                [class.is-invalid]="f.duration.touched && f.duration.invalid">
+
+              <mat-datepicker-toggle class="duration-toggle" [for]="durationPicker"></mat-datepicker-toggle>
+
+              <!-- Hidden: only anchors the calendar popup below the field. -->
+              <mat-date-range-input
+                class="range-anchor"
+                [formGroup]="durationRange"
+                [rangePicker]="durationPicker"
+                [min]="today">
+                <input matStartDate formControlName="start" tabindex="-1">
+                <input matEndDate formControlName="end" tabindex="-1" (dateChange)="applyDurationRange()">
+              </mat-date-range-input>
+              <mat-date-range-picker #durationPicker></mat-date-range-picker>
+            </div>
+            <div class="invalid-feedback d-block" *ngIf="f.duration.touched && f.duration.invalid">
+              Please enter a valid duration.
+            </div>
+            <div class="range-hint" *ngIf="durationRange.value.start && durationRange.value.end">
+              <i class="fa-regular fa-calendar"></i>
+              {{ durationRange.value.start | date: 'dd/MM/yyyy' }} – {{ durationRange.value.end | date: 'dd/MM/yyyy' }}
+            </div>
           </div>
 
           <div class="col-12 col-md-6 col-lg-4">
@@ -238,14 +327,91 @@
             <i class="fa-solid fa-rotate-left"></i>
             Clear
           </button>
-          <button type="submit" class="btn-submit" [disabled]="isSaving">
-            <i class="fa-solid fa-floppy-disk"></i>
-            {{ isSaving ? 'Saving...' : 'Create Task' }}
+          <button type="submit" class="btn-submit">
+            <i class="fa-solid fa-eye"></i>
+            Preview
           </button>
         </div>
       </div>
 
     </form>
+
+    <div *ngIf="showPreview">
+
+      <section class="form-section" *ngFor="let section of previewSections">
+
+        <div class="form-section-title">
+          <span class="section-icon"><i [class]="section.icon"></i></span>
+          <span>{{ section.title }}</span>
+        </div>
+
+        <div class="row g-3 preview-grid">
+          <div
+            *ngFor="let item of section.items"
+            [class]="item.full ? 'col-12' : 'col-12 col-md-6 col-lg-4'">
+            <div class="preview-label">{{ item.label }}</div>
+            <div class="preview-value">{{ item.value || '—' }}</div>
+          </div>
+        </div>
+
+      </section>
+
+      <div class="form-actions">
+        <div class="required-note">Please verify the details before creating the task.</div>
+        <div class="action-buttons">
+          <button type="button" class="btn-clear" (click)="backToEdit()" [disabled]="isSaving">
+            <i class="fa-solid fa-pen-to-square"></i>
+            Edit
+          </button>
+          <button type="button" class="btn-submit" (click)="save()" [disabled]="isSaving">
+            <i class="fa-solid fa-check"></i>
+            {{ isSaving ? 'Creating...' : 'Confirm & Create' }}
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <div class="map-overlay" *ngIf="showMap" (click)="closeMap()">
+    <div class="map-modal" (click)="$event.stopPropagation()">
+
+      <div class="map-header">
+        <h4><i class="fa-solid fa-map-location-dot"></i> Select Task Location</h4>
+        <button type="button" class="map-close" (click)="closeMap()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="map-body">
+        <div #mapEl class="map-container"></div>
+        <button type="button" class="btn-locate" (click)="locateMe()" [disabled]="locating()">
+          <i class="fa-solid" [class.fa-location-crosshairs]="!locating()" [class.fa-spinner]="locating()" [class.fa-spin]="locating()"></i>
+          {{ locating() ? 'Locating...' : 'My Location' }}
+        </button>
+      </div>
+
+      <div class="map-footer">
+        <span class="map-coords">
+          @if (locateError()) {
+            <span class="map-error">{{ locateError() }}</span>
+          } @else if (picked(); as p) {
+            {{ p.lat.toFixed(6) }}, {{ p.lng.toFixed(6) }}
+          } @else {
+            Click on the map to select a location
+          }
+        </span>
+        <div class="action-buttons">
+          <button type="button" class="btn-clear" (click)="closeMap()">Cancel</button>
+          <button type="button" class="btn-submit" [disabled]="!picked()" (click)="confirmLocation()">
+            <i class="fa-solid fa-check"></i>
+            Confirm
+          </button>
+        </div>
+      </div>
+
+    </div>
   </div>
 
 </div>

@@ -1,4 +1,5 @@
 @import "@ng-select/ng-select/themes/default.theme.css";
+@import "leaflet/dist/leaflet.css";
 html,
 body {
   margin: 0;

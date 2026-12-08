@@ -12,6 +12,18 @@ import {
   generateSessionKey,
   rsaEncrypt
 } from '../core/crypto/client-crypto';
+import { publicRequest } from '../core/auth/auth-context';
+
+/** User-facing text for an error from AuthService calls. */
+export function apiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) {
+      return 'Unable to reach the server. Please check your connection.';
+    }
+    return err.error?.message || fallback;
+  }
+  return err instanceof Error && err.message ? err.message : fallback;
+}
 
 export interface ApiResponse<T = unknown> {
   statuscode: string;
@@ -138,6 +150,72 @@ export class AuthService {
             });
 
             return user;
+          }),
+          catchError(err => throwError(() => this.decryptError(err, sessionKey)))
+        );
+      })
+    );
+  }
+
+  /** Sends an OTP to a registered mobile number (step 1 of forgot password). */
+  sendOtp(mobile: string): Observable<string> {
+    return this.securePost('/User/SendOtp', { mobile });
+  }
+
+  /** Resets the password with the OTP sent by sendOtp (step 2 of forgot password). */
+  resetPassword(req: {
+    mobile: string;
+    otp: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Observable<string> {
+    return this.securePost('/User/ForgotPassword', req);
+  }
+
+  changePassword(req: {
+    mobile: string;
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Observable<string> {
+    return this.securePost('/User/ChangePassword', req);
+  }
+
+  /**
+   * POSTs to a public endpoint with a fresh key exchange, as login does: every
+   * field is AES-encrypted with a new session key sent RSA-encrypted as clientKey.
+   * Emits the server's (decrypted) message on success, errors with it otherwise.
+   */
+  private securePost(endpoint: string, fields: Record<string, string>): Observable<string> {
+
+    return this.http.get<ApiResponse<string>>(
+      `${this.apiUrl}/User/GetPublicKey`,
+      { context: publicRequest() }
+    ).pipe(
+      switchMap(res => {
+
+        if (!res.data || typeof res.data !== 'string') {
+          throw new Error('Could not get the server public key.');
+        }
+
+        const sessionKey = generateSessionKey();
+        const body: Record<string, string> = { clientKey: rsaEncrypt(sessionKey, res.data) };
+
+        for (const [name, value] of Object.entries(fields)) {
+          body[name] = aesEncrypt(value, sessionKey);
+        }
+
+        return this.http.post<ApiResponse>(
+          `${this.apiUrl}${endpoint}`,
+          body,
+          { context: publicRequest() }
+        ).pipe(
+          map(r => {
+            const message = this.decryptMessage(r.message, sessionKey);
+            if (r.statuscode !== '200') {
+              throw new Error(message || 'Request failed. Please try again.');
+            }
+            return message;
           }),
           catchError(err => throwError(() => this.decryptError(err, sessionKey)))
         );

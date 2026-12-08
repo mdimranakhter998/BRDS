@@ -14,6 +14,14 @@ export const routes: Routes = [
   },
 
   {
+    path: 'forgot-password',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./pages/forgot-password/forgot-password')
+        .then(m => m.ForgotPassword)
+  },
+
+  {
     path: 'admin',
     component: AdminLayout,
     canActivate: [authGuard],
@@ -129,10 +137,17 @@ export const routes: Routes = [
       },
 
       {
-        path: 'task/create',
+        path: 'tasks',
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
             .then(m => m.TaskCreation)
+      },
+
+      {
+        path: 'change-password',
+        loadComponent: () =>
+          import('./pages/change-password/change-password')
+            .then(m => m.ChangePassword)
       },
 
       {

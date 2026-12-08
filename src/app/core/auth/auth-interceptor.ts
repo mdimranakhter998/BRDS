@@ -3,12 +3,13 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth-service';
+import { PUBLIC_REQUEST } from './auth-context';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.authToken;
 
-  if (!token || !req.url.startsWith(environment.apiUrl)) {
+  if (!token || !req.url.startsWith(environment.apiUrl) || req.context.get(PUBLIC_REQUEST)) {
     return next(req);
   }
 

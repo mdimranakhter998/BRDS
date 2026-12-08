@@ -1,16 +1,27 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import Swal from 'sweetalert2';
+import * as L from 'leaflet';
 
+import { MasterTable, MasterColumn } from '../../../components/master-table/master-table';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
+
+const countWords = (value: string | null): number =>
+  (value ?? '').trim().split(/\s+/).filter(Boolean).length;
+
+const maxWords = (max: number): ValidatorFn =>
+  (control: AbstractControl) => countWords(control.value) > max ? { maxWords: true } : null;
 
 @Component({
   selector: 'app-task-creation',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NgSelectModule],
+  imports: [CommonModule, ReactiveFormsModule, NgSelectModule, MatDatepickerModule, MasterTable],
+  providers: [provideNativeDateAdapter(), { provide: MAT_DATE_LOCALE, useValue: 'en-GB' }],
   templateUrl: './task-creation.html',
   styleUrls: ['../../../components/user/user.css', './task-creation.css']
 })
@@ -27,25 +38,44 @@ export class TaskCreation implements OnInit {
   blocks: any[] = [];
   panchayats: any[] = [];
   checklists: any[] = [];
-  locationTypes: any[] = [];
 
   readonly addressLocationId = 1;
+  readonly gisLocationId = 2;
+
+  locationTypes: any[] = [];
 
   isSaving = false;
+  showForm = false;
+  showPreview = false;
+  previewSections: { title: string; icon: string; items: { label: string; value: string; full?: boolean }[] }[] = [];
 
-  private delegatedFields: Record<string, any> = {
-    district: null,
-    block: null,
-    panchayat: null,
-    address: '',
-    duration: null,
-    checklist: [],
-    officers: []
-  };
+  // There is no task list API yet; the column keys will need to match its response.
+  tasks: object[] = [];
+
+  readonly taskColumns: MasterColumn[] = [
+    { key: 'Subject', label: 'Subject' },
+    { key: 'CategoryName', label: 'Category' },
+    { key: 'SchemeName', label: 'Scheme' },
+    { key: 'DurationInDays', label: 'Duration (Days)' },
+    { key: 'Created_On', label: 'Created On', type: 'date' }
+  ];
+
+  showMap = false;
+  readonly picked = signal<L.LatLng | null>(null);
+  readonly locating = signal(false);
+  readonly locateError = signal('');
+  private map?: L.Map;
+  private marker?: L.CircleMarker;
+
+  @ViewChild('mapEl') set mapEl(el: ElementRef<HTMLDivElement> | undefined) {
+    if (el) {
+      this.initMap(el.nativeElement);
+    }
+  }
 
   form = this.fb.group({
-    subject: ['', [Validators.required, Validators.maxLength(200)]],
-    description: ['', Validators.required],
+    subject: ['', [Validators.required, maxWords(100)]],
+    description: ['', [Validators.required, maxWords(500)]],
     category: [null, Validators.required],
     scheme: [null, Validators.required],
     isDelegated: [false],
@@ -54,10 +84,22 @@ export class TaskCreation implements OnInit {
     block: [null],
     panchayat: [null],
     address: [''],
+    latitude: [null as string | null],
+    longitude: [null as string | null],
     duration: [null as number | null],
     checklist: [[] as number[]],
     officers: [[] as number[]]
   });
+
+  // Only used to compute the duration; start/end dates are not sent to the API.
+  readonly durationRange = this.fb.group({
+    start: [null as Date | null],
+    end: [null as Date | null]
+  });
+
+  readonly today = new Date();
+
+  readonly countWords = countWords;
 
   get f() {
     return this.form.controls;
@@ -68,27 +110,169 @@ export class TaskCreation implements OnInit {
     this.master.getSchemeList({}).subscribe(res => this.schemes = res.data ?? []);
     this.master.getProfileList().subscribe(res =>
       this.officers = (res.data ?? []).map(o => ({ ...o, label: `${o.Name} (${o.ProfileId})` })));
-    this.master.getCheckList().subscribe(res => this.checklists = res.data ?? []);
-    this.master.getLocation().subscribe(res =>
+    const deptId = String((this.auth.user() as any)?.Department?.Id ?? '');
+    this.master.getCheckList(deptId).subscribe(res => this.checklists = res.data ?? []);
+    this.master.getLocation(deptId).subscribe(res =>
       this.locationTypes = [...(res.data ?? [])].sort((a, b) => a.Id - b.Id));
     this.master.getDistrictList().subscribe(res => this.districts = res.data ?? []);
   }
 
-  onDelegatedChange(): void {
-    const delegated = this.f.isDelegated.value;
+  updateValidators(): void {
+    const delegated = !!this.f.isDelegated.value;
+    const byAddress = delegated && this.f.locationType.value === this.addressLocationId;
+    const byGis = delegated && this.f.locationType.value === this.gisLocationId;
 
-    Object.entries(this.delegatedFields).forEach(([name, empty]) => {
+    const rules: Record<string, boolean> = {
+      district: byAddress,
+      block: byAddress,
+      panchayat: byAddress,
+      address: byAddress,
+      latitude: byGis,
+      longitude: byGis,
+      duration: delegated,
+      checklist: delegated,
+      officers: delegated
+    };
+
+    const empty: Record<string, any> = { address: '', checklist: [], officers: [] };
+
+    Object.entries(rules).forEach(([name, on]) => {
       const control = this.form.get(name)!;
       const validators = name === 'duration' ? [Validators.required, Validators.min(1)] : [Validators.required];
-      control.setValidators(delegated ? validators : null);
-      if (!delegated) {
-        control.reset(empty);
+      control.setValidators(on ? validators : null);
+      if (!on) {
+        control.reset(empty[name] ?? null);
       }
       control.updateValueAndValidity();
     });
 
-    this.blocks = [];
-    this.panchayats = [];
+    if (!byAddress) {
+      this.blocks = [];
+      this.panchayats = [];
+    }
+
+    if (!delegated) {
+      this.durationRange.reset();
+    }
+  }
+
+  applyDurationRange(): void {
+    const { start, end } = this.durationRange.value;
+    if (!start || !end) {
+      return;
+    }
+
+    const days = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    this.f.duration.setValue(days);
+    this.f.duration.markAsTouched();
+  }
+
+  openMap(): void {
+    this.showMap = true;
+  }
+
+  closeMap(): void {
+    this.showMap = false;
+    this.map?.remove();
+    this.map = undefined;
+    this.marker = undefined;
+    this.picked.set(null);
+    this.locating.set(false);
+    this.locateError.set('');
+  }
+
+  locateMe(): void {
+    if (!navigator.geolocation) {
+      this.locateError.set('Location is not supported by this browser.');
+      return;
+    }
+
+    this.locating.set(true);
+    this.locateError.set('');
+
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        this.locating.set(false);
+        if (!this.map) {
+          return;
+        }
+        const point = L.latLng(pos.coords.latitude, pos.coords.longitude);
+        this.map.setView(point, 17);
+        this.placeMarker(point);
+      },
+      err => {
+        this.locating.set(false);
+        this.locateError.set(
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission denied. Please pick the location on the map.'
+            : 'Unable to get your current location. Please pick it on the map.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  confirmLocation(): void {
+    const point = this.picked();
+    if (point) {
+      this.form.patchValue({
+        latitude: point.lat.toFixed(6),
+        longitude: point.lng.toFixed(6)
+      });
+    }
+    this.closeMap();
+  }
+
+  private initMap(el: HTMLElement): void {
+    const lat = Number(this.f.latitude.value);
+    const lng = Number(this.f.longitude.value);
+    const hasPoint = !!this.f.latitude.value && !!this.f.longitude.value;
+
+    this.map = L.map(el).setView(hasPoint ? [lat, lng] : [25.6, 85.6], hasPoint ? 17 : 7);
+
+    const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    const satellite = L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19
+      })
+    ]);
+
+    street.addTo(this.map);
+    L.control.layers({ 'Street': street, 'Satellite': satellite }, {}, { collapsed: false }).addTo(this.map);
+
+    if (hasPoint) {
+      this.placeMarker(L.latLng(lat, lng));
+    } else {
+      this.locateMe();
+    }
+
+    this.map.on('click', e => this.placeMarker(e.latlng));
+    setTimeout(() => this.map?.invalidateSize());
+  }
+
+  private placeMarker(point: L.LatLng): void {
+    this.picked.set(point);
+
+    if (this.marker) {
+      this.marker.setLatLng(point);
+      return;
+    }
+
+    this.marker = L.circleMarker(point, {
+      radius: 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#0870c9',
+      fillOpacity: 1
+    }).addTo(this.map!);
   }
 
   onDistrictChange(): void {
@@ -115,14 +299,91 @@ export class TaskCreation implements OnInit {
     }
   }
 
+  openForm(): void {
+    this.clearForm();
+    this.showForm = true;
+  }
+
+  closeForm(): void {
+    this.clearForm();
+    this.showForm = false;
+  }
+
   clearForm(): void {
+    this.showPreview = false;
     this.form.reset({ isDelegated: false, locationType: this.addressLocationId, checklist: [], officers: [] });
-    this.onDelegatedChange();
+    this.updateValidators();
+  }
+
+  openPreview(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const v = this.form.getRawValue();
+    const nameOf = (list: any[], key: string, value: unknown) =>
+      list.find(item => String(item[key]).trim() === String(value).trim())?.Name ?? '';
+    const { start, end } = this.durationRange.value;
+    const dates = start && end ? ` (${start.toLocaleDateString('en-GB')} – ${end.toLocaleDateString('en-GB')})` : '';
+
+    this.previewSections = [
+      {
+        title: 'Task Details',
+        icon: 'fa-solid fa-file-pen',
+        items: [
+          { label: 'Task Subject', value: v.subject ?? '', full: true },
+          { label: 'Task Description', value: v.description ?? '', full: true },
+          { label: 'Task Category', value: nameOf(this.categories, 'Id', v.category) },
+          { label: 'Task Scheme', value: nameOf(this.schemes, 'Id', v.scheme) },
+          { label: 'Can be Delegated', value: v.isDelegated ? 'Yes' : 'No' }
+        ]
+      }
+    ];
+
+    if (v.isDelegated) {
+      const location = v.locationType === this.gisLocationId
+        ? [
+            { label: 'Latitude', value: v.latitude ?? '' },
+            { label: 'Longitude', value: v.longitude ?? '' }
+          ]
+        : [
+            { label: 'District', value: nameOf(this.districts, 'Code', v.district) },
+            { label: 'Block', value: nameOf(this.blocks, 'BlockCode', v.block) },
+            { label: 'Panchayat', value: nameOf(this.panchayats, 'Code', v.panchayat) },
+            { label: 'Address', value: v.address ?? '', full: true }
+          ];
+
+      this.previewSections.push(
+        {
+          title: 'Task Location',
+          icon: 'fa-solid fa-location-dot',
+          items: [{ label: 'Location Type', value: nameOf(this.locationTypes, 'Id', v.locationType) }, ...location]
+        },
+        {
+          title: 'Assignment',
+          icon: 'fa-solid fa-user-check',
+          items: [
+            { label: 'Task Duration', value: `${v.duration} day${v.duration === 1 ? '' : 's'}${dates}` },
+            { label: 'Task Checklist', value: (v.checklist ?? []).map(id => nameOf(this.checklists, 'Id', id)).join(', ') },
+            { label: 'Assigned Officers', value: this.officers.filter(o => (v.officers ?? []).includes(o.Id)).map(o => o.label).join(', ') }
+          ]
+        }
+      );
+    }
+
+    this.showPreview = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  backToEdit(): void {
+    this.showPreview = false;
   }
 
   save(): void {
     if (this.form.invalid || this.isSaving) {
       this.form.markAllAsTouched();
+      this.showPreview = false;
       return;
     }
 
@@ -131,22 +392,23 @@ export class TaskCreation implements OnInit {
 
     const payload = {
       deptId: String((user as any)?.Department?.Id ?? ''),
-      userId: String(user?.UserId ?? ''),
-      refNo: '',
+      userId: String(user?.Id ?? ''),
       subject: v.subject ?? '',
       description: v.description ?? '',
       categoryId: String(v.category ?? ''),
       schemeId: String(v.scheme ?? ''),
       durationInDays: String(v.duration ?? ''),
       isDelegated: v.isDelegated ? 'Y' : 'N',
-      locationType: v.isDelegated ? String(v.locationType ?? '') : '',
+      locationId: v.isDelegated ? String(v.locationType ?? '') : '',
       districtId: String(v.district ?? ''),
       blockId: String(v.block ?? ''),
       panchayatId: String(v.panchayat ?? ''),
       address: v.address ?? '',
-      checklistIds: (v.checklist ?? []).join(','),
+      latitude: v.latitude ?? '',
+      longitude: v.longitude ?? '',
+      checkListId: (v.checklist ?? []).join(','),
       delegatedToProfileId: (v.officers ?? []).join(','),
-      created_AppType: 'Web',
+      created_AppType: 'W',
       created_BrowserType: navigator.userAgent
     };
 
@@ -158,7 +420,7 @@ export class TaskCreation implements OnInit {
 
         if (res.statuscode === '200') {
           Swal.fire({ icon: 'success', title: 'Success!', text: res.message || 'Task created successfully.', confirmButtonColor: '#15803d' });
-          this.clearForm();
+          this.closeForm();
           return;
         }
 

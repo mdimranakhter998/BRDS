@@ -28,7 +28,7 @@ export class DistrictList {
   readonly columns: MasterColumn[] = [
     { key: 'Code', label: 'District Code' },
     { key: 'Name', label: 'District Name' },
-    { key: 'NameInHindi', label: 'Name (Hindi)' }
+    { key: 'NameInHindi', label: 'जिला का नाम' }
   ];
 
   constructor() {

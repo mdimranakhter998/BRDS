@@ -35,6 +35,7 @@ export interface Ward {
   PanchayatCode: number;
   WardCode: number;
   WardName: string;
+  VillageName?: string;
   AreaType: string;
 }
 

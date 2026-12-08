@@ -1,13 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from '../../services/auth-service';
+import { AuthService, apiErrorMessage } from '../../services/auth-service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -19,6 +18,11 @@ export class Login {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly showPassword = signal(false);
+
+  /** Success message passed in navigation state, e.g. after a password reset. */
+  readonly notice = signal<string>(
+    this.router.currentNavigation()?.extras.state?.['notice'] ?? ''
+  );
 
   // TODO: validate captcha
   readonly captchaImage = 'captcha.svg';
@@ -38,22 +42,13 @@ export class Login {
     const { username, password } = this.form.getRawValue();
     this.loading.set(true);
     this.error.set('');
+    this.notice.set('');
 
     this.auth.login(username.trim(), password)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => this.router.navigate(['/admin/dashboard']),
-        error: (err: unknown) => this.error.set(this.messageFor(err))
+        error: (err: unknown) => this.error.set(apiErrorMessage(err, 'Login failed. Please try again.'))
       });
-  }
-
-  private messageFor(err: unknown): string {
-    if (err instanceof HttpErrorResponse) {
-      if (err.status === 0) {
-        return 'Unable to reach the server. Please check your connection.';
-      }
-      return err.error?.message || 'Login failed. Please try again.';
-    }
-    return err instanceof Error ? err.message : 'Login failed. Please try again.';
   }
 }

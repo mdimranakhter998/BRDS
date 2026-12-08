@@ -47,7 +47,7 @@ export class BlockList {
   readonly columns: MasterColumn[] = [
     { key: 'BlockCode', label: 'Block Code' },
     { key: 'Name', label: 'Block Name' },
-    { key: 'NameInHindi', label: 'Name (Hindi)' },
+    { key: 'NameInHindi', label: 'प्रखंड का नाम' },
     { key: 'SubDivCode', label: 'Subdivision Code' },
     { key: 'LGBlkCode', label: 'LGD Code' }
   ];

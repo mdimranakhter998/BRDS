@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatSort, MatSortModule } from '@angular/material/sort';
@@ -36,6 +36,10 @@ export class MasterTable {
   readonly loading = input(false);
   readonly error = input('');
   readonly emptyText = input('No records found');
+  readonly createLabel = input('Create New');
+  readonly canCreate = input(false);
+
+  readonly create = output<void>();
 
   readonly searchTerm = signal('');
 

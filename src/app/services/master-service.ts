@@ -126,13 +126,15 @@
 
       // Common GET
       private get<T>(
-        endpoint: string
+        endpoint: string,
+        params: Record<string, string> = {}
       ): Observable<ApiResponse<T>> {
 
         return this.http.get<ApiResponse>(
           `${this.apiUrl}${endpoint}`,
           {
-            headers: this.getHeaders()
+            headers: this.getHeaders(),
+            params
           }
         ).pipe(
 
@@ -147,7 +149,8 @@
       // Common POST
       private post<T>(
         endpoint: string,
-        payload: Record<string, any> = {}
+        payload: Record<string, any> = {},
+        params: Record<string, string> = {}
       ): Observable<ApiResponse<T>> {
 
         const requestPayload = this.encryptPayload(payload);
@@ -156,7 +159,8 @@
           `${this.apiUrl}${endpoint}`,
           requestPayload,
           {
-            headers: this.getHeaders()
+            headers: this.getHeaders(),
+            params
           }
         ).pipe(
 
@@ -193,8 +197,8 @@
       // =====================================
 
       getDistrictList(): Observable<ApiResponse<any[]>> {
-        return this.post<any[]>(
-          '/User/GetDistrictList'
+        return this.get<any[]>(
+          '/Master/GetDistrictList'
         );
       }
 
@@ -203,8 +207,9 @@
       ): Observable<ApiResponse<any[]>> {
 
         return this.post<any[]>(
-          '/User/GetBlockList',
-          { districtCode }
+          '/Master/GetBlockList',
+          {},
+          { districtCode: districtCode.trim() }
         );
       }
 
@@ -214,11 +219,9 @@
       ): Observable<ApiResponse<any[]>> {
 
         return this.post<any[]>(
-          '/User/GetPanchayatList',
-          {
-            districtCode,
-            blockCode
-          }
+          '/Master/GetPanchayatList',
+          {},
+          { blockCode: blockCode.trim() }
         );
       }
 
@@ -231,8 +234,8 @@
 
       getDesignationList(): Observable<ApiResponse<any[]>> {
 
-    return this.post<any[]>(
-      '/User/GetDesignationList'
+    return this.get<any[]>(
+      '/Master/GetDesignationList'
     );
 
   }
@@ -241,7 +244,7 @@
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        return this.get<any[]>(
           '/Master/GetWardList',
           payload
         );
@@ -251,7 +254,7 @@
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        return this.get<any[]>(
           '/Master/GetThanaList',
           payload
         );
@@ -261,7 +264,7 @@
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        return this.get<any[]>(
           '/Master/GetSchemeList',
           payload
         );
@@ -269,7 +272,7 @@
 
       getRoleList(): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        return this.get<any[]>(
           '/Master/GetRoleList'
         );
       }
@@ -278,7 +281,7 @@
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        return this.get<any[]>(
           '/Master/GetDivisionList',
           payload
         );
@@ -286,29 +289,33 @@
 
       getProfileList(): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        return this.get<any[]>(
           '/Master/GetProfileList'
         );
       }
 
-      getLocation(): Observable<ApiResponse<any[]>> {
+      getLocation(deptId: string): Observable<ApiResponse<any[]>> {
 
-        return this.get<any[]>(
-          '/Master/GetLocation'
+        return this.post<any[]>(
+          '/Master/GetLocation',
+          {},
+          { deptId }
         );
       }
 
-      getCheckList(): Observable<ApiResponse<any[]>> {
+      getCheckList(deptId: string): Observable<ApiResponse<any[]>> {
 
-        return this.get<any[]>(
-          '/Master/GetCheckList'
+        return this.post<any[]>(
+          '/Master/GetCheckList',
+          {},
+          { deptId }
         );
       }
 
       getTaskCategory(): Observable<ApiResponse<any[]>> {
 
         return this.get<any[]>(
-          '/Task/GetTaskCategory'
+          '/Master/GetTaskCategory'
         );
       }
 

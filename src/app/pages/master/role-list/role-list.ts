@@ -27,7 +27,6 @@ export class RoleList {
 
   readonly columns: MasterColumn[] = [
     { key: 'Name', label: 'Role Name' },
-    { key: 'DeptId', label: 'Department ID' },
     { key: 'Created_On', label: 'Created On', type: 'date' },
     { key: 'IsActive', label: 'Status', type: 'status' }
   ];
