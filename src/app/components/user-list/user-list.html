@@ -104,11 +104,11 @@
           Full Name
         </th>
 
-       <td mat-cell *matCellDef="let user">
-    <span class="user-name-text">
-      {{ user.name || '-' }}
-    </span>
-  </td>
+        <td mat-cell *matCellDef="let user">
+          <span class="user-name-text">
+            {{ user.name || '-' }}
+          </span>
+        </td>
 
       </ng-container>
 
@@ -208,67 +208,70 @@
 
       </ng-container>
 
-    <ng-container matColumnDef="status">
+      <ng-container matColumnDef="status">
 
-  <th mat-header-cell *matHeaderCellDef>
-    Status
-  </th>
-
-  <td mat-cell *matCellDef="let user">
-
-    <span
-  class="status-badge"
-  [class.active]="user.isActive === 'Y'"
-  [class.inactive]="user.isActive !== 'Y'">
-  {{ user.isActive === 'Y' ? 'Active' : 'Inactive' }}
-</span>
-
-  </td>
-
-</ng-container>
-
-      <ng-container matColumnDef="actions">
-
-        <th mat-header-cell *matHeaderCellDef class="action-heading">
-          Actions
+        <th mat-header-cell *matHeaderCellDef>
+          Status
         </th>
 
-        <td mat-cell *matCellDef="let user" class="action-cell">
+        <td mat-cell *matCellDef="let user">
 
-          <button
-            type="button"
-            mat-icon-button
-            class="edit-icon-btn"
-            matTooltip="Edit User"
-            (click)="editUser(user)">
+          <span
+            class="status-badge"
+            [class.active]="user.isActive === 'Y'"
+            [class.inactive]="user.isActive !== 'Y'">
 
-            <mat-icon>edit</mat-icon>
+            {{ user.isActive === 'Y' ? 'Active' : 'Inactive' }}
 
-          </button>
-          <button
-            mat-icon-button
-            color="primary"
-            matTooltip="Assign Role"
-            (click)="assignRole(user)">
-
-            <mat-icon>admin_panel_settings</mat-icon>
-
-          </button>
-          <button
-            type="button"
-            mat-icon-button
-            class="delete-icon-btn"
-            matTooltip="Delete User"
-            (click)="deleteUser(user)">
-
-            <mat-icon>delete_outline</mat-icon>
-
-          </button>
+          </span>
 
         </td>
 
       </ng-container>
 
+      <ng-container matColumnDef="actions">
+
+  <th mat-header-cell *matHeaderCellDef class="action-heading">
+    Actions
+  </th>
+
+  <td mat-cell *matCellDef="let user" class="action-cell">
+
+    <button
+      type="button"
+      mat-icon-button
+      class="edit-icon-btn"
+      matTooltip="Edit User"
+      (click)="editUser(user)">
+
+      <mat-icon>edit</mat-icon>
+
+    </button>
+
+    <button
+  type="button"
+  mat-icon-button
+  class="posting-icon-btn"
+  matTooltip="User Posting"
+  (click)="openUserPosting(user)">
+
+  <mat-icon>location_on</mat-icon>
+
+</button>
+    <button
+      type="button"
+      mat-icon-button
+      class="delete-icon-btn"
+      matTooltip="Delete User"
+      (click)="deleteUser(user)">
+
+      <mat-icon>delete_outline</mat-icon>
+
+    </button>
+
+  </td>
+
+</ng-container>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
 
       <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>

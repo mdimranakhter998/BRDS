@@ -1,371 +1,435 @@
 
-  import { Injectable, inject } from '@angular/core';
-  import { HttpClient, HttpHeaders } from '@angular/common/http';
-  import { Observable, catchError, map, throwError } from 'rxjs';
+    import { Injectable, inject } from '@angular/core';
+    import { HttpClient, HttpHeaders } from '@angular/common/http';
+    import { Observable, catchError, map, throwError } from 'rxjs';
 
-  import { environment } from '../../environments/environment';
-  import { AuthService, ApiResponse } from './auth-service';
+    import { environment } from '../../environments/environment';
+    import { AuthService, ApiResponse } from './auth-service';
 
-  @Injectable({
-    providedIn: 'root'
-  })
-  export class MasterService {
+    @Injectable({
+      providedIn: 'root'
+    })
+    export class MasterService {
 
-    private http = inject(HttpClient);
-    private auth = inject(AuthService);
+      private http = inject(HttpClient);
+      private auth = inject(AuthService);
 
-    private apiUrl = environment.apiUrl;
+      private apiUrl = environment.apiUrl;
 
-    // Get Client Key
-    private getClientKey(): string {
+      // Get Client Key
+      private getClientKey(): string {
 
-      const clientKey = this.auth.clientKey;
+        const clientKey = this.auth.clientKey;
 
-      if (!clientKey) {
-        throw new Error(
-          'Client key not found. Please login again.'
+        if (!clientKey) {
+          throw new Error(
+            'Client key not found. Please login again.'
+          );
+        }
+
+        return clientKey;
+      }
+
+      // Common Headers
+      private getHeaders(): HttpHeaders {
+
+        return new HttpHeaders({
+          'AuthToken': this.auth.authToken ?? '',
+          'ClientKey': this.getClientKey(),
+          'Content-Type': 'application/json'
+        });
+      }
+
+      // Encrypt Complete Request Payload
+      private encryptPayload(
+        payload: Record<string, any> = {}
+      ): Record<string, any> {
+
+        const encryptedPayload: Record<string, any> = {
+          clientKey: this.getClientKey()
+        };
+
+        Object.keys(payload).forEach(key => {
+
+          const value = payload[key];
+
+          encryptedPayload[key] =
+            value !== null && value !== undefined
+              ? this.auth.encrypt(value)
+              : value;
+
+        });
+
+        return encryptedPayload;
+      }
+
+      // Decrypt API Response
+      private decryptResponse<T>(
+        response: ApiResponse
+      ): ApiResponse<T> {
+
+        let decryptedMessage = response.message;
+        let decryptedData: any = response.data;
+
+        // Decrypt Message
+        if (
+          typeof response.message === 'string' &&
+          response.message !== ''
+        ) {
+
+          try {
+
+            decryptedMessage = this.auth.decryptText(
+              response.message
+            );
+
+          } catch (error) {
+
+            console.warn(
+              'Message Decryption Skipped:',
+              error
+            );
+
+          }
+        }
+
+        // Decrypt Data
+        if (
+          response.data !== null &&
+          response.data !== undefined &&
+          response.data !== ''
+        ) {
+
+          try {
+
+            decryptedData = this.auth.decrypt<T>(
+              response.data
+            );
+
+          } catch (error) {
+
+            console.error(
+              'Data Decryption Error:',
+              error
+            );
+
+            throw error;
+          }
+        }
+
+        return {
+          ...response,
+          message: decryptedMessage,
+          data: decryptedData
+        };
+      }
+
+      // Common GET
+      private get<T>(
+        endpoint: string
+      ): Observable<ApiResponse<T>> {
+
+        return this.http.get<ApiResponse>(
+          `${this.apiUrl}${endpoint}`,
+          {
+            headers: this.getHeaders()
+          }
+        ).pipe(
+
+          map(response =>
+            this.decryptResponse<T>(response)
+          ),
+          catchError(err => throwError(() => this.auth.decryptError(err)))
+
         );
       }
 
-      return clientKey;
-    }
+      // Common POST
+      private post<T>(
+        endpoint: string,
+        payload: Record<string, any> = {}
+      ): Observable<ApiResponse<T>> {
 
-    // Common Headers
-    private getHeaders(): HttpHeaders {
+        const requestPayload = this.encryptPayload(payload);
 
-      return new HttpHeaders({
-        'AuthToken': this.auth.authToken ?? '',
-        'ClientKey': this.getClientKey(),
-        'Content-Type': 'application/json'
-      });
-    }
+        return this.http.post<ApiResponse>(
+          `${this.apiUrl}${endpoint}`,
+          requestPayload,
+          {
+            headers: this.getHeaders()
+          }
+        ).pipe(
 
-    // Encrypt Complete Request Payload
-    private encryptPayload(
-      payload: Record<string, any> = {}
-    ): Record<string, any> {
+          map(response =>
+            this.decryptResponse<T>(response)
+          ),
+          catchError(err => throwError(() => this.auth.decryptError(err)))
 
-      const encryptedPayload: Record<string, any> = {
-        clientKey: this.getClientKey()
-      };
+        );
+      }
+      private put<T>(
+    endpoint: string,
+    payload: Record<string, any> = {}
+  ): Observable<ApiResponse<T>> {
 
-      Object.keys(payload).forEach(key => {
+    const requestPayload = this.encryptPayload(payload);
 
-        const value = payload[key];
+    return this.http.put<ApiResponse>(
+      `${this.apiUrl}${endpoint}`,
+      requestPayload,
+      {
+        headers: this.getHeaders()
+      }
+    ).pipe(
+      map(response => this.decryptResponse<T>(response)),
+      catchError(err =>
+        throwError(() => this.auth.decryptError(err))
+      )
+    );
+  }
 
-        encryptedPayload[key] =
-          value !== null && value !== undefined
-            ? this.auth.encrypt(value)
-            : value;
+      // =====================================
+      // MASTER API METHODS
+      // =====================================
 
-      });
-
-      return encryptedPayload;
-    }
-
-    // Decrypt API Response
-    private decryptResponse<T>(
-      response: ApiResponse
-    ): ApiResponse<T> {
-
-      let decryptedMessage = response.message;
-      let decryptedData: any = response.data;
-
-      // Decrypt Message
-      if (
-        typeof response.message === 'string' &&
-        response.message !== ''
-      ) {
-
-        try {
-
-          decryptedMessage = this.auth.decryptText(
-            response.message
-          );
-
-        } catch (error) {
-
-          console.warn(
-            'Message Decryption Skipped:',
-            error
-          );
-
-        }
+      getDistrictList(): Observable<ApiResponse<any[]>> {
+        return this.post<any[]>(
+          '/User/GetDistrictList'
+        );
       }
 
-      // Decrypt Data
-      if (
-        response.data !== null &&
-        response.data !== undefined &&
-        response.data !== ''
-      ) {
+      getBlockList(
+        districtCode: string
+      ): Observable<ApiResponse<any[]>> {
 
-        try {
-
-          decryptedData = this.auth.decrypt<T>(
-            response.data
-          );
-
-        } catch (error) {
-
-          console.error(
-            'Data Decryption Error:',
-            error
-          );
-
-          throw error;
-        }
+        return this.post<any[]>(
+          '/User/GetBlockList',
+          { districtCode }
+        );
       }
 
-      return {
-        ...response,
-        message: decryptedMessage,
-        data: decryptedData
-      };
-    }
+      getPanchayatList(
+        districtCode: string,
+        blockCode: string
+      ): Observable<ApiResponse<any[]>> {
 
-    // Common GET
-    private get<T>(
-      endpoint: string
-    ): Observable<ApiResponse<T>> {
+        return this.post<any[]>(
+          '/User/GetPanchayatList',
+          {
+            districtCode,
+            blockCode
+          }
+        );
+      }
 
-      return this.http.get<ApiResponse>(
-        `${this.apiUrl}${endpoint}`,
-        {
-          headers: this.getHeaders()
-        }
-      ).pipe(
+      getDepartmentList(): Observable<ApiResponse<any[]>> {
 
-        map(response =>
-          this.decryptResponse<T>(response)
-        ),
-        catchError(err => throwError(() => this.auth.decryptError(err)))
+        return this.get<any[]>(
+          '/Master/GetDepartment'
+        );
+      }
 
-      );
-    }
+      getDesignationList(): Observable<ApiResponse<any[]>> {
 
-    // Common POST
-    private post<T>(
-      endpoint: string,
-      payload: Record<string, any> = {}
-    ): Observable<ApiResponse<T>> {
+    return this.post<any[]>(
+      '/User/GetDesignationList'
+    );
 
-      const requestPayload = this.encryptPayload(payload);
+  }
 
-      return this.http.post<ApiResponse>(
-        `${this.apiUrl}${endpoint}`,
-        requestPayload,
-        {
-          headers: this.getHeaders()
-        }
-      ).pipe(
+      getWardList(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any[]>> {
 
-        map(response =>
-          this.decryptResponse<T>(response)
-        ),
-        catchError(err => throwError(() => this.auth.decryptError(err)))
+        return this.post<any[]>(
+          '/Master/GetWardList',
+          payload
+        );
+      }
 
-      );
-    }
-    private put<T>(
-  endpoint: string,
-  payload: Record<string, any> = {}
-): Observable<ApiResponse<T>> {
+      getThanaList(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any[]>> {
 
-  const requestPayload = this.encryptPayload(payload);
+        return this.post<any[]>(
+          '/Master/GetThanaList',
+          payload
+        );
+      }
 
-  return this.http.put<ApiResponse>(
-    `${this.apiUrl}${endpoint}`,
-    requestPayload,
+      getSchemeList(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetSchemeList',
+          payload
+        );
+      }
+
+      getRoleList(): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetRoleList'
+        );
+      }
+
+      getDivisionList(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetDivisionList',
+          payload
+        );
+      }
+
+      getProfileList(): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetProfileList'
+        );
+      }
+
+      getLocation(): Observable<ApiResponse<any[]>> {
+
+        return this.get<any[]>(
+          '/Master/GetLocation'
+        );
+      }
+
+      getCheckList(): Observable<ApiResponse<any[]>> {
+
+        return this.get<any[]>(
+          '/Master/GetCheckList'
+        );
+      }
+
+      getTaskCategory(): Observable<ApiResponse<any[]>> {
+
+        return this.get<any[]>(
+          '/Task/GetTaskCategory'
+        );
+      }
+
+      createTask(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any>> {
+
+        return this.post<any>(
+          '/Task/TaskCreation',
+          payload
+        );
+      }
+
+      saveUserProfile(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any>> {
+
+        return this.post<any>(
+          '/UserProfile/SaveUserProfile',
+          payload
+        );
+      }
+      getUserProfileList(): Observable<ApiResponse<any[]>> {
+    return this.get<any[]>(
+      '/UserProfile/GetUserProfileList'
+    );
+  }
+  // Get User Profile By ID
+  getUserProfileById(
+    userId: string
+  ): Observable<ApiResponse<any>> {
+
+    const encryptedUserId = this.auth.encrypt(userId);
+
+    const endpoint =
+      `/UserProfile/GetUserProfileById?UserId=${encodeURIComponent(encryptedUserId)}`;
+
+    return this.get<any>(endpoint);
+  }
+  // Update User Profile
+  updateUserProfile(
+    payload: Record<string, any>
+  ): Observable<ApiResponse<any>> {
+
+    return this.put<any>(
+      '/UserProfile/UpdateUserProfile',
+      payload
+    );
+  }
+
+  // Delete User Profile
+  deleteUserProfile(
+    id: string | number
+  ): Observable<ApiResponse<any>> {
+
+    return this.post<any>(
+      '/UserProfile/DeleteUserProfile',
+      { id: String(id) }
+    );
+  }
+  // Get User Profile Posting Details
+  getUserProfilePosting(
+    deptId: number | string,
+    profileId: number | string
+  ): Observable<ApiResponse<any>> {
+
+    const endpoint =
+      `/User/GetProfilePosting?deptId=${encodeURIComponent(String(deptId))}&profileId=${encodeURIComponent(String(profileId))}`;
+
+    return this.get<any>(endpoint);
+  }
+
+
+//   addProfilePosting(
+//   payload: Record<string, any>[]
+// ): Observable<ApiResponse<any>> {
+
+//   const requestPayload = payload.map(item => {
+
+//     const encryptedItem: Record<string, any> = {};
+
+//     Object.keys(item).forEach(key => {
+//       const value = item[key];
+
+//       encryptedItem[key] =
+//         value !== null && value !== undefined
+//           ? this.auth.encrypt(value)
+//           : value;
+//     });
+
+//     return encryptedItem;
+//   });
+
+//   return this.http.post<ApiResponse>(
+//     `${this.apiUrl}/User/AddProfilePosting`,
+//     requestPayload,
+//     {
+//       headers: this.getHeaders()
+//     }
+//   ).pipe(
+//     map(response => this.decryptResponse<any>(response)),
+//     catchError(err =>
+//       throwError(() => this.auth.decryptError(err))
+//     )
+//   );
+// }
+addProfilePosting(
+  payload: Record<string, any>[]
+): Observable<ApiResponse<any>> {
+
+  return this.http.post<ApiResponse<any>>(
+    `${this.apiUrl}/User/AddProfilePosting`,
+    payload,
     {
       headers: this.getHeaders()
     }
   ).pipe(
-    map(response => this.decryptResponse<T>(response)),
     catchError(err =>
-      throwError(() => this.auth.decryptError(err))
+      throwError(() => err)
     )
   );
 }
 
-    // =====================================
-    // MASTER API METHODS
-    // =====================================
-
-    getDistrictList(): Observable<ApiResponse<any[]>> {
-      return this.post<any[]>(
-        '/User/GetDistrictList'
-      );
     }
-
-    getBlockList(
-      districtCode: string
-    ): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/User/GetBlockList',
-        { districtCode }
-      );
-    }
-
-    getPanchayatList(
-      districtCode: string,
-      blockCode: string
-    ): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/User/GetPanchayatList',
-        {
-          districtCode,
-          blockCode
-        }
-      );
-    }
-
-    getDepartmentList(): Observable<ApiResponse<any[]>> {
-
-      return this.get<any[]>(
-        '/Master/GetDepartment'
-      );
-    }
-
-    getDesignationList(): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetDesignationList'
-      );
-    }
-
-    getWardList(
-      payload: Record<string, any>
-    ): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetWardList',
-        payload
-      );
-    }
-
-    getThanaList(
-      payload: Record<string, any>
-    ): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetThanaList',
-        payload
-      );
-    }
-
-    getSchemeList(
-      payload: Record<string, any>
-    ): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetSchemeList',
-        payload
-      );
-    }
-
-    getRoleList(): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetRoleList'
-      );
-    }
-
-    getDivisionList(
-      payload: Record<string, any>
-    ): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetDivisionList',
-        payload
-      );
-    }
-
-    getProfileList(): Observable<ApiResponse<any[]>> {
-
-      return this.post<any[]>(
-        '/Master/GetProfileList'
-      );
-    }
-
-    getLocation(): Observable<ApiResponse<any[]>> {
-
-      return this.get<any[]>(
-        '/Master/GetLocation'
-      );
-    }
-
-    getCheckList(): Observable<ApiResponse<any[]>> {
-
-      return this.get<any[]>(
-        '/Master/GetCheckList'
-      );
-    }
-
-    getTaskCategory(): Observable<ApiResponse<any[]>> {
-
-      return this.get<any[]>(
-        '/Task/GetTaskCategory'
-      );
-    }
-
-    createTask(
-      payload: Record<string, any>
-    ): Observable<ApiResponse<any>> {
-
-      return this.post<any>(
-        '/Task/TaskCreation',
-        payload
-      );
-    }
-
-    saveUserProfile(
-      payload: Record<string, any>
-    ): Observable<ApiResponse<any>> {
-
-      return this.post<any>(
-        '/UserProfile/SaveUserProfile',
-        payload
-      );
-    }
-    getUserProfileList(): Observable<ApiResponse<any[]>> {
-  return this.get<any[]>(
-    '/UserProfile/GetUserProfileList'
-  );
-}
-// Get User Profile By ID
-getUserProfileById(
-  userId: string
-): Observable<ApiResponse<any>> {
-
-  const encryptedUserId = this.auth.encrypt(userId);
-
-  const endpoint =
-    `/UserProfile/GetUserProfileById?UserId=${encodeURIComponent(encryptedUserId)}`;
-
-  return this.get<any>(endpoint);
-}
-// Update User Profile
-updateUserProfile(
-  payload: Record<string, any>
-): Observable<ApiResponse<any>> {
-
-  return this.put<any>(
-    '/UserProfile/UpdateUserProfile',
-    payload
-  );
-}
-
-// Delete User Profile
-deleteUserProfile(
-  id: string | number
-): Observable<ApiResponse<any>> {
-
-  return this.post<any>(
-    '/UserProfile/DeleteUserProfile',
-    { id: String(id) }
-  );
-}
-  }

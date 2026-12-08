@@ -1,14 +1,23 @@
 
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef,
+  inject
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+
 import {
   FormBuilder,
   FormGroup,
   ReactiveFormsModule
 } from '@angular/forms';
+
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MasterService } from '../../services/master-service';
+import { AuthService } from '../../services/auth-service';
 import Swal from 'sweetalert2';
 
 interface LookupOption {
@@ -18,6 +27,8 @@ interface LookupOption {
 
 interface UserInfo {
   userId: string;
+  profileId: string;
+  deptId: string;
   name: string;
   email: string;
   phone: string;
@@ -41,6 +52,18 @@ interface PostingRecord {
   designation: LookupOption;
 }
 
+// Existing API postings are displayed as read-only.
+// API response currently provides names, not IDs.
+interface ExistingPosting {
+  districtName: string;
+  districtCode: string;
+  blockName: string;
+  blockCode: string;
+  panchayatName: string;
+  panchayatCode: string;
+  designation: string;
+}
+
 @Component({
   selector: 'app-assign-role',
   standalone: true,
@@ -54,10 +77,14 @@ interface PostingRecord {
 })
 export class UserPosting implements OnInit {
 
+  private auth = inject(AuthService);
+
   userId: string | null = null;
 
   userInfo: UserInfo = {
     userId: '',
+    profileId: '',
+    deptId: '',
     name: '',
     email: '',
     phone: ''
@@ -81,11 +108,17 @@ export class UserPosting implements OnInit {
   blockList: LookupOption[] = [];
   panchayatList: LookupOption[] = [];
 
+  // Newly added postings
   additionalPostings: PostingRecord[] = [];
+
+  // Existing N postings from API
+  existingAdditionalPostings: ExistingPosting[] = [];
 
   showAdditionalDetails = false;
   editingIndex: number | null = null;
   saving = false;
+
+  profilePostingLoading = false;
 
   designationLoading = false;
   districtLoading = false;
@@ -107,9 +140,7 @@ export class UserPosting implements OnInit {
 
     this.initializeForm();
 
-    this.userId =
-      this.route.snapshot.paramMap.get('id') ||
-      this.route.snapshot.queryParamMap.get('id');
+    this.userId = null;
 
     this.loadUserInformation();
 
@@ -118,6 +149,9 @@ export class UserPosting implements OnInit {
 
     this.loadDesignations();
     this.loadDistricts();
+
+    // User information is loaded synchronously before this API call.
+    this.loadUserProfilePosting();
   }
 
   initializeForm(): void {
@@ -158,89 +192,9 @@ export class UserPosting implements OnInit {
 
   private getText(item: any, keys: string[]): string {
 
-    return String(this.getValue(item, keys) ?? '').trim();
-
-  }
-
-  loadUserInformation(): void {
-
-    let user: any = {};
-
-    const storedUser = sessionStorage.getItem('assignRoleUser');
-
-    if (storedUser) {
-
-      try {
-        user = JSON.parse(storedUser);
-      } catch (error) {
-        console.error('Invalid user data:', error);
-      }
-
-    }
-
-    if (!user || Object.keys(user).length === 0) {
-
-      const state = history.state || {};
-
-      user = state.userInfo || state.user || {};
-
-    }
-
-    this.userInfo = {
-
-      userId: this.getText(user, [
-        'userId', 'UserId', 'User_ID', 'id', 'Id'
-      ]) || String(this.userId || ''),
-
-      name: this.getText(user, [
-        'name', 'Name', 'fullName', 'FullName'
-      ]),
-
-      email: this.getText(user, [
-        'email', 'Email', 'emailId', 'EmailId'
-      ]),
-
-      phone: this.getText(user, [
-        'phone', 'Phone', 'mobileNo', 'MobileNo', 'MobileNumber'
-      ])
-
-    };
-
-    this.primaryPosting = {
-
-      districtCode: this.getText(user, [
-        'DistrictCode', 'DistrictId', 'DistCode'
-      ]),
-
-      districtName: this.getText(user, [
-        'DistrictName', 'District_Name', 'DistName'
-      ]),
-
-      blockCode: this.getText(user, [
-        'BlockCode', 'BlockId'
-      ]),
-
-      blockName: this.getText(user, [
-        'BlockName', 'Block_Name'
-      ]),
-
-      panchayatCode: this.getText(user, [
-        'PanchayatCode', 'PanchayatId', 'Panchayat_Code'
-      ]),
-
-      panchayatName: this.getText(user, [
-        'PanchayatName', 'Panchayat_Name'
-      ]),
-
-      designationId: this.getText(user, [
-        'DesignationId', 'DesignationID', 'DesignationCode'
-      ]),
-
-      designationName: this.getText(user, [
-        'DesignationName', 'Designation_Name', 'Designation'
-      ])
-
-    };
+    return String(
+      this.getValue(item, keys) ?? ''
+    ).trim();
 
   }
 
@@ -278,13 +232,21 @@ export class UserPosting implements OnInit {
     const data = this.getResponseList(response);
 
     return data.map(item => ({
-      id: String(this.getValue(item, codeKeys) ?? '').trim(),
-      name: String(this.getValue(item, nameKeys) ?? '').trim()
+      id: String(
+        this.getValue(item, codeKeys) ?? ''
+      ).trim(),
+
+      name: String(
+        this.getValue(item, nameKeys) ?? ''
+      ).trim()
+
     })).filter(item => item.id && item.name);
 
   }
 
-  private addAllOption(list: LookupOption[]): LookupOption[] {
+  private addAllOption(
+    list: LookupOption[]
+  ): LookupOption[] {
 
     return [
       { id: 'ALL', name: 'All' },
@@ -292,6 +254,331 @@ export class UserPosting implements OnInit {
     ];
 
   }
+
+  // =========================================
+  // LOAD SELECTED USER INFORMATION
+  // =========================================
+
+  loadUserInformation(): void {
+
+    const storedUser = sessionStorage.getItem(
+      'assignRoleUser'
+    );
+
+    let user: any = null;
+
+    try {
+
+      user = storedUser
+        ? JSON.parse(storedUser)
+        : null;
+
+    } catch (error) {
+
+      console.error('Invalid selected user data:', error);
+
+    }
+
+    // Fallback to router state
+    if (!user || Object.keys(user).length === 0) {
+
+      const state = history.state || {};
+
+      user = state.userInfo || state.user || null;
+
+    }
+
+    if (!user) {
+
+      console.error('Selected user not found.');
+
+      Swal.fire(
+        'User Not Found!',
+        'Please return to User List and click the Posting icon again.',
+        'warning'
+      );
+
+      return;
+    }
+
+   
+
+
+this.userInfo = {
+
+  userId: String(
+    user.id ??
+    user.Id ??
+    user.userId ??
+    user.UserId ??
+    ''
+  ),
+
+  profileId: String(
+    user.profileId ??
+    user.ProfileId ??
+    ''
+  ),
+
+  deptId: String(
+    user.deptId ??
+    user.DeptId ??
+    user.DepartmentId ??
+    ''
+  ),
+
+  name: String(
+    user.name ??
+    user.Name ??
+    ''
+  ),
+
+  email: String(
+    user.email ??
+    user.Email ??
+    ''
+  ),
+
+  phone: String(
+    user.phone ??
+    user.MobileNo ??
+    user.mobileNo ??
+    user.MobileNumber ??
+    ''
+  )
+
+};
+
+console.log('Mapped User Information:', this.userInfo);
+    console.log('Selected User Object:', user);
+    console.log('Mapped User Information:', this.userInfo);
+
+  }
+
+  // =========================================
+  // GET USER PROFILE POSTING API
+  // =========================================
+
+  loadUserProfilePosting(): void {
+   
+    const deptId = this.userInfo.deptId;
+    const profileId = this.userInfo.userId;
+
+    if (!deptId || !profileId.trim()) {
+
+      console.error(
+        'Department ID or Profile ID missing:',
+        this.userInfo
+      );
+
+      Swal.fire(
+        'Missing Information!',
+        'Department ID or Profile ID not found for selected user.',
+        'warning'
+      );
+
+      return;
+    }
+
+    this.profilePostingLoading = true;
+
+    
+    this.masterService.getUserProfilePosting(
+      deptId,
+      profileId
+    ).subscribe({
+
+      next: (response: any) => {
+
+        console.log(
+          'Get Profile Posting Response:',
+          response
+        );
+
+        const responseData =
+          response?.data ??
+          response?.Data ??
+          [];
+
+        const profile = Array.isArray(responseData)
+          ? responseData[0]
+          : responseData;
+
+        if (!profile) {
+
+          this.profilePostingLoading = false;
+          this.cdr.detectChanges();
+
+          return;
+        }
+
+        this.userInfo = {
+
+          ...this.userInfo,
+
+          profileId: String(
+            profile.profileId ??
+            this.userInfo.profileId
+          ),
+
+          name:
+            profile.name ||
+            this.userInfo.name ||
+            '-',
+
+          email:
+            profile.email ||
+            this.userInfo.email ||
+            '-',
+
+          phone:
+            profile.mobileNo ||
+            this.userInfo.phone ||
+            '-'
+
+        };
+
+        const postings = Array.isArray(
+          profile.profilePostings
+        )
+          ? profile.profilePostings
+          : [];
+
+        // Y = Primary Posting
+        const primary = postings.find(
+          (item: any) =>
+            String(
+              item.isPrimaryPosting ?? ''
+            ).trim().toUpperCase() === 'Y'
+        );
+
+        // N = Existing Additional Posting Locations
+        this.existingAdditionalPostings = postings
+          .filter(
+            (item: any) =>
+              String(
+                item.isPrimaryPosting ?? ''
+              ).trim().toUpperCase() === 'N'
+          )
+          .map((item: any) => ({
+
+            districtName:
+              item.districtName || '-',
+            districtCode:item.districtCode || '',
+
+            blockName:
+              item.blockName || '-',
+            blockCode:item.blockCode || '',
+            panchayatName:
+              item.panchayatName || '-',
+            panchayatCode:item.panchayatCode || '',
+
+            designation:
+              item.designation || '-'
+
+          }));
+        // Bind Y record in Primary Posting Details
+        if (primary) {
+
+          this.primaryPosting = {
+
+            districtCode: String(
+              primary.districtCode ?? ''
+            ),
+
+            districtName:
+              primary.districtName || '-',
+
+            blockCode: String(
+              primary.blockCode ?? ''
+            ),
+
+            blockName:
+              primary.blockName || '-',
+
+            panchayatCode: String(
+              primary.panchayatCode ?? ''
+            ),
+
+            panchayatName:
+              primary.panchayatName || '-',
+
+            designationId: String(
+              primary.designationId ?? ''
+            ),
+
+            designationName:
+              primary.designation || '-'
+
+          };
+
+        } else {
+
+          this.primaryPosting = {
+
+            districtCode: '',
+            districtName: '-',
+
+            blockCode: '',
+            blockName: '-',
+
+            panchayatCode: '',
+            panchayatName: '-',
+
+            designationId: '',
+            designationName: '-'
+
+          };
+
+        }
+
+        this.profilePostingLoading = false;
+
+        console.log(
+          'Mapped User Information:',
+          this.userInfo
+        );
+
+        console.log(
+          'Primary Posting (Y):',
+          this.primaryPosting
+        );
+
+        console.log(
+          'Additional Postings (N):',
+          this.existingAdditionalPostings
+        );
+
+        this.cdr.detectChanges();
+
+      },
+
+      error: error => {
+
+        console.error(
+          'Profile Posting API Error:',
+          error
+        );
+
+        this.profilePostingLoading = false;
+
+        this.cdr.detectChanges();
+
+        Swal.fire(
+          'Error!',
+          'Unable to fetch user posting details.',
+          'error'
+        );
+
+      }
+
+    });
+
+  }
+
+  // =========================================
+  // LOAD DESIGNATIONS
+  // =========================================
 
   loadDesignations(): void {
 
@@ -323,6 +610,10 @@ export class UserPosting implements OnInit {
     });
 
   }
+
+  // =========================================
+  // LOAD DISTRICTS
+  // =========================================
 
   loadDistricts(): void {
 
@@ -357,6 +648,10 @@ export class UserPosting implements OnInit {
 
   }
 
+  // =========================================
+  // DISTRICT CHANGE
+  // =========================================
+
   onDistrictChange(): void {
 
     const districtCode = this.f['district'].value;
@@ -371,15 +666,19 @@ export class UserPosting implements OnInit {
     this.panchayatList = this.addAllOption([]);
 
     this.postingForm.patchValue({
+
       block: null,
       panchayat: null
+
     });
 
     if (!districtCode || districtCode === 'ALL') {
 
       this.postingForm.patchValue({
+
         block: 'ALL',
         panchayat: 'ALL'
+
       });
 
       return;
@@ -427,6 +726,10 @@ export class UserPosting implements OnInit {
     });
 
   }
+
+  // =========================================
+  // BLOCK CHANGE
+  // =========================================
 
   onBlockChange(): void {
 
@@ -500,6 +803,10 @@ export class UserPosting implements OnInit {
 
   }
 
+  // =========================================
+  // ADDITIONAL POSTING CHECKBOX
+  // =========================================
+
   toggleAdditionalDetails(event: Event): void {
 
     const checkbox = event.target as HTMLInputElement;
@@ -514,6 +821,10 @@ export class UserPosting implements OnInit {
     }
 
   }
+
+  // =========================================
+  // ADD ADDITIONAL POSTING
+  // =========================================
 
   addAdditionalAssignment(): void {
 
@@ -530,7 +841,7 @@ export class UserPosting implements OnInit {
 
     requiredFields.forEach(field => {
 
-      if (!raw[field]) {
+      if (!raw[field] || raw[field] === 'ALL') {
 
         this.f[field].markAsTouched();
         invalid = true;
@@ -550,12 +861,28 @@ export class UserPosting implements OnInit {
       return;
     }
 
-    const district = this.districts.find(x => x.id === raw.district);
-    const block = this.blockList.find(x => x.id === raw.block);
-    const panchayat = this.panchayatList.find(x => x.id === raw.panchayat);
-    const designation = this.designations.find(x => x.id === raw.designation);
+    const district = this.districts.find(
+      x => x.id === raw.district
+    );
 
-    if (!district || !block || !panchayat || !designation) {
+    const block = this.blockList.find(
+      x => x.id === raw.block
+    );
+
+    const panchayat = this.panchayatList.find(
+      x => x.id === raw.panchayat
+    );
+
+    const designation = this.designations.find(
+      x => x.id === raw.designation
+    );
+
+    if (
+      !district ||
+      !block ||
+      !panchayat ||
+      !designation
+    ) {
 
       Swal.fire(
         'Invalid Selection!',
@@ -567,26 +894,30 @@ export class UserPosting implements OnInit {
     }
 
     const record: PostingRecord = {
+
       district,
       block,
       panchayat,
       designation
+
     };
 
-    const duplicate = this.additionalPostings.some((item, index) => {
+    const duplicate = this.additionalPostings.some(
+      (item, index) => {
 
-      if (index === this.editingIndex) {
-        return false;
+        if (index === this.editingIndex) {
+          return false;
+        }
+
+        return (
+          item.district.id === record.district.id &&
+          item.block.id === record.block.id &&
+          item.panchayat.id === record.panchayat.id &&
+          item.designation.id === record.designation.id
+        );
+
       }
-
-      return (
-        item.district.id === record.district.id &&
-        item.block.id === record.block.id &&
-        item.panchayat.id === record.panchayat.id &&
-        item.designation.id === record.designation.id
-      );
-
-    });
+    );
 
     if (duplicate) {
 
@@ -601,10 +932,13 @@ export class UserPosting implements OnInit {
 
     if (this.editingIndex !== null) {
 
-      this.additionalPostings = this.additionalPostings.map(
-        (item, index) =>
-          index === this.editingIndex ? record : item
-      );
+      this.additionalPostings =
+        this.additionalPostings.map(
+          (item, index) =>
+            index === this.editingIndex
+              ? record
+              : item
+        );
 
       this.editingIndex = null;
 
@@ -620,26 +954,35 @@ export class UserPosting implements OnInit {
     this.resetLocationFields();
 
     Swal.fire({
+
       icon: 'success',
       title: 'Success!',
       text: 'Additional posting added successfully.',
       timer: 1400,
       showConfirmButton: false
+
     });
 
   }
 
+  // =========================================
+  // EDIT NEW ADDITIONAL POSTING
+  // =========================================
+
   editAssignment(item: PostingRecord): void {
 
-    this.editingIndex = this.additionalPostings.indexOf(item);
+    this.editingIndex =
+      this.additionalPostings.indexOf(item);
 
     this.showAdditionalDetails = true;
 
     this.postingForm.patchValue({
+
       district: item.district.id,
       block: null,
       panchayat: null,
       designation: item.designation.id
+
     });
 
     const districtCode = item.district.id;
@@ -652,8 +995,10 @@ export class UserPosting implements OnInit {
       this.panchayatList = this.addAllOption([]);
 
       this.postingForm.patchValue({
+
         block: 'ALL',
         panchayat: 'ALL'
+
       });
 
       return;
@@ -663,7 +1008,9 @@ export class UserPosting implements OnInit {
 
     this.blockLoading = true;
 
-    this.masterService.getBlockList(districtCode).subscribe({
+    this.masterService.getBlockList(
+      districtCode
+    ).subscribe({
 
       next: response => {
 
@@ -672,7 +1019,11 @@ export class UserPosting implements OnInit {
         }
 
         this.blockList = this.addAllOption(
-          this.normalizeList(response, ['BlockCode'], ['Name'])
+          this.normalizeList(
+            response,
+            ['BlockCode'],
+            ['Name']
+          )
         );
 
         this.blockLoading = false;
@@ -692,7 +1043,8 @@ export class UserPosting implements OnInit {
           return;
         }
 
-        const panchayatRequest = ++this.panchayatRequestId;
+        const panchayatRequest =
+          ++this.panchayatRequestId;
 
         this.panchayatLoading = true;
 
@@ -703,7 +1055,9 @@ export class UserPosting implements OnInit {
 
           next: panchayatResponse => {
 
-            if (panchayatRequest !== this.panchayatRequestId) {
+            if (
+              panchayatRequest !== this.panchayatRequestId
+            ) {
               return;
             }
 
@@ -725,7 +1079,11 @@ export class UserPosting implements OnInit {
 
           error: error => {
 
-            console.error('Panchayat API Error:', error);
+            console.error(
+              'Panchayat API Error:',
+              error
+            );
+
             this.panchayatLoading = false;
 
           }
@@ -737,6 +1095,7 @@ export class UserPosting implements OnInit {
       error: error => {
 
         console.error('Block API Error:', error);
+
         this.blockLoading = false;
 
       }
@@ -745,6 +1104,10 @@ export class UserPosting implements OnInit {
 
   }
 
+  // =========================================
+  // REMOVE NEW ADDITIONAL POSTING
+  // =========================================
+
   removeAssignment(index: number): void {
 
     Swal.fire({
@@ -752,9 +1115,12 @@ export class UserPosting implements OnInit {
       title: 'Are you sure?',
       text: 'Do you want to remove this additional posting?',
       icon: 'warning',
+
       showCancelButton: true,
+
       confirmButtonText: 'Yes, Remove',
       cancelButtonText: 'Cancel',
+
       confirmButtonColor: '#dc2626'
 
     }).then(result => {
@@ -763,9 +1129,10 @@ export class UserPosting implements OnInit {
         return;
       }
 
-      this.additionalPostings = this.additionalPostings.filter(
-        (_, i) => i !== index
-      );
+      this.additionalPostings =
+        this.additionalPostings.filter(
+          (_, i) => i !== index
+        );
 
       if (this.editingIndex === index) {
 
@@ -787,17 +1154,24 @@ export class UserPosting implements OnInit {
   cancelEdit(): void {
 
     this.editingIndex = null;
+
     this.resetLocationFields();
 
   }
 
+  // =========================================
+  // RESET FORM FIELDS
+  // =========================================
+
   private resetLocationFields(): void {
 
     this.postingForm.reset({
+
       district: null,
       block: null,
       panchayat: null,
       designation: null
+
     });
 
     this.blockRequestId++;
@@ -811,69 +1185,205 @@ export class UserPosting implements OnInit {
 
   }
 
-  submitRoleAssignment(): void {
+  // =========================================
+  // SUBMIT ADDITIONAL POSTINGS
+  // =========================================
 
-    if (this.editingIndex !== null) {
+submitRoleAssignment(): void {
 
-      Swal.fire(
-        'Pending Changes!',
-        'Please update or cancel the current additional posting first.',
-        'warning'
-      );
+  if (this.saving) {
+    return;
+  }
 
-      return;
-    }
+  // Selected user's information
+  const deptId = Number(this.userInfo.deptId);
 
-    const raw = this.postingForm.getRawValue();
+  // API schema: userId is STRING
+  const userId = String(
+    this.userInfo.profileId ?? ''
+  ).trim();
 
-    const hasPartialLocation =
-      !!raw.district ||
-      !!raw.block ||
-      !!raw.panchayat ||
-      !!raw.designation;
+  // API schema: profileId is NUMBER
+  const profileId = Number(
+    this.userInfo.userId
+  );
 
-    if (this.showAdditionalDetails && hasPartialLocation) {
+  // Logged-in user ID
+  const actionById = Number(
+    this.auth.user()?.Id
+  );
 
-      Swal.fire(
-        'Incomplete Posting!',
-        'Please add or clear the additional posting details.',
-        'warning'
-      );
-
-      return;
-    }
-
-    const payload = {
-
-      userId: this.userInfo.userId,
-
-      primaryPosting: {
-        districtCode: this.primaryPosting.districtCode,
-        blockCode: this.primaryPosting.blockCode,
-        panchayatCode: this.primaryPosting.panchayatCode,
-        designationId: this.primaryPosting.designationId
-      },
-
-      additionalPostings: this.additionalPostings.map(item => ({
-
-        districtCode: item.district.id,
-        blockCode: item.block.id,
-        panchayatCode: item.panchayat.id,
-        designationId: item.designation.id
-
-      }))
-
-    };
-
-    console.log('Final Posting Payload:', payload);
-
+  // Validation
+  if (
+    !deptId ||
+    !userId ||
+    !Number.isFinite(profileId) ||
+    profileId <= 0
+  ) {
     Swal.fire(
-      'Ready!',
-      'Posting payload is ready. Connect your save API to complete submission.',
-      'info'
+      'Missing Information!',
+      'Department ID, User ID or Profile ID is missing.',
+      'warning'
     );
+    return;
+  }
+
+  if (!actionById) {
+    Swal.fire(
+      'Login Information Missing!',
+      'Logged-in user ID not found. Please login again.',
+      'warning'
+    );
+    return;
+  }
+
+  if (this.editingIndex !== null) {
+    Swal.fire(
+      'Pending Changes!',
+      'Please complete the current editing first.',
+      'warning'
+    );
+    return;
+  }
+
+  if (this.additionalPostings.length === 0) {
+    Swal.fire(
+      'No Posting Found!',
+      'Please add at least one additional posting.',
+      'warning'
+    );
+    return;
+  }
+
+  // Prepare API payload
+const payload = this.additionalPostings.map(item => ({
+  deptId: String(deptId ?? ''),
+  userId: String(userId ?? ''),
+  profileId: String(profileId ?? ''),
+
+  designationId: String(item.designation?.id ?? ''),
+  districtId: String(item.district?.id ?? ''),
+  blockId: String(item.block?.id ?? ''),
+  panchayatId: String(item.panchayat?.id ?? ''),
+
+  action_ById: String(actionById ?? ''),
+  action_IP: '',
+  action_AppType: 'W',
+  action_BrowserType: String(navigator.userAgent)
+}));
+console.log('Prepared Payload for API:', payload);
+  // Validate numeric IDs in all records
+  
+
+  console.log('Save Profile Posting Payload:', payload);
+
+  Swal.fire({
+
+    title: 'Confirm Submission',
+
+    text: `Are you sure you want to save ${payload.length} posting record(s)?`,
+
+    icon: 'question',
+
+    showCancelButton: true,
+
+    confirmButtonText: 'Yes, Submit',
+
+    cancelButtonText: 'Cancel',
+
+    confirmButtonColor: '#0b6da7'
+
+  }).then(result => {
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    this.saving = true;
+
+    this.masterService.addProfilePosting(payload).subscribe({
+
+      next: (response: any) => {
+
+        this.saving = false;
+
+        console.log(
+          'Save Profile Posting Response:',
+          response
+        );
+
+        const statusCode = Number(
+          response?.statuscode ??
+          response?.statusCode
+        );
+
+        if (statusCode !== 200) {
+
+          Swal.fire(
+            'Submission Failed!',
+            response?.message || 'Unable to save posting records.',
+            'error'
+          );
+
+          return;
+        }
+
+        Swal.fire({
+
+          icon: 'success',
+
+          title: 'Successfully Saved!',
+
+          text: 'Additional posting details saved successfully.',
+
+          confirmButtonText: 'OK'
+
+        }).then(() => {
+
+          // this.router.navigate(['/admin/users']);
+          if (result.isConfirmed) {
+
+    // Clear locally added postings
+    this.additionalPostings = [];
+
+    // Reset form
+    this.resetLocationFields();
+
+    this.showAdditionalDetails = false;
+    this.editingIndex = null;
+
+    // Call API again to get updated posting details
+    this.loadUserProfilePosting();
 
   }
+
+        });
+
+      },
+
+      error: (error: any) => {
+
+        this.saving = false;
+
+        console.error('Save Profile Posting Error:', error);
+
+        Swal.fire(
+          'Error!',
+           'Unable to save posting records.',
+          'error'
+        );
+
+      }
+
+    });
+
+  });
+
+}
+
+  // =========================================
+  // BACK TO USER LIST
+  // =========================================
 
   goBack(): void {
 

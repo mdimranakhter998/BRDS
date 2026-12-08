@@ -34,11 +34,11 @@ export const routes: Routes = [
       },
 
       {
-        path: 'assign-role',
-        loadComponent: () =>
-          import('./components/user-posting/user-posting')
-            .then(m => m.UserPosting)
-      },
+  path: 'user-posting',
+  loadComponent: () =>
+    import('./components/user-posting/user-posting')
+      .then(m => m.UserPosting)
+},
 
       {
         path: 'master',

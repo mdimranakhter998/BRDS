@@ -313,7 +313,7 @@
     </div>
 
     <div class="section-card mt-4"
-      *ngIf="additionalPostings.length > 0">
+      *ngIf="existingAdditionalPostings.length > 0 || additionalPostings.length > 0">
 
       <div class="section-heading">
 
@@ -327,7 +327,7 @@
         </div>
 
         <span class="count-badge">
-          {{ additionalPostings.length }} Posting(s)
+          {{ existingAdditionalPostings.length + additionalPostings.length }} Posting(s)
         </span>
 
       </div>
@@ -349,14 +349,32 @@
 
           <tbody>
 
-            <tr *ngFor="let item of additionalPostings; let i = index">
+            <!-- Existing additional postings returned by the API (isPrimaryPosting = N) -->
+            <tr *ngFor="let item of existingAdditionalPostings; let i = index">
 
               <td>{{ i + 1 }}</td>
+              <td>{{ item.districtName }}</td>
+              <td>{{ item.blockName }}</td>
+              <td>{{ item.panchayatName }}</td>
 
+              <td>
+                <span class="designation-badge">
+                  {{ item.designation }}
+                </span>
+              </td>
+
+              <td class="text-center">
+                <span class="user-status">Existing</span>
+              </td>
+
+            </tr>
+
+            <!-- New additional postings added in this form -->
+            <tr *ngFor="let item of additionalPostings; let i = index">
+
+              <td>{{ existingAdditionalPostings.length + i + 1 }}</td>
               <td>{{ item.district.name }}</td>
-
               <td>{{ item.block.name }}</td>
-
               <td>{{ item.panchayat.name }}</td>
 
               <td>
@@ -399,7 +417,7 @@
 
       <div class="posting-summary">
         Additional Posting Locations:
-        <strong>{{ additionalPostings.length }}</strong>
+        <strong>{{ existingAdditionalPostings.length + additionalPostings.length }}</strong>
       </div>
 
     </div>

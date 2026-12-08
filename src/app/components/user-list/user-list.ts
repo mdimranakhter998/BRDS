@@ -8,17 +8,28 @@ import {
   SimpleChanges,
   ViewChild,
   AfterViewInit,
-  OnInit,
-  inject
+  OnInit
 } from '@angular/core';
 
 import { CommonModule, DatePipe } from '@angular/common';
 import type { UserRecord } from '../user/user';
 import { MasterService } from '../../services/master-service';
 
-import { MatTableModule, MatTableDataSource } from '@angular/material/table';
-import { MatSortModule, MatSort } from '@angular/material/sort';
-import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
+import {
+  MatTableModule,
+  MatTableDataSource
+} from '@angular/material/table';
+
+import {
+  MatSortModule,
+  MatSort
+} from '@angular/material/sort';
+
+import {
+  MatPaginatorModule,
+  MatPaginator
+} from '@angular/material/paginator';
+
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,7 +56,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 })
 export class UserList implements OnInit, OnChanges, AfterViewInit {
 
-  private masterService = inject(MasterService);
+  constructor(private masterService: MasterService) {}
 
   @Input() users: UserRecord[] = [];
   @Input() roles: string[] = [];
@@ -53,7 +64,8 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   @Output() add = new EventEmitter<void>();
   @Output() edit = new EventEmitter<UserRecord>();
   @Output() delete = new EventEmitter<UserRecord>();
-  @Output() assign = new EventEmitter<UserRecord>();
+  @Output() posting = new EventEmitter<UserRecord>();
+
   displayedColumns: string[] = [
     'serial',
     'department',
@@ -122,21 +134,25 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
 
     this.loadUsers();
   }
+
   getGender(gender: string | null | undefined): string {
-  switch (gender?.trim().toUpperCase()) {
-    case 'M':
-      return 'Male';
 
-    case 'F':
-      return 'Female';
+    switch (gender?.trim().toUpperCase()) {
 
-    case 'O':
-      return 'Other';
+      case 'M':
+        return 'Male';
 
-    default:
-      return '-';
+      case 'F':
+        return 'Female';
+
+      case 'O':
+        return 'Other';
+
+      default:
+        return '-';
+    }
   }
-}
+
   loadUsers(): void {
 
     this.loading = true;
@@ -152,29 +168,47 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
         const mappedUsers = list.map((item: any) => {
 
           return {
-            id: item.Id,
-            profileId: item.ProfileId,
+
+            id: item.Id ?? item.id,
+
+            profileId: item.ProfileId ?? item.profileId,
+
+            deptId: item.DeptId ??
+                    item.DepartmentId ??
+                    item.DepId ??
+                    item.deptId,
+
             profileTypeId: item.ProfileTypeId,
 
             department: item.DepName || '-',
+
             name: item.Name?.trim() || '-',
-           gender: this.getGender(item.Gender),
+
+            gender: this.getGender(item.Gender),
+
             dob: item.DOB || null,
 
             designation: item.DesignationName || '-',
+
             district: item.DistName || '-',
+
             block: item.BlokName || '-',
+
             panchayat: '-',
 
             email: item.Email?.trim() || '-',
+
             phone: item.MobileNo?.trim() || '-',
+
             altPhone: item.AlternateMobileNo?.trim() || '-',
 
             aadhaar: '',
+
             employmentType: item.IsPermanent,
+
             isActive: item.IsActive
 
-          } as UserRecord & { isActive: string };
+          } as UserRecord;
 
         });
 
@@ -205,7 +239,9 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   ngOnChanges(changes: SimpleChanges): void {
 
     if (changes['users'] && !changes['users'].firstChange) {
+
       this.dataSource.data = [...this.users];
+
     }
 
   }
@@ -240,8 +276,13 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   editUser(user: UserRecord): void {
     this.edit.emit(user);
   }
-  assignRole(user: UserRecord): void {
-  this.assign.emit(user);
+
+openUserPosting(user: UserRecord): void {
+
+  console.log('Opening User Posting:', user);
+
+  this.posting.emit(user);
+
 }
 
   deleteUser(user: UserRecord): void {
