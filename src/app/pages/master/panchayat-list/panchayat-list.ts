@@ -61,7 +61,6 @@ export class PanchayatList {
   readonly blockCode = signal<string | null>(null);
 
   readonly columns: MasterColumn[] = [
-    { key: 'Code', label: 'Panchayat Code' },
     { key: 'Name', label: 'Panchayat Name' },
     { key: 'NameInHindi', label: 'पंचायत का नाम' },
     { key: 'AreaType', label: 'Area Type', format: (row: Panchayat) => areaType(row.AreaType) }

@@ -1,5 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { finalize } from 'rxjs';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -17,6 +19,13 @@ const countWords = (value: string | null): number =>
 const maxWords = (max: number): ValidatorFn =>
   (control: AbstractControl) => countWords(control.value) > max ? { maxWords: true } : null;
 
+interface PlaceResult {
+  display_name: string;
+  lat: string;
+  lon: string;
+  boundingbox?: string[];
+}
+
 @Component({
   selector: 'app-task-creation',
   standalone: true,
@@ -30,6 +39,7 @@ export class TaskCreation implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private master = inject(MasterService);
+  private http = inject(HttpClient);
 
   categories: any[] = [];
   schemes: any[] = [];
@@ -64,6 +74,10 @@ export class TaskCreation implements OnInit {
   readonly picked = signal<L.LatLng | null>(null);
   readonly locating = signal(false);
   readonly locateError = signal('');
+  readonly searchText = signal('');
+  readonly searching = signal(false);
+  readonly searchError = signal('');
+  readonly searchResults = signal<PlaceResult[]>([]);
   private map?: L.Map;
   private marker?: L.CircleMarker;
 
@@ -179,6 +193,67 @@ export class TaskCreation implements OnInit {
     this.picked.set(null);
     this.locating.set(false);
     this.locateError.set('');
+    this.clearSearch();
+  }
+
+  // Nominatim's usage policy forbids search-as-you-type, so this runs on Enter / button click only.
+  searchPlace(): void {
+    const query = this.searchText().trim();
+    if (!query || this.searching()) {
+      return;
+    }
+
+    this.searching.set(true);
+    this.searchError.set('');
+    this.searchResults.set([]);
+
+    this.http.get<PlaceResult[]>('https://nominatim.openstreetmap.org/search', {
+      params: {
+        q: query,
+        format: 'jsonv2',
+        countrycodes: 'in',
+        // Prefer (but do not restrict to) results inside Bihar.
+        viewbox: '83.3,27.5,88.3,24.3',
+        limit: '6',
+        'accept-language': 'en'
+      }
+    }).pipe(
+      finalize(() => this.searching.set(false))
+    ).subscribe({
+      next: places => {
+        if (places.length) {
+          this.searchResults.set(places);
+        } else {
+          this.searchError.set('No places found. Try a different name.');
+        }
+      },
+      error: () => this.searchError.set('Unable to search right now. Please pick the location on the map.')
+    });
+  }
+
+  selectPlace(place: PlaceResult): void {
+    if (!this.map) {
+      return;
+    }
+
+    const point = L.latLng(Number(place.lat), Number(place.lon));
+
+    if (place.boundingbox?.length === 4) {
+      const [south, north, west, east] = place.boundingbox.map(Number);
+      this.map.fitBounds([[south, west], [north, east]], { maxZoom: 17 });
+    } else {
+      this.map.setView(point, 16);
+    }
+
+    this.placeMarker(point);
+    this.searchResults.set([]);
+    this.searchText.set(place.display_name);
+  }
+
+  clearSearch(): void {
+    this.searchText.set('');
+    this.searchError.set('');
+    this.searchResults.set([]);
   }
 
   locateMe(): void {
@@ -372,8 +447,53 @@ export class TaskCreation implements OnInit {
       );
     }
 
+    console.log('Task Creation Payload:', this.buildPayload());
+
     this.showPreview = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  private buildPayload() {
+    const v = this.form.getRawValue();
+    const user = this.auth.user();
+
+    const byGis = v.locationType === this.gisLocationId;
+    const toId = (value: unknown) => value === null || value === undefined ? null : String(value).trim();
+
+    const location = {
+      locationId: String(v.locationType),
+      districtId: byGis ? null : toId(v.district),
+      blockId: byGis ? null : toId(v.block),
+      panchayatId: byGis ? null : toId(v.panchayat),
+      lat: byGis ? v.latitude : null,
+      lng: byGis ? v.longitude : null
+    };
+
+    return {
+      deptId: String((user as any)?.Department?.Id ?? ''),
+      profileId: String(user?.Id ?? ''),
+      subject: v.subject ?? '',
+      description: v.description ?? '',
+      schemeId: String(v.scheme ?? ''),
+      durationInDays: String(v.duration ?? ''),
+      isDelegated: v.isDelegated ? 'Y' : 'N',
+      categoryId: String(v.category ?? ''),
+      created_AppType: 'W',
+      created_BrowserType: this.browserName(),
+      assignmentProfileIds: (v.officers ?? []).map(String),
+      locations: v.isDelegated ? [location] : [],
+      checkListIds: (v.checklist ?? []).map(String)
+    };
+  }
+
+  private browserName(): string {
+    const ua = navigator.userAgent;
+    if (ua.includes('Edg/')) return 'Edge';
+    if (ua.includes('OPR/')) return 'Opera';
+    if (ua.includes('Firefox/')) return 'Firefox';
+    if (ua.includes('Chrome/')) return 'Chrome';
+    if (ua.includes('Safari/')) return 'Safari';
+    return 'Other';
   }
 
   backToEdit(): void {
@@ -387,30 +507,9 @@ export class TaskCreation implements OnInit {
       return;
     }
 
-    const v = this.form.getRawValue();
-    const user = this.auth.user();
+    const payload = this.buildPayload();
 
-    const payload = {
-      deptId: String((user as any)?.Department?.Id ?? ''),
-      userId: String(user?.Id ?? ''),
-      subject: v.subject ?? '',
-      description: v.description ?? '',
-      categoryId: String(v.category ?? ''),
-      schemeId: String(v.scheme ?? ''),
-      durationInDays: String(v.duration ?? ''),
-      isDelegated: v.isDelegated ? 'Y' : 'N',
-      locationId: v.isDelegated ? String(v.locationType ?? '') : '',
-      districtId: String(v.district ?? ''),
-      blockId: String(v.block ?? ''),
-      panchayatId: String(v.panchayat ?? ''),
-      address: v.address ?? '',
-      latitude: v.latitude ?? '',
-      longitude: v.longitude ?? '',
-      checkListId: (v.checklist ?? []).join(','),
-      delegatedToProfileId: (v.officers ?? []).join(','),
-      created_AppType: 'W',
-      created_BrowserType: navigator.userAgent
-    };
+    console.log('Task Creation Payload:', payload);
 
     this.isSaving = true;
 
@@ -419,7 +518,8 @@ export class TaskCreation implements OnInit {
         this.isSaving = false;
 
         if (res.statuscode === '200') {
-          Swal.fire({ icon: 'success', title: 'Success!', text: res.message || 'Task created successfully.', confirmButtonColor: '#15803d' });
+          const refNo = res.data?.RefNo ? ` Reference No: ${res.data.RefNo}` : '';
+          Swal.fire({ icon: 'success', title: 'Success!', text: (res.message || 'Task created successfully.') + refNo, confirmButtonColor: '#15803d' });
           this.closeForm();
           return;
         }

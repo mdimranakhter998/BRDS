@@ -50,17 +50,28 @@
         };
 
         Object.keys(payload).forEach(key => {
-
-          const value = payload[key];
-
-          encryptedPayload[key] =
-            value !== null && value !== undefined
-              ? this.auth.encrypt(value)
-              : value;
-
+          encryptedPayload[key] = this.encryptValue(payload[key]);
         });
 
         return encryptedPayload;
+      }
+
+      private encryptValue(value: any): any {
+        if (value === null || value === undefined) {
+          return value;
+        }
+
+        if (Array.isArray(value)) {
+          return value.map(item => this.encryptValue(item));
+        }
+
+        if (typeof value === 'object') {
+          return Object.fromEntries(
+            Object.entries(value).map(([key, item]) => [key, this.encryptValue(item)])
+          );
+        }
+
+        return this.auth.encrypt(value);
       }
 
       // Decrypt API Response

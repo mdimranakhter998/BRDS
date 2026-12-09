@@ -76,7 +76,6 @@ export class WardList {
   readonly panchayatCode = signal<number | null>(null);
 
   readonly columns: MasterColumn[] = [
-    { key: 'WardCode', label: 'Ward Code' },
     { key: 'WardName', label: 'Ward Name' },
     { key: 'VillageName', label: 'Village Name' },
     { key: 'AreaType', label: 'Area Type', format: (row: Ward) => areaType(row.AreaType) }

@@ -384,6 +384,46 @@
         </button>
       </div>
 
+      <div class="map-search">
+        <div class="map-search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search a place, e.g. Patna Junction"
+            aria-label="Search place"
+            [value]="searchText()"
+            (input)="searchText.set($any($event.target).value)"
+            (keydown.enter)="searchPlace()">
+          @if (searchText()) {
+            <button type="button" class="search-clear" aria-label="Clear search" (click)="clearSearch()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
+          <button type="button" class="btn-submit" (click)="searchPlace()" [disabled]="!searchText().trim() || searching()">
+            <i class="fa-solid" [class.fa-magnifying-glass]="!searching()" [class.fa-spinner]="searching()" [class.fa-spin]="searching()"></i>
+            Search
+          </button>
+        </div>
+
+        @if (searchError()) {
+          <div class="map-error search-error">{{ searchError() }}</div>
+        }
+
+        @if (searchResults().length) {
+          <ul class="search-results">
+            @for (place of searchResults(); track place.display_name) {
+              <li>
+                <button type="button" (click)="selectPlace(place)">
+                  <i class="fa-solid fa-location-dot"></i>
+                  <span>{{ place.display_name }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
       <div class="map-body">
         <div #mapEl class="map-container"></div>
         <button type="button" class="btn-locate" (click)="locateMe()" [disabled]="locating()">
