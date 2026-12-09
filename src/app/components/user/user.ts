@@ -85,6 +85,7 @@ export interface MasterOption {
 
 export interface UserRecord {
   id: number;
+  username?: string;
   profileId?: number | string;
   deptId?: number | string;
   profileTypeId?: number | string;
@@ -208,7 +209,7 @@ export class User implements OnInit {
         ]
       ],
       gender: [null, Validators.required],
-      employmentType: [null, Validators.required],
+      employmentType: ['Y', Validators.required],
       dob: [null, Validators.required],
       email: [
         '',
@@ -735,7 +736,7 @@ loadDistricts(): void {
           employmentType: item.IsPermanent ?? null,
           dob: item.DOB ? this.parseDobValue(item.DOB) : null,
           email: item.Email?.trim() ?? '',
-          stateId:0,
+          stateId:"0",
           phone: item.MobileNo?.trim() ?? '',
           altPhone: item.AlternateMobileNo?.trim() ?? '',
           aadhaar: item.AadhaarNo ?? '',
@@ -801,7 +802,7 @@ loadDistricts(): void {
   return {
     name: '',
     gender: null,
-    employmentType: null,
+   employmentType: 'Y',
     dob: null,
     email: '',
     phone: '',
@@ -933,8 +934,8 @@ loadDistricts(): void {
     const payload = {
       id: this.isEditMode ? String(this.editingId) : '',
       userId: '',
-      roleId: '1',
-      userTypeId: '1',
+      roleId: '',
+      userTypeId: '',
 
       name: String(formValue.name || ''),
       gender: String(formValue.gender || ''),
@@ -952,7 +953,7 @@ loadDistricts(): void {
       isPermanent: String(formValue.employmentType || ''),
 
       photo: '',
-      stateId: 0,
+      stateId: '',
 
       districtId: formValue.district === 'ALL'
         ? null
@@ -1019,7 +1020,143 @@ loadDistricts(): void {
       }
     });
   }
+  private dobAlertShown = false;
+formatDobInput(event: Event): void {
+  const input = event.target as HTMLInputElement;
 
+  let digits = input.value.replace(/\D/g, '').slice(0, 8);
+
+  let formatted = digits;
+
+  if (digits.length > 4) {
+    formatted =
+      digits.substring(0, 2) + '/' +
+      digits.substring(2, 4) + '/' +
+      digits.substring(4);
+  } else if (digits.length > 2) {
+    formatted =
+      digits.substring(0, 2) + '/' +
+      digits.substring(2);
+  }
+
+  input.value = formatted;
+
+  if (digits.length === 8) {
+    const day = Number(digits.substring(0, 2));
+    const month = Number(digits.substring(2, 4));
+    const year = Number(digits.substring(4, 8));
+
+    const currentYear = new Date().getFullYear();
+    const date = new Date(year, month - 1, day);
+
+    const validDate =
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day;
+
+    if (year > currentYear) {
+      this.userForm.get('dob')?.setErrors({ futureDate: true });
+
+      if (!this.dobAlertShown) {
+        this.dobAlertShown = true;
+
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Date of Birth!',
+          html: `Future date of birth is not allowed.<br>
+          <b>Allowed Year:</b> 1900–${currentYear}<br>
+          <b>Allowed Format:</b> DD/MM/YYYY<br>
+          <b>Example:</b> 01/01/1990`
+        });
+      }
+
+      return;
+    }
+
+    if (year < 1900 || !validDate) {
+      this.userForm.get('dob')?.setErrors({ invalidDob: true });
+
+      if (!this.dobAlertShown) {
+        this.dobAlertShown = true;
+
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Date!',
+          text: 'Please enter a valid DOB in DD/MM/YYYY format.'
+        });
+      }
+
+      return;
+    }
+
+    this.dobAlertShown = false;
+    this.userForm.get('dob')?.setErrors(null);
+  } else {
+    this.dobAlertShown = false;
+  }
+}
+validateDobInput(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const control = this.userForm.get('dob');
+
+  const value = input.value.trim();
+
+  if (!value) return;
+
+  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+
+  let errorMessage = '';
+
+  if (!match) {
+    errorMessage = 'Please enter DOB in DD/MM/YYYY format.';
+  } else {
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+
+    const dob = new Date(year, month - 1, day);
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    const validDate =
+      dob.getFullYear() === year &&
+      dob.getMonth() === month - 1 &&
+      dob.getDate() === day;
+
+    if (year < 1900) {
+      errorMessage = 'Year must be 1900 or later.';
+    } else if (!validDate) {
+      errorMessage = 'Please enter a valid date. Check day and month.';
+    } else if (dob > today) {
+      errorMessage = 'Future date of birth is not allowed.';
+    }
+  }
+
+  if (errorMessage) {
+    // Clear both input and FormControl
+    input.value = '';
+    control?.reset(null);
+    control?.markAsTouched();
+    control?.updateValueAndValidity();
+
+    Swal.fire({
+      icon: 'warning',
+      title: 'Invalid Date of Birth!',
+      html: `
+        ${errorMessage}<br><br>
+        <b>Allowed Format:</b> DD/MM/YYYY<br>
+        <b>Day:</b> 01–31 (according to month)<br>
+        <b>Month:</b> 01–12<br>
+        <b>Year:</b> 1900 to today's date<br><br>
+        <b>Example:</b> 15/08/1990
+      `,
+      confirmButtonText: 'OK'
+    }).then(() => {
+      input.focus();
+    });
+  }
+}
   cancelForm(): void {
     this.showForm = false;
     this.isEditMode = false;

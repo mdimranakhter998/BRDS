@@ -14,12 +14,15 @@ import {
 import { CommonModule, DatePipe } from '@angular/common';
 import type { UserRecord } from '../user/user';
 import { MasterService } from '../../services/master-service';
+import { AuthService } from '../../services/auth-service';
 
 import {
   MatTableModule,
-  MatTableDataSource
+  MatTableDataSource,
+  
 } from '@angular/material/table';
-
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import Swal from 'sweetalert2';
 import {
   MatSortModule,
   MatSort
@@ -49,14 +52,18 @@ import { MatTooltipModule } from '@angular/material/tooltip';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatSlideToggleModule
   ],
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
 export class UserList implements OnInit, OnChanges, AfterViewInit {
 
-  constructor(private masterService: MasterService) {}
+  constructor(
+    private masterService: MasterService,
+    private auth: AuthService
+  ) {}
 
   @Input() users: UserRecord[] = [];
   @Input() roles: string[] = [];
@@ -69,6 +76,7 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   displayedColumns: string[] = [
     'serial',
     'department',
+    'username',
     'name',
     'dob',
     'gender',
@@ -134,7 +142,60 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
 
     this.loadUsers();
   }
+toggleUserStatus(user: UserRecord, checked: boolean): void {
 
+  const oldStatus = user.isActive;
+  const newStatus = checked ? 'Y' : 'N';
+  const userName = user.name || 'Selected User';
+
+  Swal.fire({
+    title: 'Confirm User Status Update',
+
+    html: `
+      Are you sure you want to change the account status of
+      <strong>${userName}</strong> to
+      <strong style="color:${checked ? '#198754' : '#dc3545'}">
+        ${checked ? 'Active' : 'Deactive'}
+      </strong>?
+    `,
+
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: checked ? 'Confirm Activation' : 'Confirm Deactivation',
+    cancelButtonText: 'Cancel',
+    confirmButtonColor: checked ? '#198754' : '#dc3545',
+    cancelButtonColor: '#6c757d',
+    reverseButtons: true,
+    allowOutsideClick: false
+  }).then(result => {
+
+    if (result.isConfirmed) {
+
+      user.isActive = newStatus;
+      this.dataSource.data = [...this.dataSource.data];
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Status Updated Successfully!',
+        html: `
+          <strong>${userName}</strong>'s account status has been changed to
+          <strong style="color:${checked ? '#198754' : '#dc3545'}">
+            ${checked ? 'Active' : 'Deactive'}
+          </strong>.
+        `,
+        timer: 1800,
+        showConfirmButton: false
+      });
+
+    } else {
+
+      user.isActive = oldStatus;
+      this.dataSource.data = [...this.dataSource.data];
+
+    }
+
+  });
+}
   getGender(gender: string | null | undefined): string {
 
     switch (gender?.trim().toUpperCase()) {
@@ -157,6 +218,11 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
 
     this.loading = true;
 
+    const loggedInUser = this.auth.user() as any;
+    const loggedInDeptId = loggedInUser?.Department?.Id ?? '';
+
+    console.log('Logged-in Department ID:', loggedInDeptId);
+
     this.masterService.getUserProfileList().subscribe({
 
       next: response => {
@@ -170,13 +236,10 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
           return {
 
             id: item.Id ?? item.id,
-
+            username: item.UserId  || '-',
             profileId: item.ProfileId ?? item.profileId,
 
-            deptId: item.DeptId ??
-                    item.DepartmentId ??
-                    item.DepId ??
-                    item.deptId,
+            deptId: String(loggedInDeptId),
 
             profileTypeId: item.ProfileTypeId,
 
@@ -277,13 +340,13 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
     this.edit.emit(user);
   }
 
-openUserPosting(user: UserRecord): void {
+  openUserPosting(user: UserRecord): void {
 
-  console.log('Opening User Posting:', user);
+    console.log('Opening User Posting:', user);
 
-  this.posting.emit(user);
+    this.posting.emit(user);
 
-}
+  }
 
   deleteUser(user: UserRecord): void {
     this.delete.emit(user);

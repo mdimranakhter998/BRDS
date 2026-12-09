@@ -88,23 +88,25 @@
               appearance="outline"
               class="dob-field"
               subscriptSizing="dynamic">
+               <input
+  matInput
+  [matDatepicker]="dobPicker"
+  formControlName="dob"
+  [min]="minDobDate"
+  [max]="maxDobDate"
+  placeholder="DD/MM/YYYY"
+  inputmode="numeric"
+  maxlength="10"
+  autocomplete="off"
+  (input)="formatDobInput($event)"
+  (blur)="validateDobInput($event)" >
 
-              <input
-                matInput
-                [matDatepicker]="dobPicker"
-                formControlName="dob"
-                [min]="minDobDate"
-                [max]="maxDobDate"
-                placeholder="DD/MM/YYYY"
-                inputmode="numeric"
-                autocomplete="off">
+                <mat-datepicker-toggle
+                  matIconSuffix
+                  [for]="dobPicker">
+                </mat-datepicker-toggle>
 
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="dobPicker">
-              </mat-datepicker-toggle>
-
-              <mat-datepicker #dobPicker></mat-datepicker>
+                <mat-datepicker #dobPicker></mat-datepicker>
 
               <mat-error *ngIf="f['dob'].hasError('required')">
                 Date of birth is required.
