@@ -142,23 +142,21 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
 
     this.loadUsers();
   }
+
 toggleUserStatus(user: UserRecord, checked: boolean): void {
 
   const oldStatus = user.isActive;
-  const newStatus = checked ? 'Y' : 'N';
   const userName = user.name || 'Selected User';
 
   Swal.fire({
     title: 'Confirm User Status Update',
-
     html: `
       Are you sure you want to change the account status of
       <strong>${userName}</strong> to
       <strong style="color:${checked ? '#198754' : '#dc3545'}">
-        ${checked ? 'Active' : 'Deactive'}
+        ${checked ? 'Active' : 'Deactivate'}
       </strong>?
     `,
-
     icon: 'question',
     showCancelButton: true,
     confirmButtonText: checked ? 'Confirm Activation' : 'Confirm Deactivation',
@@ -169,30 +167,59 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
     allowOutsideClick: false
   }).then(result => {
 
-    if (result.isConfirmed) {
-
-      user.isActive = newStatus;
-      this.dataSource.data = [...this.dataSource.data];
-
-      Swal.fire({
-        icon: 'success',
-        title: 'Status Updated Successfully!',
-        html: `
-          <strong>${userName}</strong>'s account status has been changed to
-          <strong style="color:${checked ? '#198754' : '#dc3545'}">
-            ${checked ? 'Active' : 'Deactive'}
-          </strong>.
-        `,
-        timer: 1800,
-        showConfirmButton: false
-      });
-
-    } else {
-
+    if (!result.isConfirmed) {
       user.isActive = oldStatus;
       this.dataSource.data = [...this.dataSource.data];
-
+      return;
     }
+
+    this.masterService.deleteUserProfile(user.id).subscribe({
+
+      next: (response: any) => {
+          console.log('User Status Update Response:', response);
+        if (response?.status===true) {
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Status Updated Successfully!',
+            text: `${userName} is now ${checked ? 'Active' : 'Deactivate'}.`,
+            timer: 1800,
+            showConfirmButton: false
+          });
+
+          this.loadUsers();
+
+        } else {
+
+          user.isActive = oldStatus;
+          this.dataSource.data = [...this.dataSource.data];
+
+          Swal.fire({
+            icon: 'error',
+            title: 'Update Failed!',
+            text: response?.message || 'Unable to update user status.'
+          });
+
+        }
+
+      },
+
+      error: error => {
+
+        user.isActive = oldStatus;
+        this.dataSource.data = [...this.dataSource.data];
+
+        Swal.fire({
+          icon: 'error',
+          title: 'Error!',
+          text: 'Something went wrong while updating user status.'
+        });
+
+        console.error('User Status API Error:', error);
+
+      }
+
+    });
 
   });
 }

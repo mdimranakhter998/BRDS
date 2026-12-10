@@ -1,9 +1,14 @@
 
 import { Routes } from '@angular/router';
+
 import { AdminLayout } from './components/layouts/admin-layout/admin-layout';
 import { authGuard, guestGuard } from './core/auth/auth-guard';
 
 export const routes: Routes = [
+
+  // ==============================
+  // AUTH ROUTES
+  // ==============================
 
   {
     path: 'login',
@@ -21,12 +26,19 @@ export const routes: Routes = [
         .then(m => m.ForgotPassword)
   },
 
+
+  // ==============================
+  // ADMIN LAYOUT
+  // ==============================
+
   {
     path: 'admin',
     component: AdminLayout,
     canActivate: [authGuard],
+
     children: [
 
+      // DASHBOARD
       {
         path: 'dashboard',
         loadComponent: () =>
@@ -34,6 +46,7 @@ export const routes: Routes = [
             .then(m => m.Dashboard)
       },
 
+      // USERS
       {
         path: 'users',
         loadComponent: () =>
@@ -41,15 +54,22 @@ export const routes: Routes = [
             .then(m => m.User)
       },
 
+      // USER POSTING
       {
-  path: 'user-posting',
-  loadComponent: () =>
-    import('./components/user-posting/user-posting')
-      .then(m => m.UserPosting)
-},
+        path: 'user-posting',
+        loadComponent: () =>
+          import('./components/user-posting/user-posting')
+            .then(m => m.UserPosting)
+      },
+
+
+      // ==============================
+      // MASTER MODULE
+      // ==============================
 
       {
         path: 'master',
+
         children: [
 
           {
@@ -115,18 +135,17 @@ export const routes: Routes = [
                 .then(m => m.DesignationList)
           },
 
+          // ROLE ASSIGNMENT
           {
             path: 'role-assignment',
             loadComponent: () =>
               import('./components/role-assignment/role-assignment')
                 .then(m => m.RoleAssignment)
           },
-          {
-            path: 'assigned-roles',
-            loadComponent: () =>
-              import('./components/role-assignment-list/role-assignment-list')
-                .then(m => m.RoleAssignmentList)
-          },
+
+          
+
+          // DEFAULT MASTER PAGE
           {
             path: '',
             redirectTo: 'division',
@@ -136,6 +155,11 @@ export const routes: Routes = [
         ]
       },
 
+
+      // ==============================
+      // TASK MODULE
+      // ==============================
+
       {
         path: 'tasks',
         loadComponent: () =>
@@ -143,12 +167,22 @@ export const routes: Routes = [
             .then(m => m.TaskCreation)
       },
 
+
+      // ==============================
+      // CHANGE PASSWORD
+      // ==============================
+
       {
         path: 'change-password',
         loadComponent: () =>
           import('./pages/change-password/change-password')
             .then(m => m.ChangePassword)
       },
+
+
+      // ==============================
+      // DEFAULT ADMIN PAGE
+      // ==============================
 
       {
         path: '',
@@ -159,11 +193,21 @@ export const routes: Routes = [
     ]
   },
 
+
+  // ==============================
+  // DEFAULT ROUTE
+  // ==============================
+
   {
     path: '',
     redirectTo: 'login',
     pathMatch: 'full'
   },
+
+
+  // ==============================
+  // WILDCARD ROUTE
+  // ==============================
 
   {
     path: '**',
