@@ -38,8 +38,12 @@ export class MasterTable {
   readonly emptyText = input('No records found');
   readonly createLabel = input('Create New');
   readonly canCreate = input(false);
+  readonly canEdit = input(false);
+  readonly canDelete = input(false);
 
   readonly create = output<void>();
+  readonly edit = output<object>();
+  readonly remove = output<object>();
 
   readonly searchTerm = signal('');
 

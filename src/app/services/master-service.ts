@@ -213,6 +213,16 @@
         );
       }
 
+      getSubDivisionList(
+        districtCode: string
+      ): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetSubDivisionList',
+          { districtCode: districtCode.trim() }
+        );
+      }
+
       getBlockList(
         districtCode: string
       ): Observable<ApiResponse<any[]>> {
@@ -288,6 +298,33 @@
         );
       }
 
+      getProfileTypeList(): Observable<ApiResponse<any[]>> {
+
+        return this.get<any[]>(
+          '/Master/GetProfileTypeList'
+        );
+      }
+
+      manageRole(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any>> {
+
+        return this.post<any>(
+          '/UserProfile/ManageRole',
+          payload
+        );
+      }
+
+      manageDesignation(
+        payload: Record<string, any>
+      ): Observable<ApiResponse<any>> {
+
+        return this.post<any>(
+          '/UserProfile/ManageDesignation',
+          payload
+        );
+      }
+
       getDivisionList(
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
@@ -327,6 +364,14 @@
 
         return this.get<any[]>(
           '/Master/GetTaskCategory'
+        );
+      }
+
+      getTaskList(deptId: string): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Task/GetTask',
+          { deptId }
         );
       }
 

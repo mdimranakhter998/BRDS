@@ -52,14 +52,39 @@
 
     <div>
       <label for="captcha" class="form-label">Captcha</label>
-      <img class="captcha-img d-block mb-2" [src]="captchaImage" alt="Captcha" />
+      <div class="captcha-row mb-2">
+        @if (captchaImage()) {
+          <img class="captcha-img" [src]="captchaImage()" alt="Captcha" />
+        } @else {
+          <div class="captcha-img captcha-placeholder" role="status">
+            @if (captchaLoading()) {
+              <span class="spinner-border spinner-border-sm" aria-label="Loading captcha"></span>
+            } @else {
+              <span class="small text-muted">Unavailable</span>
+            }
+          </div>
+        }
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="loadCaptcha()"
+          [disabled]="captchaLoading() || loading()"
+          aria-label="Get a new captcha">
+          <i class="fa-solid fa-rotate" [class.fa-spin]="captchaLoading()"></i>
+        </button>
+      </div>
+      @if (captchaError()) {
+        <div class="text-danger small mb-2" role="alert">{{ captchaError() }}</div>
+      }
       <input
         id="captcha"
         type="text"
         class="form-control"
         formControlName="captcha"
         autocomplete="off"
-        placeholder="Enter the text shown above" />
+        placeholder="Enter the text shown above"
+        [class.is-invalid]="form.controls.captcha.touched && form.controls.captcha.invalid" />
+      <div class="invalid-feedback">Captcha is required.</div>
     </div>
 
     <button type="submit" class="btn login-btn w-100" [disabled]="loading()">

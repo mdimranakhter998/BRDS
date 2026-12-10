@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MasterTable, MasterColumn } from '../../../components/master-table/master-table';
 import { ListState } from '../../../components/master-table/list-state';
 import { MasterService } from '../../../services/master-service';
-import { Block, District, Thana } from '../../../models/master';
+import { District, Subdivision, Thana } from '../../../models/master';
 
 @Component({
   selector: 'app-thana-list',
@@ -17,7 +17,7 @@ import { Block, District, Thana } from '../../../models/master';
       [columns]="columns"
       [rows]="list.rows()"
       [loading]="list.loading()"
-      [error]="list.error() || blocks.error() || districts.error()"
+      [error]="list.error() || subdivisions.error() || districts.error()"
       [emptyText]="subdivisionCode() ? 'No thanas found' : 'Select a district and subdivision to view thanas'">
 
       <div filters class="master-filter">
@@ -35,9 +35,11 @@ import { Block, District, Thana } from '../../../models/master';
       <div filters class="master-filter">
         <label>Subdivision</label>
         <ng-select
-          [items]="subdivisions()"
+          [items]="subdivisions.rows()"
+          bindLabel="SubDivisionName"
+          bindValue="SubDivCode"
           placeholder="Select Subdivision"
-          [loading]="blocks.loading()"
+          [loading]="subdivisions.loading()"
           [disabled]="!districtCode()"
           [ngModel]="subdivisionCode()"
           (ngModelChange)="selectSubdivision($event)" />
@@ -51,20 +53,15 @@ export class ThanaList {
   private master = inject(MasterService);
 
   readonly districts = new ListState<District>();
-  readonly blocks = new ListState<Block>();
+  readonly subdivisions = new ListState<Subdivision>();
   readonly list = new ListState<Thana>();
 
   readonly districtCode = signal<number | null>(null);
   readonly subdivisionCode = signal<string | null>(null);
 
-  // There is no subdivision list API yet, so the codes come from the district's blocks
-  readonly subdivisions = computed(() =>
-    [...new Set(this.blocks.rows().map(b => b.SubDivCode?.trim()).filter(Boolean))].sort()
-  );
-
   readonly columns: MasterColumn[] = [
     { key: 'Police_Station', label: 'Police Station' },
-    { key: 'Subdivision_Code', label: 'Subdivision Code' },
+    { key: 'Subdivision_Code', label: 'Subdivision', format: row => this.subdivisionName((row as Thana).Subdivision_Code) },
     { key: 'Circle_Code', label: 'Circle Code' },
     { key: 'Active', label: 'Status', type: 'status' }
   ];
@@ -78,10 +75,15 @@ export class ThanaList {
     this.selectSubdivision(null);
 
     if (code === null) {
-      this.blocks.clear();
+      this.subdivisions.clear();
       return;
     }
-    this.blocks.load(this.master.getBlockList(String(code)));
+    this.subdivisions.load(this.master.getSubDivisionList(String(code)));
+  }
+
+  private subdivisionName(code: number): string {
+    const match = this.subdivisions.rows().find(s => s.SubDivCode.trim() === String(code).trim());
+    return match?.SubDivisionName ?? String(code);
   }
 
   selectSubdivision(code: string | null): void {

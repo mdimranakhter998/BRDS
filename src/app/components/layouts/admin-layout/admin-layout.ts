@@ -117,6 +117,12 @@ export class AdminLayout implements OnInit {
         },
 
         {
+          label: 'Subdivision',
+          icon: 'fa-solid fa-sitemap',
+          route: '/admin/master/subdivision'
+        },
+
+        {
           label: 'Block',
           icon: 'fa-solid fa-cubes',
           route: '/admin/master/block'
