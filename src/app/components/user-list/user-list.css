@@ -482,3 +482,93 @@
   font-weight: 600;
   letter-spacing: 0.2px;
 }
+
+.username-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  background: #edf4fc;
+  color: #17649b;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.status-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-text.active {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.status-text.deactive {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+:host ::ng-deep .status-toggle .mat-mdc-slide-toggle {
+  transform: scale(0.85);
+  transform-origin: left center;
+}
+
+:host ::ng-deep .toggle-active .mdc-switch--selected .mdc-switch__track {
+  background: #16a34a !important;
+}
+
+:host ::ng-deep .toggle-deactive .mdc-switch__track {
+  background: #dc2626 !important;
+}
+
+:host ::ng-deep .toggle-deactive .mdc-switch__handle {
+  background: #ffffff !important;
+}
+
+.action-heading {
+  text-align: center;
+}
+
+.action-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.edit-icon-btn,
+.posting-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  margin: 0 3px;
+  border-radius: 6px !important;
+}
+
+.edit-icon-btn {
+  color: #1268b3 !important;
+  background: #eaf3fc !important;
+}
+
+.posting-icon-btn {
+  color: #16834a !important;
+  background: #e8f5ed !important;
+}
+
+.edit-icon-btn:hover {
+  background: #d5e8fa !important;
+}
+
+.posting-icon-btn:hover {
+  background: #d5f0df !important;
+}

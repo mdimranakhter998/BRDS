@@ -494,5 +494,21 @@ addProfilePosting(
     )
   );
 }
+ 
+getUsers(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>('/RoleMapping/GetUsers');
+}
+
+getRoles(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>('/RoleMapping/GetRoles');
+}
+
+getAssignedRoles(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>('/RoleMapping/GetAssignedRoles');
+}
+
+saveRoles(payload: Record<string, any>): Observable<ApiResponse<any>> {
+  return this.post<any>('/RoleMapping/SaveRoles', payload);
+}
 
     }

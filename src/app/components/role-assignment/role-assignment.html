@@ -1,54 +1,29 @@
 
 <div class="role-assignment-page container-fluid">
 
-  <!-- PAGE HEADER -->
-
   <div class="page-heading">
-
     <div class="heading-content">
-
       <div class="heading-icon">
         <i class="fa-solid fa-users-gear"></i>
       </div>
-
       <div>
         <h2>Role Assignment</h2>
         <p>Manage user access and role permissions.</p>
       </div>
-
     </div>
-
   </div>
-
-  <!-- MAIN CARD -->
 
   <div class="assignment-card">
 
     <div class="card-heading">
-
       <div>
         <h5>
           <i class="fa-solid fa-user-shield me-2"></i>
           User Role Mapping
         </h5>
-
         <p>Select users and map the required roles.</p>
       </div>
-
-      <button
-        type="button"
-        class="btn-view-assigned"
-        (click)="viewAssignedRoles()">
-
-        <i class="fa-solid fa-list-check me-2"></i>
-        View Assigned Roles
-        <i class="fa-solid fa-arrow-right ms-2"></i>
-
-      </button>
-
     </div>
-
-    <!-- ASSIGNMENT MODE -->
 
     <div class="mode-selection">
 
@@ -70,7 +45,6 @@
           <strong>Single User</strong>
           <small>Assign multiple roles to one user.</small>
         </span>
-
       </label>
 
       <label
@@ -91,16 +65,11 @@
           <strong>Multiple Users</strong>
           <small>Assign common roles to multiple users.</small>
         </span>
-
       </label>
 
     </div>
 
-    <!-- USER AND ROLE SELECTION -->
-
     <div class="selection-grid">
-
-      <!-- USER PANEL -->
 
       <div class="selection-panel">
 
@@ -129,8 +98,6 @@
 
         <div class="panel-body">
 
-          <!-- USER SEARCH -->
-
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass"></i>
 
@@ -141,14 +108,14 @@
               placeholder="Search by User ID or Name">
           </div>
 
-          <!-- USER SELECT ALL -->
-
           <div class="select-all-row">
 
             <label>
               <input
                 type="checkbox"
-                [checked]="mode === 'multiple' && filteredUsers.length > 0 && filteredUsers.every(u => selectedUserIds.includes(u.userId))"
+                [checked]="mode === 'multiple' &&
+                  filteredUsers.length > 0 &&
+                  filteredUsers.every(u => selectedUserIds.includes(u.userId))"
                 [disabled]="mode === 'single' || filteredUsers.length === 0"
                 (change)="selectAllUsers()">
 
@@ -162,8 +129,6 @@
             </button>
 
           </div>
-
-          <!-- USER CHECKBOX LIST -->
 
           <div class="checkbox-list">
 
@@ -205,8 +170,6 @@
 
       </div>
 
-      <!-- ROLE PANEL -->
-
       <div class="selection-panel">
 
         <div class="panel-heading">
@@ -230,8 +193,6 @@
 
         <div class="panel-body">
 
-          <!-- ROLE SEARCH -->
-
           <div class="search-box">
             <i class="fa-solid fa-magnifying-glass"></i>
 
@@ -242,14 +203,13 @@
               placeholder="Search roles">
           </div>
 
-          <!-- ROLE SELECT ALL -->
-
           <div class="select-all-row">
 
             <label>
               <input
                 type="checkbox"
-                [checked]="filteredRoles.length > 0 && filteredRoles.every(r => selectedRoleIds.includes(r.id))"
+                [checked]="filteredRoles.length > 0 &&
+                  filteredRoles.every(r => selectedRoleIds.includes(r.id))"
                 [disabled]="filteredRoles.length === 0"
                 (change)="selectAllRoles()">
 
@@ -263,8 +223,6 @@
             </button>
 
           </div>
-
-          <!-- ROLE CHECKBOX LIST -->
 
           <div class="checkbox-list">
 
@@ -308,8 +266,6 @@
 
     </div>
 
-    <!-- ASSIGNMENT SUMMARY -->
-
     <div class="summary-section">
 
       <h6>
@@ -320,7 +276,6 @@
       <div class="summary-grid">
 
         <div class="summary-card">
-
           <span class="summary-icon users-summary">
             <i class="fa-solid fa-users"></i>
           </span>
@@ -329,11 +284,9 @@
             <small>Selected Users</small>
             <strong>{{ selectedUsers.length }}</strong>
           </div>
-
         </div>
 
         <div class="summary-card">
-
           <span class="summary-icon roles-summary">
             <i class="fa-solid fa-user-shield"></i>
           </span>
@@ -342,11 +295,9 @@
             <small>Selected Roles</small>
             <strong>{{ selectedRoleIds.length }}</strong>
           </div>
-
         </div>
 
         <div class="summary-card">
-
           <span class="summary-icon assignment-summary">
             <i class="fa-solid fa-link"></i>
           </span>
@@ -355,14 +306,11 @@
             <small>Total Assignments</small>
             <strong>{{ totalAssignments }}</strong>
           </div>
-
         </div>
 
       </div>
 
     </div>
-
-    <!-- SELECTED USER AND ROLE PREVIEW -->
 
     <div
       class="preview-section"
@@ -373,6 +321,7 @@
           <i class="fa-solid fa-eye me-2"></i>
           Assignment Preview
         </h6>
+
         <p>Review the selected users and roles before saving.</p>
       </div>
 
@@ -391,12 +340,11 @@
 
           <tbody>
 
-            <tr *ngFor="let user of selectedUsers; let i = index">
+            <tr
+              *ngFor="let user of selectedUsers; let i = index">
 
               <td>{{ i + 1 }}</td>
-
               <td>{{ user.userId }}</td>
-
               <td>{{ user.name }}</td>
 
               <td>
@@ -416,8 +364,6 @@
       </div>
 
     </div>
-
-    <!-- FOOTER -->
 
     <div class="form-footer">
 
@@ -441,11 +387,21 @@
         <button
           type="button"
           class="btn-submit"
-          [disabled]="selectedUsers.length === 0 || selectedRoleIds.length === 0"
+          [disabled]="
+            saving ||
+            selectedUsers.length === 0 ||
+            selectedRoleIds.length === 0
+          "
           (click)="submitAssignment()">
 
-          <i class="fa-solid fa-floppy-disk me-2"></i>
-          Save Assignments
+          <i
+            class="fa-solid me-2"
+            [ngClass]="saving
+              ? 'fa-spinner fa-spin'
+              : 'fa-floppy-disk'">
+          </i>
+
+          {{ saving ? 'Saving...' : 'Save Assignments' }}
 
         </button>
 
