@@ -5,6 +5,15 @@ export interface District {
   NameInHindi: string;
 }
 
+export interface Subdivision {
+  Id: number;
+  DistCode: string;
+  SubDivCode: string;
+  SubDivisionName: string;
+  SubDivisionNameHindi: string;
+  Unique_SD_Code: string;
+}
+
 export interface Block {
   Id: number;
   BlockCode: string;
@@ -56,10 +65,19 @@ export interface Scheme {
   IsActive: string;
 }
 
+export interface ProfileType {
+  Id: number;
+  DeptId: number;
+  Name: string;
+  CreatedOn: string;
+  IsActive: string;
+}
+
 export interface Role {
   Id: number;
   DeptId: number;
   Name: string;
+  ProfileTypeId?: number | null;
   Created_On: string;
   IsActive: string;
 }
@@ -75,6 +93,7 @@ export interface Division {
 export interface Designation {
   Id: number;
   Name: string;
+  ProfileTypeId?: number | null;
   Created_On: string;
   IsActive: string;
 }

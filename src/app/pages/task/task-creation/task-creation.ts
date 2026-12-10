@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import * as L from 'leaflet';
 
 import { MasterTable, MasterColumn } from '../../../components/master-table/master-table';
+import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 
@@ -18,6 +19,28 @@ const countWords = (value: string | null): number =>
 
 const maxWords = (max: number): ValidatorFn =>
   (control: AbstractControl) => countWords(control.value) > max ? { maxWords: true } : null;
+
+interface TaskRow {
+  TaskDelegationId: number;
+  DeptId: number;
+  TaskId: number;
+  DelegatedByProfileId: number;
+  DelegatedByName: string;
+  DelegatedToProfileId: number;
+  DelegatedToName: string;
+  StatusId: number;
+  StatusName: string;
+  StatusPriority: number;
+  TaskCreatedByProfileId: number;
+  TaskCreatedByName: string;
+  RefNo: string;
+  Subject: string;
+  Description: string;
+  SchemeId: number;
+  DurationInDays: number;
+  IsDelegated: 'Y' | 'N';
+  CategoryId: number;
+}
 
 interface PlaceResult {
   display_name: string;
@@ -59,15 +82,15 @@ export class TaskCreation implements OnInit {
   showPreview = false;
   previewSections: { title: string; icon: string; items: { label: string; value: string; full?: boolean }[] }[] = [];
 
-  // There is no task list API yet; the column keys will need to match its response.
-  tasks: object[] = [];
+  readonly list = new ListState<TaskRow>();
 
   readonly taskColumns: MasterColumn[] = [
+    { key: 'RefNo', label: 'Ref No' },
     { key: 'Subject', label: 'Subject' },
-    { key: 'CategoryName', label: 'Category' },
-    { key: 'SchemeName', label: 'Scheme' },
+    { key: 'StatusName', label: 'Status' },
+    { key: 'DelegatedToName', label: 'Assigned To' },
     { key: 'DurationInDays', label: 'Duration (Days)' },
-    { key: 'Created_On', label: 'Created On', type: 'date' }
+    { key: 'IsDelegated', label: 'Delegated', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' }
   ];
 
   showMap = false;
@@ -119,14 +142,22 @@ export class TaskCreation implements OnInit {
     return this.form.controls;
   }
 
+  private get deptId(): string {
+    return this.auth.deptId;
+  }
+
+  loadTasks(): void {
+    this.list.load(this.master.getTaskList(this.deptId));
+  }
+
   ngOnInit(): void {
+    this.loadTasks();
     this.master.getTaskCategory().subscribe(res => this.categories = res.data ?? []);
     this.master.getSchemeList({}).subscribe(res => this.schemes = res.data ?? []);
     this.master.getProfileList().subscribe(res =>
       this.officers = (res.data ?? []).map(o => ({ ...o, label: `${o.Name} (${o.ProfileId})` })));
-    const deptId = String((this.auth.user() as any)?.Department?.Id ?? '');
-    this.master.getCheckList(deptId).subscribe(res => this.checklists = res.data ?? []);
-    this.master.getLocation(deptId).subscribe(res =>
+    this.master.getCheckList(this.deptId).subscribe(res => this.checklists = res.data ?? []);
+    this.master.getLocation(this.deptId).subscribe(res =>
       this.locationTypes = [...(res.data ?? [])].sort((a, b) => a.Id - b.Id));
     this.master.getDistrictList().subscribe(res => this.districts = res.data ?? []);
   }
@@ -470,7 +501,7 @@ export class TaskCreation implements OnInit {
     };
 
     return {
-      deptId: String((user as any)?.Department?.Id ?? ''),
+      deptId: this.deptId,
       profileId: String(user?.Id ?? ''),
       subject: v.subject ?? '',
       description: v.description ?? '',
@@ -480,9 +511,9 @@ export class TaskCreation implements OnInit {
       categoryId: String(v.category ?? ''),
       created_AppType: 'W',
       created_BrowserType: this.browserName(),
-      assignmentProfileIds: (v.officers ?? []).map(String),
+      assignmentProfileIds: (v.officers ?? []).map(id => ({ profileId: String(id) })),
       locations: v.isDelegated ? [location] : [],
-      checkListIds: (v.checklist ?? []).map(String)
+      checkListIds: (v.checklist ?? []).map(id => ({ checkListId: String(id) }))
     };
   }
 
@@ -521,6 +552,7 @@ export class TaskCreation implements OnInit {
           const refNo = res.data?.RefNo ? ` Reference No: ${res.data.RefNo}` : '';
           Swal.fire({ icon: 'success', title: 'Success!', text: (res.message || 'Task created successfully.') + refNo, confirmButtonColor: '#15803d' });
           this.closeForm();
+          this.loadTasks();
           return;
         }
 

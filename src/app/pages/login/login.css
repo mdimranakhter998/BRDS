@@ -56,11 +56,24 @@
   text-decoration: underline;
 }
 
+.captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .captcha-img {
   width: 160px;
   height: 50px;
   border: 1px solid #d0dae8;
   border-radius: 4px;
+}
+
+.captcha-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
 }
 
 .login-btn {

@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { AuthService, apiErrorMessage } from '../../services/auth-service';
 
 @Component({
@@ -24,31 +24,62 @@ export class Login {
     this.router.currentNavigation()?.extras.state?.['notice'] ?? ''
   );
 
-  // TODO: validate captcha
-  readonly captchaImage = 'captcha.svg';
+  readonly captchaImage = signal('');
+  readonly captchaLoading = signal(false);
+  readonly captchaError = signal('');
+  private captchaId = '';
 
   readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', Validators.required],
     password: ['', Validators.required],
-    captcha: ['']
+    captcha: ['', Validators.required]
   });
 
+  constructor() {
+    this.loadCaptcha();
+  }
+
+  loadCaptcha(): void {
+    this.captchaId = '';
+    this.captchaImage.set('');
+    this.captchaError.set('');
+    this.captchaLoading.set(true);
+    this.form.controls.captcha.reset();
+
+    this.auth.getCaptcha()
+      .pipe(finalize(() => this.captchaLoading.set(false)))
+      .subscribe({
+        next: captcha => {
+          this.captchaId = captcha.captchaId;
+          this.captchaImage.set(captcha.imageBase64);
+        },
+        error: (err: unknown) =>
+          this.captchaError.set(apiErrorMessage(err, 'Could not load the captcha. Please try again.'))
+      });
+  }
+
   submit(): void {
-    if (this.form.invalid || this.loading()) {
+    if (this.form.invalid || this.loading() || !this.captchaId) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const { username, password } = this.form.getRawValue();
+    const { username, password, captcha } = this.form.getRawValue();
     this.loading.set(true);
     this.error.set('');
     this.notice.set('');
 
-    this.auth.login(username.trim(), password)
-      .pipe(finalize(() => this.loading.set(false)))
+    this.auth.verifyCaptcha(this.captchaId, captcha.trim())
+      .pipe(
+        switchMap(() => this.auth.login(username.trim(), password)),
+        finalize(() => this.loading.set(false))
+      )
       .subscribe({
         next: () => this.router.navigate(['/admin/dashboard']),
-        error: (err: unknown) => this.error.set(apiErrorMessage(err, 'Login failed. Please try again.'))
+        error: (err: unknown) => {
+          this.error.set(apiErrorMessage(err, 'Login failed. Please try again.'));
+          this.loadCaptcha();
+        }
       });
   }
 }

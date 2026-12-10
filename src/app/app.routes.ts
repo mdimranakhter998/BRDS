@@ -67,6 +67,13 @@ export const routes: Routes = [
           },
 
           {
+            path: 'subdivision',
+            loadComponent: () =>
+              import('./pages/master/subdivision-list/subdivision-list')
+                .then(m => m.SubdivisionList)
+          },
+
+          {
             path: 'block',
             loadComponent: () =>
               import('./pages/master/block-list/block-list')

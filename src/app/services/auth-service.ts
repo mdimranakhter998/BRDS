@@ -32,6 +32,11 @@ export interface ApiResponse<T = unknown> {
   data: T | null;
 }
 
+export interface CaptchaChallenge {
+  captchaId: string;
+  imageBase64: string;
+}
+
 export interface LoggedInUser {
   Id: number;
   UserId: string;
@@ -74,6 +79,10 @@ export class AuthService {
 
   get clientKey(): string | null {
     return this.session()?.clientKey ?? null;
+  }
+
+  get deptId(): string {
+    return String((this.user() as any)?.Department?.Id ?? '');
   }
 
   login(userId: string, password: string): Observable<LoggedInUser> {
@@ -155,6 +164,26 @@ export class AuthService {
         );
       })
     );
+  }
+
+  getCaptcha(): Observable<CaptchaChallenge> {
+    return this.http.get<{
+      status: boolean;
+      captchaId?: string;
+      imageBase64?: string;
+      message?: string;
+    }>(`${this.apiUrl}/Captcha`, { context: publicRequest() }).pipe(
+      map(res => {
+        if (!res.status || !res.captchaId || !res.imageBase64) {
+          throw new Error(res.message || 'Could not load the captcha.');
+        }
+        return { captchaId: res.captchaId, imageBase64: res.imageBase64 };
+      })
+    );
+  }
+
+  verifyCaptcha(captchaId: string, captchaCode: string): Observable<string> {
+    return this.securePost('/Captcha/Verify', { captchaId, captchaCode });
   }
 
   /** Sends an OTP to a registered mobile number (step 1 of forgot password). */
