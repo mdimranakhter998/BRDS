@@ -21,6 +21,7 @@
   <form [formGroup]="postingForm">
 
     <div class="section-card">
+
       <div class="section-heading">
         <div>
           <h5>
@@ -29,10 +30,12 @@
           </h5>
           <p>Basic information of the selected user</p>
         </div>
+
         <span class="user-status">Registered User</span>
       </div>
 
       <div class="user-info-grid">
+
         <div class="info-item">
           <div class="info-icon">
             <i class="fa-solid fa-id-card"></i>
@@ -72,10 +75,12 @@
             <strong>{{ userInfo.phone || '-' }}</strong>
           </div>
         </div>
+
       </div>
     </div>
 
     <div class="section-card mt-4">
+
       <div class="section-heading">
         <div>
           <h5>
@@ -92,6 +97,7 @@
 
       <div class="table-responsive">
         <table class="table assignment-table align-middle">
+
           <thead>
             <tr>
               <th>Sl No.</th>
@@ -101,6 +107,7 @@
               <th>Designation</th>
             </tr>
           </thead>
+
           <tbody>
             <tr>
               <td>1</td>
@@ -114,13 +121,17 @@
               </td>
             </tr>
           </tbody>
+
         </table>
       </div>
     </div>
 
     <div class="section-card mt-4">
+
       <div class="additional-toggle">
+
         <label class="custom-checkbox">
+
           <input
             type="checkbox"
             [checked]="showAdditionalDetails"
@@ -130,21 +141,26 @@
             <strong>
               Is the user posted at another location?
             </strong>
+
             <small>
               Check this option if the user is also posted at another
               District, Block or Panchayat. You can then provide the
               additional posting location and designation details.
             </small>
           </span>
+
         </label>
+
       </div>
 
       <div class="assignment-form mt-4" *ngIf="showAdditionalDetails">
+
         <div class="form-section-title">
           <h6>
             <i class="fa-solid fa-location-crosshairs me-2"></i>
             Additional Posting Details
           </h6>
+
           <p>
             Provide the additional posting location and designation details.
           </p>
@@ -154,6 +170,7 @@
 
           <div class="col-12 col-md-6">
             <label>District <span>*</span></label>
+
             <ng-select
               [items]="districts"
               bindLabel="name"
@@ -170,6 +187,7 @@
 
           <div class="col-12 col-md-6">
             <label>Block <span>*</span></label>
+
             <ng-select
               [items]="blockList"
               bindLabel="name"
@@ -187,6 +205,7 @@
 
           <div class="col-12 col-md-6">
             <label>Panchayat <span>*</span></label>
+
             <ng-select
               [items]="panchayatList"
               bindLabel="name"
@@ -203,6 +222,7 @@
 
           <div class="col-12 col-md-6">
             <label>Designation <span>*</span></label>
+
             <ng-select
               [items]="designations"
               bindLabel="name"
@@ -223,10 +243,12 @@
           <button
             type="button"
             class="btn-cancel"
-            *ngIf="editingIndex !== null || editingExistingIndex !== null"
+            *ngIf="editingIndex !== null"
             (click)="cancelEdit()">
+
             <i class="fa-solid fa-xmark me-2"></i>
             Cancel Edit
+
           </button>
 
           <button
@@ -238,12 +260,14 @@
 
             <i class="fa-solid fa-plus me-2"></i>
 
-            {{ editingIndex !== null || editingExistingIndex !== null
+            {{ editingIndex !== null
               ? 'Update Assignment'
               : 'Add Additional Posting' }}
+
           </button>
 
         </div>
+
       </div>
     </div>
 
@@ -253,11 +277,13 @@
              additionalPostings.length > 0">
 
       <div class="section-heading">
+
         <div>
           <h5>
             <i class="fa-solid fa-table-list me-2"></i>
             Additional Posting Locations
           </h5>
+
           <p>Other locations where this user is posted.</p>
         </div>
 
@@ -265,9 +291,11 @@
           {{ existingAdditionalPostings.length + additionalPostings.length }}
           Posting(s)
         </span>
+
       </div>
 
-      <div class="table-responsive">
+      <div class="table-responsive posting-list-scroll">
+
         <table class="table assignment-table align-middle">
 
           <thead>
@@ -277,58 +305,95 @@
               <th>Block</th>
               <th>Panchayat</th>
               <th>Designation</th>
-              <th class="text-center">Action</th>
+              <th class="text-center">Status / Action</th>
             </tr>
           </thead>
 
           <tbody>
 
-            <tr *ngFor="let item of existingAdditionalPostings; let i = index">
+            <tr
+              *ngFor="let item of existingAdditionalPostings; let i = index">
+
               <td>{{ i + 1 }}</td>
+
               <td>{{ item.districtName }}</td>
+
               <td>{{ item.blockName }}</td>
+
               <td>{{ item.panchayatName }}</td>
+
               <td>
                 <span class="designation-badge">
                   {{ item.designation }}
                 </span>
               </td>
-              <td class="text-center">
-                <button
-                  type="button"
-                  class="action-btn edit-btn"
-                  title="Edit"
-                  (click)="editExistingAssignment(item)">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </button>
 
-                <button
-                  type="button"
-                  class="action-btn delete-btn"
-                  title="Remove"
-                  (click)="removeExistingAssignment(i)">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </td>
+<td class="text-center">
+  <div class="posting-status-control">
+
+    <label class="posting-switch">
+      <input
+        type="checkbox"
+        [checked]="item.isActive"
+        (change)="toggleExistingPostingStatus(
+          item,
+          $any($event.target).checked
+        )">
+
+      <span class="switch-slider"></span>
+    </label>
+
+    <span
+      class="posting-status-badge"
+      [class.active]="item.isActive"
+      [class.inactive]="!item.isActive">
+
+      <i
+        class="fa-solid"
+        [class.fa-circle-check]="item.isActive"
+        [class.fa-circle-xmark]="!item.isActive">
+      </i>
+
+      {{ item.isActive ? 'Active' : 'Inactive' }}
+
+    </span>
+
+  </div>
+</td>
+
+             
+
             </tr>
 
-            <tr *ngFor="let item of additionalPostings; let i = index">
-              <td>{{ existingAdditionalPostings.length + i + 1 }}</td>
+            <tr
+              *ngFor="let item of additionalPostings; let i = index">
+
+              <td>
+                {{ existingAdditionalPostings.length + i + 1 }}
+              </td>
+
               <td>{{ item.district.name }}</td>
+
               <td>{{ item.block.name }}</td>
+
               <td>{{ item.panchayat.name }}</td>
+
               <td>
                 <span class="designation-badge">
                   {{ item.designation.name }}
                 </span>
               </td>
+
               <td class="text-center">
+
                 <button
                   type="button"
                   class="action-btn edit-btn"
                   title="Edit"
                   (click)="editAssignment(item)">
+
                   <i class="fa-solid fa-pen-to-square"></i>
+
                 </button>
 
                 <button
@@ -338,25 +403,35 @@
                   (click)="removeAssignment(i)">
                   <i class="fa-solid fa-trash"></i>
                 </button>
+
               </td>
+
             </tr>
 
           </tbody>
+
         </table>
+
       </div>
 
       <div class="posting-summary">
+
         Additional Posting Locations:
+
         <strong>
           {{ existingAdditionalPostings.length + additionalPostings.length }}
         </strong>
+
       </div>
 
     </div>
 
     <div class="section-card mt-4">
+
       <div class="bottom-actions">
+
         <div class="assignment-summary">
+
           Primary Posting:
           <strong>1</strong>
 
@@ -366,21 +441,25 @@
           <strong>
             {{ existingAdditionalPostings.length + additionalPostings.length }}
           </strong>
+
         </div>
 
         <button
           type="button"
           class="btn-final-save"
-          [disabled]="saving || editingIndex !== null ||
-            editingExistingIndex !== null"
+          [disabled]="saving || editingIndex !== null"
           (click)="submitRoleAssignment()">
 
           <i class="fa-solid fa-paper-plane me-2"></i>
 
           {{ saving ? 'Submitting...' : 'Submit' }}
+
         </button>
+
       </div>
+
     </div>
 
   </form>
+
 </div>

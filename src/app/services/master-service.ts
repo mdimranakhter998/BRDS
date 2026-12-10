@@ -527,7 +527,16 @@ addProfilePosting(
     )
   );
 }
- 
+ updateProfilePostingStatus(payload: {
+  id: number;
+  isActive: string;
+  actionById: number;
+}) {
+  return this.http.post<any>(
+    'YOUR_API_ENDPOINT',
+    payload
+  );
+}
 getUsers(): Observable<ApiResponse<any[]>> {
   return this.get<any[]>('/RoleMapping/GetUsers');
 }

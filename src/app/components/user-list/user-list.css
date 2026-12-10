@@ -13,7 +13,7 @@
   overflow: hidden;
 }
 
-/* Header */
+/* HEADER */
 
 .list-header {
   min-height: 76px;
@@ -56,7 +56,7 @@
   margin: 0;
 }
 
-/* Add Button */
+/* ADD USER BUTTON */
 
 .add-user-btn {
   height: 39px;
@@ -80,7 +80,7 @@
   box-shadow: 0 3px 9px rgba(18, 104, 179, 0.2);
 }
 
-/* Toolbar */
+/* TOOLBAR */
 
 .table-toolbar {
   padding: 15px 22px 10px;
@@ -109,7 +109,7 @@
   white-space: nowrap;
 }
 
-/* Material Search */
+/* MATERIAL SEARCH */
 
 :host ::ng-deep .search-field .mat-mdc-form-field-subscript-wrapper {
   display: none;
@@ -140,7 +140,7 @@
   font-size: 20px;
 }
 
-/* Table */
+/* TABLE WRAPPER */
 
 .table-wrapper {
   width: 100%;
@@ -154,23 +154,37 @@
   border-collapse: collapse;
 }
 
-/* Table Header */
+/* TABLE HEADER */
 
 :host ::ng-deep .user-material-table .mat-mdc-header-row {
   height: 46px;
-  background: #edf4fa;
+  background: #0b6da7 !important;
 }
 
 :host ::ng-deep .user-material-table .mat-mdc-header-cell {
-  color: #174d76;
+  background: #0b6da7 !important;
+  color: #ffffff !important;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #dce7f0;
+  border-bottom: 1px solid #075b8e !important;
   padding: 0 12px;
 }
 
-/* Table Body */
+:host ::ng-deep .user-material-table .mat-sort-header-content,
+:host ::ng-deep .user-material-table .mat-sort-header-container {
+  color: #ffffff !important;
+}
+
+:host ::ng-deep .user-material-table .mat-sort-header-arrow {
+  color: #ffffff !important;
+}
+
+:host ::ng-deep .user-material-table .mat-mdc-header-cell:hover {
+  background: #095f94 !important;
+}
+
+/* TABLE BODY */
 
 :host ::ng-deep .user-material-table .mat-mdc-row {
   height: 58px;
@@ -189,7 +203,7 @@
   padding: 0 12px;
 }
 
-/* User Name */
+/* USER NAME AND AVATAR */
 
 .user-name {
   display: flex;
@@ -213,7 +227,20 @@
   font-weight: 700;
 }
 
-/* Role Badge */
+/* USERNAME BADGE */
+
+.username-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  background: #edf4fc;
+  color: #17649b;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* ROLE BADGE */
 
 .role-badge {
   display: inline-block;
@@ -225,7 +252,7 @@
   font-weight: 600;
 }
 
-/* Assign Role */
+/* ASSIGN ROLE */
 
 .assign-role-cell {
   display: flex;
@@ -279,19 +306,91 @@
   opacity: 0.4;
 }
 
-/* Edit and Delete Icons */
+/* STATUS BADGE */
 
-.action-heading {
+.status-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.status-badge.active {
+  color: #198754;
+  background: #e6f4ea;
+}
+
+.status-badge.inactive {
+  color: #dc3545;
+  background: #fce8e8;
+}
+
+/* STATUS TOGGLE */
+
+.status-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-text.active {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.status-text.deactive {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+/* ANGULAR MATERIAL SLIDE TOGGLE */
+
+:host ::ng-deep .status-toggle .mat-mdc-slide-toggle {
+  transform: scale(0.85);
+  transform-origin: left center;
+}
+
+:host ::ng-deep .toggle-active .mdc-switch--selected .mdc-switch__track {
+  background: #16a34a !important;
+}
+
+:host ::ng-deep .toggle-deactive .mdc-switch__track {
+  background: #dc2626 !important;
+}
+
+:host ::ng-deep .toggle-deactive .mdc-switch__handle {
+  background: #ffffff !important;
+}
+
+/* ACTION COLUMN */
+
+.action-heading,
+.action-cell {
   text-align: center;
 }
 
 .action-cell {
-  text-align: center;
   white-space: nowrap;
 }
 
+/* ACTION BUTTONS */
+
 .edit-icon-btn,
-.delete-icon-btn {
+.delete-icon-btn,
+.posting-icon-btn {
   width: 32px !important;
   height: 32px !important;
   margin: 0 3px;
@@ -317,12 +416,22 @@
   background: #ffe0e0 !important;
 }
 
+.posting-icon-btn {
+  color: #16834a !important;
+  background: #e8f5ed !important;
+}
+
+.posting-icon-btn:hover {
+  background: #d5f0df !important;
+}
+
 .edit-icon-btn mat-icon,
-.delete-icon-btn mat-icon {
+.delete-icon-btn mat-icon,
+.posting-icon-btn mat-icon {
   font-size: 19px;
 }
 
-/* Empty State */
+/* EMPTY STATE */
 
 .no-data-cell {
   padding: 0 !important;
@@ -353,10 +462,10 @@
   font-size: 12px;
 }
 
-/* Pagination */
+/* PAGINATION */
 
 .pagination-wrapper {
-  padding: 5px 12px 5px;
+  padding: 5px 12px;
   border-top: 1px solid #e9eef2;
   background: #ffffff;
 }
@@ -376,7 +485,7 @@
   font-size: 12px;
 }
 
-/* Responsive */
+/* RESPONSIVE */
 
 @media (max-width: 768px) {
 
@@ -410,165 +519,4 @@
   .pagination-wrapper {
     overflow-x: auto;
   }
-}
-.status-badge {
-  display: inline-block;
-  padding: 6px 10px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.status-badge.active {
-  color: #198754;
-  background: #e6f4ea;
-}
-
-.status-badge.inactive {
-  color: #dc3545;
-  background: #fce8e8;
-}
-.status-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-}
-
-.status-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.status-text.active {
-  color: #15803d;
-  background: #dcfce7;
-}
-
-.status-text.deactive {
-  color: #dc2626;
-  background: #fee2e2;
-}
-
-:host ::ng-deep .status-toggle .mat-mdc-slide-toggle {
-  transform: scale(0.85);
-  transform-origin: left center;
-}
-
-:host ::ng-deep .toggle-active .mdc-switch--selected .mdc-switch__track {
-  background: #16a34a !important;
-}
-
-:host ::ng-deep .toggle-deactive .mdc-switch__track {
-  background: #dc2626 !important;
-}
-
-:host ::ng-deep .toggle-deactive .mdc-switch__handle {
-  background: #ffffff !important;
-}
-.username-badge {
-  display: inline-block;
-  padding: 5px 9px;
-  background: #edf4fc;
-  color: #17649b;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-
-.username-badge {
-  display: inline-block;
-  padding: 5px 9px;
-  background: #edf4fc;
-  color: #17649b;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-}
-
-.status-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-}
-
-.status-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.status-text.active {
-  color: #15803d;
-  background: #dcfce7;
-}
-
-.status-text.deactive {
-  color: #dc2626;
-  background: #fee2e2;
-}
-
-:host ::ng-deep .status-toggle .mat-mdc-slide-toggle {
-  transform: scale(0.85);
-  transform-origin: left center;
-}
-
-:host ::ng-deep .toggle-active .mdc-switch--selected .mdc-switch__track {
-  background: #16a34a !important;
-}
-
-:host ::ng-deep .toggle-deactive .mdc-switch__track {
-  background: #dc2626 !important;
-}
-
-:host ::ng-deep .toggle-deactive .mdc-switch__handle {
-  background: #ffffff !important;
-}
-
-.action-heading {
-  text-align: center;
-}
-
-.action-cell {
-  text-align: center;
-  white-space: nowrap;
-}
-
-.edit-icon-btn,
-.posting-icon-btn {
-  width: 32px !important;
-  height: 32px !important;
-  margin: 0 3px;
-  border-radius: 6px !important;
-}
-
-.edit-icon-btn {
-  color: #1268b3 !important;
-  background: #eaf3fc !important;
-}
-
-.posting-icon-btn {
-  color: #16834a !important;
-  background: #e8f5ed !important;
-}
-
-.edit-icon-btn:hover {
-  background: #d5e8fa !important;
-}
-
-.posting-icon-btn:hover {
-  background: #d5f0df !important;
 }
