@@ -1,3 +1,4 @@
+
 :host {
   display: block;
   width: 100%;
@@ -11,6 +12,8 @@
   border-radius: 10px;
   overflow: hidden;
 }
+
+/* HEADER */
 
 .list-header {
   min-height: 76px;
@@ -53,6 +56,8 @@
   margin: 0;
 }
 
+/* CREATE BUTTON */
+
 .create-btn {
   height: 39px;
   padding: 0 17px;
@@ -66,6 +71,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .create-btn:not(:disabled):hover {
@@ -77,12 +83,16 @@
   cursor: not-allowed;
 }
 
+/* FILTERS */
+
 .filters:not(:empty) {
   padding: 15px 22px 0;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
+
+/* TOOLBAR */
 
 .table-toolbar {
   padding: 15px 22px 10px;
@@ -122,6 +132,8 @@
   white-space: nowrap;
 }
 
+/* TABLE WRAPPER */
+
 .table-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -132,22 +144,41 @@
   width: 100%;
 }
 
+/* TABLE HEADER - SAME BLUE COLOR */
+
 :host ::ng-deep .master-table .mat-mdc-header-row {
   height: 46px;
-  background: #edf4fa;
+  background: #0b6da7 !important;
 }
 
 :host ::ng-deep .master-table .mat-mdc-header-cell {
-  color: #174d76;
+  background: #0b6da7 !important;
+  color: #ffffff !important;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #dce7f0;
+  border-bottom: 1px solid #075b8e !important;
   padding: 0 12px;
 }
 
+:host ::ng-deep .master-table .mat-sort-header-content,
+:host ::ng-deep .master-table .mat-sort-header-container {
+  color: #ffffff !important;
+}
+
+:host ::ng-deep .master-table .mat-sort-header-arrow {
+  color: #ffffff !important;
+}
+
+:host ::ng-deep .master-table .mat-mdc-header-cell:hover {
+  background: #095f94 !important;
+}
+
+/* TABLE BODY */
+
 :host ::ng-deep .master-table .mat-mdc-row {
   height: 50px;
+  transition: background 0.2s ease;
 }
 
 :host ::ng-deep .master-table .mat-mdc-row:hover {
@@ -161,6 +192,8 @@
   border-bottom: 1px solid #edf0f3;
   padding: 0 12px;
 }
+
+/* STATUS BADGE */
 
 .status-badge {
   display: inline-block;
@@ -177,11 +210,15 @@
   color: #d34444;
 }
 
+/* ACTION COLUMN */
+
 .action-heading,
 .action-cell {
   text-align: center;
   white-space: nowrap;
 }
+
+/* ACTION BUTTONS */
 
 .edit-btn,
 .delete-btn {
@@ -191,6 +228,7 @@
   margin: 0 3px;
   border-radius: 6px !important;
   font-size: 13px;
+  transition: all 0.2s ease;
 }
 
 .edit-btn {
@@ -198,15 +236,25 @@
   background: #eaf3fc !important;
 }
 
+.edit-btn:hover:not(:disabled) {
+  background: #d5e8fa !important;
+}
+
 .delete-btn {
   color: #d34444 !important;
   background: #fff0f0 !important;
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: #ffe0e0 !important;
 }
 
 .edit-btn:disabled,
 .delete-btn:disabled {
   opacity: 0.45;
 }
+
+/* EMPTY STATE */
 
 .no-data-cell {
   padding: 0 !important;
@@ -235,9 +283,12 @@
   font-size: 12px;
 }
 
+/* PAGINATION */
+
 .pagination-wrapper {
   padding: 5px 12px;
   border-top: 1px solid #e9eef2;
+  background: #ffffff;
 }
 
 :host ::ng-deep .pagination-wrapper .mat-mdc-paginator {
@@ -246,14 +297,38 @@
   font-size: 12px;
 }
 
+:host ::ng-deep .pagination-wrapper .mat-mdc-paginator-container {
+  min-height: 52px;
+}
+
+/* RESPONSIVE */
+
 @media (max-width: 768px) {
+
   .list-header,
   .table-toolbar {
     flex-direction: column;
     align-items: stretch;
   }
 
+  .list-header {
+    padding: 13px;
+  }
+
   .search-field {
     width: 100%;
+  }
+
+  .table-toolbar {
+    padding: 12px 13px;
+    flex-wrap: wrap;
+  }
+
+  .table-wrapper {
+    padding: 0 12px;
+  }
+
+  .pagination-wrapper {
+    overflow-x: auto;
   }
 }
