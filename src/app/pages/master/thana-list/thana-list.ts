@@ -63,7 +63,6 @@ export class ThanaList {
   );
 
   readonly columns: MasterColumn[] = [
-    { key: 'PS_Code', label: 'Thana Code' },
     { key: 'Police_Station', label: 'Police Station' },
     { key: 'Subdivision_Code', label: 'Subdivision Code' },
     { key: 'Circle_Code', label: 'Circle Code' },

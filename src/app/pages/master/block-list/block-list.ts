@@ -45,11 +45,9 @@ export class BlockList {
   readonly districtCode = signal<number | null>(null);
 
   readonly columns: MasterColumn[] = [
-    { key: 'BlockCode', label: 'Block Code' },
     { key: 'Name', label: 'Block Name' },
     { key: 'NameInHindi', label: 'प्रखंड का नाम' },
-    { key: 'SubDivCode', label: 'Subdivision Code' },
-    { key: 'LGBlkCode', label: 'LGD Code' }
+    { key: 'SubDivCode', label: 'Subdivision Code' }
   ];
 
   constructor() {

@@ -129,7 +129,7 @@ export class AdminLayout implements OnInit {
         },
 
         {
-          label: 'Ward',
+          label: 'Ward/Village',
           icon: 'fa-solid fa-map-pin',
           route: '/admin/master/ward'
         },

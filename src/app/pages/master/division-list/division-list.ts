@@ -26,7 +26,6 @@ export class DivisionList {
   readonly list = new ListState<Division>();
 
   readonly columns: MasterColumn[] = [
-    { key: 'Code', label: 'Division Code' },
     { key: 'Name', label: 'Division Name' },
     { key: 'Created_On', label: 'Created On', type: 'date' },
     { key: 'IsActive', label: 'Status', type: 'status' }
