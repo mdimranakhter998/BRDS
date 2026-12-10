@@ -57,7 +57,11 @@ export class RoleAssignment implements OnInit {
   roles: RoleOption[] = [];
   assignedRoles: any[] = [];
 
-  userRoleMap = new Map<number, string[]>();
+  usersLoaded = false;
+  rolesLoaded = false;
+  assignedRolesLoaded = false;
+
+  userRoleMap = new Map<string, string[]>();
 
   mode: 'single' | 'multiple' = 'single';
 
@@ -73,6 +77,10 @@ export class RoleAssignment implements OnInit {
     this.loadAssignedRoles();
   }
 
+  private normalizeId(value: any): string {
+    return String(value ?? '').trim();
+  }
+
   loadUsers(): void {
 
     this.masterService.getUsers().subscribe({
@@ -81,26 +89,37 @@ export class RoleAssignment implements OnInit {
 
         const data = response?.data ?? response?.Data ?? [];
 
-        if (Array.isArray(data)) {
+        this.users = Array.isArray(data)
+          ? data.map((item: any) => ({
+              userRecordId: Number(
+                item.userRecordId ?? item.UserRecordId
+              ),
+              userId: this.normalizeId(
+                item.userId ?? item.UserId
+              ),
+              name:
+                item.userName ??
+                item.UserName ??
+                '',
+              email:
+                item.email ??
+                item.Email ??
+                '',
+              deptId: item.deptId ?? item.DeptId,
+              primaryRoleId:
+                item.primaryRoleId ?? item.PrimaryRoleId,
+              stateId: item.stateId ?? item.StateId,
+              districtId: item.districtId ?? item.DistrictId,
+              blockId: item.blockId ?? item.BlockId,
+              panchayatId:
+                item.panchayatId ?? item.PanchayatId
+            }))
+          : [];
 
-          this.users = data.map((item: any) => ({
-            userRecordId: Number(item.userRecordId),
-            userId: String(item.userId ?? ''),
-            name: item.userName ?? '',
-            email: item.email ?? '',
-            deptId: item.deptId,
-            primaryRoleId: item.primaryRoleId,
-            stateId: item.stateId,
-            districtId: item.districtId,
-            blockId: item.blockId,
-            panchayatId: item.panchayatId
-          }));
+        this.usersLoaded = true;
 
-        } else {
-          this.users = [];
-        }
+        this.initializeRoleSelection();
 
-        this.syncSelectedRoles();
         this.cdr.detectChanges();
 
         console.log('Users Loaded:', this.users);
@@ -109,9 +128,12 @@ export class RoleAssignment implements OnInit {
 
       error: (error) => {
 
+        this.usersLoaded = true;
+
         console.error('Users API Error:', error);
 
         this.users = [];
+
         this.cdr.detectChanges();
 
         Swal.fire({
@@ -134,18 +156,23 @@ export class RoleAssignment implements OnInit {
 
         const data = response?.data ?? response?.Data ?? [];
 
-        if (Array.isArray(data)) {
+        this.roles = Array.isArray(data)
+          ? data.map((item: any) => ({
+              id: this.normalizeId(
+                item.roleId ?? item.RoleId
+              ),
+              name:
+                item.roleName ??
+                item.RoleName ??
+                '',
+              deptId: item.deptId ?? item.DeptId,
+              roleRank: item.roleRank ?? item.RoleRank
+            }))
+          : [];
 
-          this.roles = data.map((item: any) => ({
-            id: String(item.roleId),
-            name: item.roleName ?? '',
-            deptId: item.deptId,
-            roleRank: item.roleRank
-          }));
+        this.rolesLoaded = true;
 
-        } else {
-          this.roles = [];
-        }
+        this.syncSelectedRoles();
 
         this.cdr.detectChanges();
 
@@ -155,9 +182,12 @@ export class RoleAssignment implements OnInit {
 
       error: (error) => {
 
+        this.rolesLoaded = true;
+
         console.error('Roles API Error:', error);
 
         this.roles = [];
+
         this.cdr.detectChanges();
 
         Swal.fire({
@@ -182,43 +212,36 @@ export class RoleAssignment implements OnInit {
 
         this.loading = false;
 
-        console.log('Assigned Roles Response:', response);
-
         const data = response?.data ?? response?.Data ?? [];
 
-        this.assignedRoles = Array.isArray(data) ? data : [];
+        this.assignedRoles = Array.isArray(data)
+          ? data
+          : [];
 
-        this.userRoleMap.clear();
+        this.assignedRolesLoaded = true;
 
-        this.assignedRoles.forEach((item: any) => {
+        this.buildUserRoleMap();
 
-          const userRecordId = Number(item.userRecordId);
-          const roleId = String(item.roleId);
+        this.initializeRoleSelection();
 
-          if (!Number.isInteger(userRecordId) || userRecordId <= 0) {
-            return;
-          }
-
-          if (!this.userRoleMap.has(userRecordId)) {
-            this.userRoleMap.set(userRecordId, []);
-          }
-
-          const existingRoles = this.userRoleMap.get(userRecordId)!;
-
-          if (!existingRoles.includes(roleId)) {
-            existingRoles.push(roleId);
-          }
-
-        });
-
-        this.syncSelectedRoles();
         this.cdr.detectChanges();
+
+        console.log(
+          'Assigned Roles Response:',
+          this.assignedRoles
+        );
+
+        console.log(
+          'User Role Map:',
+          Array.from(this.userRoleMap.entries())
+        );
 
       },
 
       error: (error) => {
 
         this.loading = false;
+        this.assignedRolesLoaded = true;
 
         console.error('Assigned Roles API Error:', error);
 
@@ -236,6 +259,80 @@ export class RoleAssignment implements OnInit {
       }
 
     });
+
+  }
+
+  buildUserRoleMap(): void {
+
+    this.userRoleMap.clear();
+
+    this.assignedRoles.forEach((item: any) => {
+
+      const userId = this.normalizeId(
+        item.userId ?? item.UserId
+      );
+
+      const roleId = this.normalizeId(
+        item.roleId ?? item.RoleId
+      );
+
+      if (!userId || !roleId) {
+        return;
+      }
+
+      if (!this.userRoleMap.has(userId)) {
+        this.userRoleMap.set(userId, []);
+      }
+
+      const existingRoles = this.userRoleMap.get(userId)!;
+
+      if (!existingRoles.includes(roleId)) {
+        existingRoles.push(roleId);
+      }
+
+    });
+
+  }
+
+  initializeRoleSelection(): void {
+
+    if (!this.usersLoaded || !this.assignedRolesLoaded) {
+      return;
+    }
+
+    if (this.users.length === 0) {
+      return;
+    }
+
+    if (this.selectedUserIds.length === 0) {
+
+      const firstAssignedUser = this.assignedRoles.find(
+        (item: any) => {
+
+          const userId = this.normalizeId(
+            item.userId ?? item.UserId
+          );
+
+          return userId &&
+            this.users.some(user => user.userId === userId);
+
+        }
+      );
+
+      if (firstAssignedUser) {
+
+        const userId = this.normalizeId(
+          firstAssignedUser.userId ??
+          firstAssignedUser.UserId
+        );
+
+        this.selectedUserIds = [userId];
+
+      }
+
+    }
+
+    this.syncSelectedRoles();
 
   }
 
@@ -287,13 +384,15 @@ export class RoleAssignment implements OnInit {
 
   get totalAssignments(): number {
 
-    return this.selectedUsers.length * this.selectedRoleIds.length;
+    return this.selectedUsers.length *
+      this.selectedRoleIds.length;
 
   }
 
   changeMode(mode: 'single' | 'multiple'): void {
 
     this.mode = mode;
+
     this.selectedUserIds = [];
     this.selectedRoleIds = [];
 
@@ -344,12 +443,16 @@ export class RoleAssignment implements OnInit {
 
     const allSelected =
       filteredIds.length > 0 &&
-      filteredIds.every(id => this.selectedUserIds.includes(id));
+      filteredIds.every(id =>
+        this.selectedUserIds.includes(id)
+      );
 
     if (allSelected) {
 
       this.selectedUserIds =
-        this.selectedUserIds.filter(id => !filteredIds.includes(id));
+        this.selectedUserIds.filter(
+          id => !filteredIds.includes(id)
+        );
 
     } else {
 
@@ -366,20 +469,17 @@ export class RoleAssignment implements OnInit {
 
   }
 
-  clearUsers(): void {
-
-    this.selectedUserIds = [];
-    this.selectedRoleIds = [];
-
-  }
-
   isRoleSelected(roleId: string): boolean {
 
-    return this.selectedRoleIds.includes(roleId);
+    return this.selectedRoleIds.includes(
+      this.normalizeId(roleId)
+    );
 
   }
 
   toggleRole(roleId: string): void {
+
+    roleId = this.normalizeId(roleId);
 
     if (this.selectedRoleIds.includes(roleId)) {
 
@@ -404,12 +504,16 @@ export class RoleAssignment implements OnInit {
 
     const allSelected =
       filteredIds.length > 0 &&
-      filteredIds.every(id => this.selectedRoleIds.includes(id));
+      filteredIds.every(id =>
+        this.selectedRoleIds.includes(id)
+      );
 
     if (allSelected) {
 
       this.selectedRoleIds =
-        this.selectedRoleIds.filter(id => !filteredIds.includes(id));
+        this.selectedRoleIds.filter(
+          id => !filteredIds.includes(id)
+        );
 
     } else {
 
@@ -421,12 +525,6 @@ export class RoleAssignment implements OnInit {
       ];
 
     }
-
-  }
-
-  clearRoles(): void {
-
-    this.selectedRoleIds = [];
 
   }
 
@@ -442,31 +540,27 @@ export class RoleAssignment implements OnInit {
     }
 
     const userRoleLists = selectedUsers.map(user =>
-      this.userRoleMap.get(Number(user.userRecordId)) ?? []
+      this.userRoleMap.get(
+        this.normalizeId(user.userId)
+      ) ?? []
     );
 
     this.selectedRoleIds = userRoleLists[0].filter(roleId =>
-      userRoleLists.every(roles => roles.includes(roleId))
+      userRoleLists.every(roles =>
+        roles.includes(roleId)
+      )
     );
 
     this.cdr.detectChanges();
 
   }
 
-  resetForm(): void {
-
-    this.mode = 'single';
-    this.userSearch = '';
-    this.roleSearch = '';
-    this.selectedUserIds = [];
-    this.selectedRoleIds = [];
-
-  }
-
   submitAssignment(): void {
 
-    if (this.selectedUserIds.length === 0 ||
-        this.selectedRoleIds.length === 0) {
+    if (
+      this.selectedUserIds.length === 0 ||
+      this.selectedRoleIds.length === 0
+    ) {
 
       Swal.fire({
         icon: 'warning',
@@ -475,6 +569,7 @@ export class RoleAssignment implements OnInit {
       });
 
       return;
+
     }
 
     if (this.saving) {
@@ -489,8 +584,10 @@ export class RoleAssignment implements OnInit {
       .map(id => Number(id))
       .filter(id => Number.isInteger(id) && id > 0);
 
-    if (userIds.length !== this.selectedUsers.length ||
-        roleIds.length !== this.selectedRoleIds.length) {
+    if (
+      userIds.length !== this.selectedUsers.length ||
+      roleIds.length !== this.selectedRoleIds.length
+    ) {
 
       Swal.fire({
         icon: 'error',
@@ -499,17 +596,30 @@ export class RoleAssignment implements OnInit {
       });
 
       return;
+
     }
 
     const loggedInUser: any = this.auth.user();
 
     const payload = {
-        userIds: userIds,
-        roleIds: roleIds,
-        Created_Modified_ById: String(loggedInUser?.Id ?? ''),
-        Created_Modified_AppType: 'W',
-        Created_Modified_BrowserType: navigator.userAgent
-      };
+
+      userIds: this.auth.encrypt(
+        JSON.stringify(userIds)
+      ),
+
+      roleIds: this.auth.encrypt(
+        JSON.stringify(roleIds)
+      ),
+
+      Created_Modified_ById: String(
+        loggedInUser?.Id ?? ''
+      ),
+
+      Created_Modified_AppType: 'W',
+
+      Created_Modified_BrowserType: 'crome'
+
+    };
 
     console.log('Save Roles Payload:', payload);
 
@@ -528,7 +638,8 @@ export class RoleAssignment implements OnInit {
           Swal.fire({
             icon: 'success',
             title: 'Success!',
-            text: response.message || 'Roles saved successfully.',
+            text: response.message ||
+              'Roles saved successfully.',
             confirmButtonText: 'OK'
           }).then(() => {
 
@@ -541,7 +652,8 @@ export class RoleAssignment implements OnInit {
           Swal.fire({
             icon: 'warning',
             title: 'Unable to Save',
-            text: response?.message || 'Role assignment failed.'
+            text: response?.message ||
+              'Role assignment failed.'
           });
 
         }
@@ -557,9 +669,10 @@ export class RoleAssignment implements OnInit {
         Swal.fire({
           icon: 'error',
           title: 'Error!',
-          text: error?.error?.message ||
-                error?.message ||
-                'Something went wrong while saving roles.'
+          text:
+            error?.error?.message ||
+            error?.message ||
+            'Something went wrong while saving roles.'
         });
 
       }

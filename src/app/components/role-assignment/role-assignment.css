@@ -30,6 +30,7 @@
   justify-content: center;
   align-items: center;
   font-size: 20px;
+  flex-shrink: 0;
 }
 
 .page-heading h2 {
@@ -79,27 +80,7 @@
   margin: 0;
 }
 
-.btn-view-assigned {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 15px;
-  border: 1px solid #1766ae;
-  border-radius: 7px;
-  background: #1766ae;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all .2s ease;
-}
-
-.btn-view-assigned:hover {
-  background: #104d88;
-  border-color: #104d88;
-  box-shadow: 0 3px 9px rgba(23, 102, 174, .15);
-}
+/* MODE SELECTION */
 
 .mode-selection {
   display: grid;
@@ -131,6 +112,7 @@
   height: 17px;
   accent-color: #1766ae;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .mode-icon {
@@ -157,6 +139,8 @@
   font-size: 10px;
   margin-top: 4px;
 }
+
+/* SELECTION PANELS */
 
 .selection-grid {
   display: grid;
@@ -185,6 +169,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .panel-icon {
@@ -195,6 +180,7 @@
   align-items: center;
   border-radius: 8px;
   font-size: 15px;
+  flex-shrink: 0;
 }
 
 .user-icon {
@@ -270,9 +256,10 @@
   color: #a1abba;
 }
 
+/* SELECT ALL */
+
 .select-all-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   padding: 1px 0 9px;
   border-bottom: 1px solid #edf0f5;
@@ -301,30 +288,24 @@
   cursor: not-allowed;
 }
 
-.select-all-row button {
-  border: 0;
-  background: transparent;
-  color: #1766ae;
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.select-all-row button:hover {
-  text-decoration: underline;
-}
+/* SCROLLABLE USER AND ROLE LIST */
 
 .checkbox-list {
   height: 230px;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 5px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #d5deea transparent;
 }
 
-.checkbox-list::-webkit-scrollbar {
+.checkbox-list::-webkit-scrollbar,
+.assignment-list::-webkit-scrollbar {
   width: 5px;
 }
 
-.checkbox-list::-webkit-scrollbar-thumb {
+.checkbox-list::-webkit-scrollbar-thumb,
+.assignment-list::-webkit-scrollbar-thumb {
   background: #d5deea;
   border-radius: 10px;
 }
@@ -397,6 +378,8 @@
 .empty-state i {
   font-size: 23px;
 }
+
+/* SUMMARY */
 
 .summary-section {
   margin-top: 19px;
@@ -473,6 +456,8 @@
   line-height: 1.2;
 }
 
+/* VERTICAL ASSIGNMENT LIST */
+
 .preview-section {
   margin-top: 18px;
   padding-top: 17px;
@@ -480,6 +465,10 @@
 }
 
 .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
@@ -500,26 +489,106 @@
   margin: 0;
 }
 
-.preview-table {
-  min-width: 600px;
-  margin-bottom: 0;
-}
-
-.preview-table th {
-  background: #f5f8fc;
-  color: #53647b;
+.preview-count {
+  background: #eaf3ff;
+  color: #1766ae;
+  padding: 6px 11px;
+  border-radius: 20px;
   font-size: 10px;
   font-weight: 700;
-  padding: 11px;
   white-space: nowrap;
 }
 
-.preview-table td {
+/* FIXED HEIGHT WITH VERTICAL SCROLL */
+
+.assignment-list {
+  max-height: 280px;
+  min-height: 70px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 3px 7px 3px 3px;
+  border: 1px solid #e7edf5;
+  border-radius: 8px;
+  background: #fbfcfe;
+  scrollbar-width: thin;
+  scrollbar-color: #d5deea transparent;
+}
+
+.assignment-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px;
+  margin-bottom: 7px;
+  background: #fff;
+  border: 1px solid #e7edf5;
+  border-radius: 7px;
+  transition: background .2s ease;
+}
+
+.assignment-list-item:last-child {
+  margin-bottom: 0;
+}
+
+.assignment-list-item:hover {
+  background: #f7faff;
+  border-color: #d6e7fa;
+}
+
+.assignment-user-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 180px;
+  flex: 1;
+}
+
+.user-number {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f2ff;
+  color: #1766ae;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.assignment-user-details {
+  min-width: 0;
+}
+
+.assignment-user-details strong {
+  display: block;
+  color: #354861;
   font-size: 11px;
-  color: #536176;
-  padding: 11px;
-  vertical-align: middle;
-  border-bottom: 1px solid #edf0f5;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.assignment-user-details small {
+  display: block;
+  color: #929eae;
+  font-size: 9px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.assignment-role-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.role-label {
+  display: block;
+  color: #8995a6;
+  font-size: 9px;
+  font-weight: 600;
+  margin-bottom: 6px;
 }
 
 .role-tags {
@@ -529,6 +598,8 @@
 }
 
 .role-tags span {
+  display: inline-flex;
+  align-items: center;
   padding: 5px 8px;
   border-radius: 5px;
   background: #edf5ff;
@@ -537,6 +608,14 @@
   font-size: 9px;
   font-weight: 600;
 }
+
+.no-role-text {
+  color: #a1abba;
+  font-size: 10px;
+  font-style: italic;
+}
+
+/* FOOTER */
 
 .form-footer {
   display: flex;
@@ -562,30 +641,16 @@
   gap: 9px;
 }
 
-.btn-reset,
 .btn-submit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 16px;
+  padding: 10px 18px;
   border-radius: 7px;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: all .2s ease;
-}
-
-.btn-reset {
-  background: #fff;
-  color: #526176;
-  border: 1px solid #dce3ed;
-}
-
-.btn-reset:hover {
-  background: #f5f7fa;
-}
-
-.btn-submit {
   background: #1766ae;
   color: #fff;
   border: 1px solid #1766ae;
@@ -593,6 +658,7 @@
 
 .btn-submit:hover:not(:disabled) {
   background: #104d88;
+  border-color: #104d88;
 }
 
 .btn-submit:disabled {
@@ -600,13 +666,18 @@
   cursor: not-allowed;
 }
 
+/* RESPONSIVE */
+
 @media(max-width: 900px) {
+
   .selection-grid {
     grid-template-columns: 1fr;
   }
+
 }
 
 @media(max-width: 768px) {
+
   .role-assignment-page {
     padding: 13px;
   }
@@ -633,18 +704,26 @@
   }
 
   .footer-actions button {
-    flex: 1;
+    width: 100%;
   }
+
+  .assignment-list-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .assignment-user-info {
+    min-width: 0;
+  }
+
 }
 
 @media(max-width: 500px) {
+
   .card-heading {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .btn-view-assigned {
-    width: 100%;
   }
 
   .page-heading h2 {
@@ -663,4 +742,9 @@
   .panel-heading {
     align-items: flex-start;
   }
+
+  .section-title {
+    align-items: flex-start;
+  }
+
 }

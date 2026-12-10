@@ -45,6 +45,7 @@
           <strong>Single User</strong>
           <small>Assign multiple roles to one user.</small>
         </span>
+
       </label>
 
       <label
@@ -65,11 +66,14 @@
           <strong>Multiple Users</strong>
           <small>Assign common roles to multiple users.</small>
         </span>
+
       </label>
 
     </div>
 
     <div class="selection-grid">
+
+      <!-- USERS -->
 
       <div class="selection-panel">
 
@@ -122,12 +126,6 @@
               <span>Select All</span>
             </label>
 
-            <button
-              type="button"
-              (click)="clearUsers()">
-              Clear
-            </button>
-
           </div>
 
           <div class="checkbox-list">
@@ -169,6 +167,8 @@
         </div>
 
       </div>
+
+      <!-- ROLES -->
 
       <div class="selection-panel">
 
@@ -216,12 +216,6 @@
               <span>Select All</span>
             </label>
 
-            <button
-              type="button"
-              (click)="clearRoles()">
-              Clear
-            </button>
-
           </div>
 
           <div class="checkbox-list">
@@ -265,6 +259,8 @@
       </div>
 
     </div>
+
+    <!-- ASSIGNMENT SUMMARY -->
 
     <div class="summary-section">
 
@@ -312,58 +308,78 @@
 
     </div>
 
+    <!-- VERTICAL ASSIGNMENT LIST -->
+
     <div
       class="preview-section"
-      *ngIf="selectedUsers.length > 0 && selectedRoles.length > 0">
+      *ngIf="selectedUsers.length > 0">
 
       <div class="section-title">
-        <h6>
-          <i class="fa-solid fa-eye me-2"></i>
-          Assignment Preview
-        </h6>
 
-        <p>Review the selected users and roles before saving.</p>
+        <div>
+          <h6>
+            <i class="fa-solid fa-list-check me-2"></i>
+            Assignment List
+          </h6>
+
+          <p>
+            Review selected users and their assigned roles.
+          </p>
+        </div>
+
+        <span class="preview-count">
+          {{ selectedUsers.length }} Users
+        </span>
+
       </div>
 
-      <div class="table-responsive">
+      <div class="assignment-list">
 
-        <table class="table preview-table">
+        <div
+          class="assignment-list-item"
+          *ngFor="let user of selectedUsers; let i = index">
 
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>User ID</th>
-              <th>User Name</th>
-              <th>Selected Roles</th>
-            </tr>
-          </thead>
+          <div class="assignment-user-info">
 
-          <tbody>
+            <span class="user-number">
+              {{ i + 1 }}
+            </span>
 
-            <tr
-              *ngFor="let user of selectedUsers; let i = index">
+            <div class="assignment-user-details">
+              <strong>{{ user.name }}</strong>
+              <small>User ID: {{ user.userId }}</small>
+            </div>
 
-              <td>{{ i + 1 }}</td>
-              <td>{{ user.userId }}</td>
-              <td>{{ user.name }}</td>
+          </div>
 
-              <td>
-                <div class="role-tags">
-                  <span *ngFor="let role of selectedRoles">
-                    {{ role.name }}
-                  </span>
-                </div>
-              </td>
+          <div class="assignment-role-info">
 
-            </tr>
+            <span class="role-label">Selected Roles</span>
 
-          </tbody>
+            <div class="role-tags" *ngIf="selectedRoles.length > 0">
 
-        </table>
+              <span *ngFor="let role of selectedRoles">
+                <i class="fa-solid fa-shield-halved me-1"></i>
+                {{ role.name }}
+              </span>
+
+            </div>
+
+            <span
+              class="no-role-text"
+              *ngIf="selectedRoles.length === 0">
+              No roles selected
+            </span>
+
+          </div>
+
+        </div>
 
       </div>
 
     </div>
+
+    <!-- FOOTER -->
 
     <div class="form-footer">
 
@@ -374,36 +390,21 @@
 
       <div class="footer-actions">
 
-        <button
-          type="button"
-          class="btn-reset"
-          (click)="resetForm()">
+       <button
+  type="button"
+  class="btn-submit"
+  (click)="submitAssignment()">
 
-          <i class="fa-solid fa-rotate-left me-2"></i>
-          Reset
+  <i
+    class="fa-solid me-2"
+    [ngClass]="saving
+      ? 'fa-spinner fa-spin'
+      : 'fa-floppy-disk'">
+  </i>
 
-        </button>
+  {{ saving ? 'Saving...' : 'Save Assignments' }}
 
-        <button
-          type="button"
-          class="btn-submit"
-          [disabled]="
-            saving ||
-            selectedUsers.length === 0 ||
-            selectedRoleIds.length === 0
-          "
-          (click)="submitAssignment()">
-
-          <i
-            class="fa-solid me-2"
-            [ngClass]="saving
-              ? 'fa-spinner fa-spin'
-              : 'fa-floppy-disk'">
-          </i>
-
-          {{ saving ? 'Saving...' : 'Save Assignments' }}
-
-        </button>
+</button>
 
       </div>
 
