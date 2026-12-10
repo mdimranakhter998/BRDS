@@ -41,39 +41,72 @@
       }
 
       // Encrypt Complete Request Payload
-      private encryptPayload(
-        payload: Record<string, any> = {}
-      ): Record<string, any> {
+      // private encryptPayload(
+      //   payload: Record<string, any> = {}
+      // ): Record<string, any> {
 
-        const encryptedPayload: Record<string, any> = {
-          clientKey: this.getClientKey()
-        };
+      //   const encryptedPayload: Record<string, any> = {
+      //     clientKey: this.getClientKey()
+      //   };
 
-        Object.keys(payload).forEach(key => {
-          encryptedPayload[key] = this.encryptValue(payload[key]);
-        });
+      //   Object.keys(payload).forEach(key => {
+      //     encryptedPayload[key] = this.encryptValue(payload[key]);
+      //   });
 
-        return encryptedPayload;
-      }
+      //   return encryptedPayload;
+      // }
+private encryptPayload(
+  payload: Record<string, any> = {}
+): Record<string, any> {
 
-      private encryptValue(value: any): any {
-        if (value === null || value === undefined) {
-          return value;
-        }
+  const encryptedPayload: Record<string, any> = {
+    clientKey: this.getClientKey()
+  };
 
-        if (Array.isArray(value)) {
-          return value.map(item => this.encryptValue(item));
-        }
+  Object.keys(payload).forEach(key => {
+    encryptedPayload[key] = this.encryptValue(payload[key]);
+  });
 
-        if (typeof value === 'object') {
-          return Object.fromEntries(
-            Object.entries(value).map(([key, item]) => [key, this.encryptValue(item)])
-          );
-        }
+  return encryptedPayload;
+}
+      // private encryptValue(value: any): any {
+      //   if (value === null || value === undefined) {
+      //     return value;
+      //   }
 
-        return this.auth.encrypt(value);
-      }
+      //   if (Array.isArray(value)) {
+      //     return value.map(item => this.encryptValue(item));
+      //   }
 
+      //   if (typeof value === 'object') {
+      //     return Object.fromEntries(
+      //       Object.entries(value).map(([key, item]) => [key, this.encryptValue(item)])
+      //     );
+      //   }
+
+      //   return this.auth.encrypt(value);
+      // }
+private encryptValue(value: any): any {
+
+  if (value === null || value === undefined) {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(item => this.encryptValue(item));
+  }
+
+  if (typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        this.encryptValue(item)
+      ])
+    );
+  }
+
+  return this.auth.encrypt(value);
+} 
       // Decrypt API Response
       private decryptResponse<T>(
         response: ApiResponse
@@ -508,7 +541,28 @@ getAssignedRoles(): Observable<ApiResponse<any[]>> {
 }
 
 saveRoles(payload: Record<string, any>): Observable<ApiResponse<any>> {
-  return this.post<any>('/RoleMapping/SaveRoles', payload);
+
+  const requestPayload = {
+    clientKey: this.getClientKey(),
+    userIds: payload['userIds'],
+    roleIds: payload['roleIds'],
+    Created_Modified_ById: this.auth.encrypt(payload['Created_Modified_ById']),
+    Created_Modified_AppType: this.auth.encrypt(payload['Created_Modified_AppType']),
+    Created_Modified_BrowserType: this.auth.encrypt(payload['Created_Modified_BrowserType'])
+  };
+
+  return this.http.post<ApiResponse<any>>(
+    `${this.apiUrl}/RoleMapping/SaveRoles`,
+    requestPayload,
+    {
+      headers: this.getHeaders()
+    }
+  ).pipe(
+    map(response => this.decryptResponse<any>(response)),
+    catchError(err =>
+      throwError(() => this.auth.decryptError(err))
+    )
+  );
 }
 
     }
