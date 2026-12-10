@@ -719,7 +719,7 @@ loadDistricts(): void {
       next: response => {
 
         const item = response.data;
-
+        console.log('Fetched User Details:', item);
         if (!item) {
           Swal.fire('Error!', 'User details not found.', 'error');
           return;
@@ -978,47 +978,58 @@ loadDistricts(): void {
       : this.masterService.saveUserProfile(payload);
 
     request$.subscribe({
-      next: response => {
+  next: (response: any) => {
 
-        this.isSaving = false;
+    this.isSaving = false;
 
-        if (response.statuscode === '200') {
+    console.log('API Response:', response);
 
-          Swal.fire({
-            icon: 'success',
-            title: 'Success!',
-            text: response.message ||
-              (this.isEditMode
-                ? 'User updated successfully.'
-                : 'User Created successfully.'),
-            confirmButtonText: 'OK',
-            confirmButtonColor: '#15803d'
-          }).then(() => {
-            this.cancelForm();
-            this.userList?.loadUsers();
-          });
+    if (response?.status === true) {
 
-        } else {
+      Swal.fire({
+        icon: 'success',
+        title: 'Success!',
+        text: response.message ||
+          (this.isEditMode
+            ? 'User updated successfully.'
+            : 'User created successfully.'),
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#15803d'
+      }).then(() => {
 
-          Swal.fire(
-            'Failed!',
-            response.message || 'Unable to save user.',
-            'error'
-          );
-        }
-      },
+        this.cancelForm();
+        this.userList?.loadUsers();
 
-      error: error => {
+      });
 
-        this.isSaving = false;
+    } else {
 
-        Swal.fire(
-          'Error!',
-          error?.error?.message || 'Something went wrong.',
-          'error'
-        );
-      }
+      Swal.fire({
+        icon: 'error',
+        title: 'Failed!',
+        text: response?.message || 'Unable to save user.',
+        confirmButtonText: 'OK'
+      });
+
+    }
+  },
+
+  error: (error: any) => {
+
+    this.isSaving = false;
+
+    console.error('Save User Error:', error);
+
+    Swal.fire({
+      icon: 'error',
+      title: 'Error!',
+      text: error?.error?.message ||
+        'Something went wrong.',
+      confirmButtonText: 'OK'
     });
+
+  }
+});
   }
   private dobAlertShown = false;
 formatDobInput(event: Event): void {

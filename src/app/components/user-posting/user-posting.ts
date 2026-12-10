@@ -254,7 +254,7 @@ export class UserPosting implements OnInit {
     const selectedUserId = String(
       this.userInfo.userId ?? ''
     ).trim();
-
+    console.log('Loading profile posting for user:',deptId, selectedUserId);
     if (!deptId || !selectedUserId) {
       console.error('Department ID or Selected User ID missing:', {
         deptId,
@@ -354,7 +354,7 @@ export class UserPosting implements OnInit {
         console.log('Existing Additional Postings:', this.existingAdditionalPostings);
       },
       error: error => {
-        console.error('Profile Posting API Error:', error);
+        console.error('Profile Posting API Error:', error.message);
         this.profilePostingLoading = false;
         this.cdr.detectChanges();
 
