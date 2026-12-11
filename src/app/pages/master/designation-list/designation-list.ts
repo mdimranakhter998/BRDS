@@ -1,17 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgSelectModule } from '@ng-select/ng-select';
 import { finalize, tap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { MasterTable, MasterColumn } from '../../../components/master-table/master-table';
 import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
-import { Designation, ProfileType } from '../../../models/master';
+import { Designation } from '../../../models/master';
 
 @Component({
   selector: 'app-designation-list',
-  imports: [ReactiveFormsModule, NgSelectModule, MasterTable],
+  imports: [ReactiveFormsModule, MasterTable],
   styleUrls: ['../../../components/user/user.css'],
   template: `
     @if (!showForm()) {
@@ -74,29 +73,6 @@ import { Designation, ProfileType } from '../../../models/master';
                   <div class="invalid-feedback">Please enter designation.</div>
                 </div>
 
-                <div class="col-12 col-md-6 col-lg-4">
-                  <label>Profile Type <span>*</span></label>
-                  <ng-select
-                    [items]="profileTypes.rows()"
-                    bindLabel="Name"
-                    bindValue="Id"
-                    formControlName="profileType"
-                    placeholder="Select Profile Type"
-                    [loading]="profileTypes.loading()">
-                  </ng-select>
-                  @if (f.profileType.touched && f.profileType.invalid) {
-                    <div class="invalid-feedback d-block">Please select profile type.</div>
-                  }
-                </div>
-
-                @if (editing()?.ProfileTypeId == null && editing()) {
-                  <div class="col-12">
-                    <div class="validation-note">
-                      The saved profile type is not returned by the server. Select it again before saving.
-                    </div>
-                  </div>
-                }
-
               </div>
             </section>
 
@@ -126,15 +102,13 @@ export class DesignationList {
   private auth = inject(AuthService);
 
   readonly list = new ListState<Designation>();
-  readonly profileTypes = new ListState<ProfileType>();
 
   readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly editing = signal<Designation | null>(null);
 
   readonly form = inject(FormBuilder).group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]],
-    profileType: [null as number | null, Validators.required]
+    name: ['', [Validators.required, Validators.pattern(/\S/)]]
   });
 
   readonly columns: MasterColumn[] = [
@@ -149,9 +123,6 @@ export class DesignationList {
 
   constructor() {
     this.loadList();
-    this.profileTypes.load(this.master.getProfileTypeList().pipe(
-      tap(res => console.log('GetProfileTypeList response:', res))
-    ));
   }
 
   openCreate(): void {
@@ -163,7 +134,7 @@ export class DesignationList {
   openEdit(row: object): void {
     const designation = row as Designation;
     this.editing.set(designation);
-    this.form.reset({ name: designation.Name, profileType: designation.ProfileTypeId ?? null });
+    this.form.reset({ name: designation.Name });
     this.showForm.set(true);
   }
 
@@ -182,14 +153,13 @@ export class DesignationList {
       return;
     }
 
-    const { name, profileType } = this.form.getRawValue();
+    const { name } = this.form.getRawValue();
     const editing = this.editing();
 
     const payload = {
       action: editing ? 'B' : 'A',
       id: editing ? String(editing.Id) : '0',
       deptId: this.auth.deptId,
-      profileTypeId: String(profileType),
       name: (name ?? '').trim()
     };
 

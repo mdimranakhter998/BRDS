@@ -13,6 +13,8 @@ export interface MasterColumn {
   format?: (row: any) => string;
 }
 
+export type MasterAction = 'view' | 'edit' | 'delete';
+
 @Component({
   selector: 'app-master-table',
   imports: [
@@ -40,8 +42,10 @@ export class MasterTable {
   readonly canCreate = input(false);
   readonly canEdit = input(false);
   readonly canDelete = input(false);
+  readonly actions = input<MasterAction[]>(['edit', 'delete']);
 
   readonly create = output<void>();
+  readonly view = output<object>();
   readonly edit = output<object>();
   readonly remove = output<object>();
 
@@ -50,7 +54,7 @@ export class MasterTable {
   readonly displayedColumns = computed(() => [
     'serial',
     ...this.columns().map(c => c.key),
-    'actions'
+    ...(this.actions().length ? ['actions'] : [])
   ]);
 
   readonly dataSource = new MatTableDataSource<object>([]);
@@ -63,6 +67,10 @@ export class MasterTable {
       this.columns().some(col => this.display(row, col).toLowerCase().includes(filter));
 
     this.dataSource.sortingDataAccessor = (row, key) => {
+      const col = this.columns().find(c => c.key === key);
+      if (col?.format) {
+        return this.display(row, col).toLowerCase();
+      }
       const value = (row as Record<string, unknown>)[key];
       return typeof value === 'number' ? value : String(value ?? '').trim().toLowerCase();
     };

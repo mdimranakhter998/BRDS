@@ -220,6 +220,7 @@
 
 /* ACTION BUTTONS */
 
+.view-btn,
 .edit-btn,
 .delete-btn {
   width: 32px !important;
@@ -229,6 +230,15 @@
   border-radius: 6px !important;
   font-size: 13px;
   transition: all 0.2s ease;
+}
+
+.view-btn {
+  color: #15803d !important;
+  background: #ecf8f0 !important;
+}
+
+.view-btn:hover:not(:disabled) {
+  background: #d6f0df !important;
 }
 
 .edit-btn {

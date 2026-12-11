@@ -388,7 +388,7 @@ private encryptValue(value: any): any {
 
         return this.post<any[]>(
           '/Master/GetCheckList',
-          {},
+          { deptId },
           { deptId }
         );
       }
@@ -405,6 +405,14 @@ private encryptValue(value: any): any {
         return this.post<any[]>(
           '/Task/GetTask',
           { deptId }
+        );
+      }
+
+      getTaskCheckList(deptId: string, taskId: string): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Task/GetTaskCheckList',
+          { deptId, taskId }
         );
       }
 

@@ -4,7 +4,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { MasterTable, MasterColumn } from '../../../components/master-table/master-table';
 import { ListState } from '../../../components/master-table/list-state';
 import { MasterService } from '../../../services/master-service';
-import { Block, District } from '../../../models/master';
+import { Block, District, Subdivision } from '../../../models/master';
 
 @Component({
   selector: 'app-block-list',
@@ -17,7 +17,7 @@ import { Block, District } from '../../../models/master';
       [columns]="columns"
       [rows]="list.rows()"
       [loading]="list.loading()"
-      [error]="list.error() || districts.error()"
+      [error]="list.error() || subdivisions.error() || districts.error()"
       [emptyText]="districtCode() ? 'No blocks found' : 'Select a district to view its blocks'">
 
       <div filters class="master-filter">
@@ -40,6 +40,7 @@ export class BlockList {
   private master = inject(MasterService);
 
   readonly districts = new ListState<District>();
+  readonly subdivisions = new ListState<Subdivision>();
   readonly list = new ListState<Block>();
 
   readonly districtCode = signal<number | null>(null);
@@ -47,7 +48,7 @@ export class BlockList {
   readonly columns: MasterColumn[] = [
     { key: 'Name', label: 'Block Name' },
     { key: 'NameInHindi', label: 'प्रखंड का नाम' },
-    { key: 'SubDivCode', label: 'Subdivision Code' }
+    { key: 'SubDivCode', label: 'Subdivision', format: row => this.subdivisionName((row as Block).SubDivCode) }
   ];
 
   constructor() {
@@ -59,8 +60,16 @@ export class BlockList {
 
     if (code === null) {
       this.list.clear();
+      this.subdivisions.clear();
       return;
     }
+    this.subdivisions.load(this.master.getSubDivisionList(String(code)));
     this.list.load(this.master.getBlockList(String(code)));
+  }
+
+  private subdivisionName(code: string | null | undefined): string {
+    const key = String(code ?? '').trim();
+    const match = this.subdivisions.rows().find(s => String(s.SubDivCode ?? '').trim() === key);
+    return match?.SubDivisionName?.trim() || key;
   }
 }

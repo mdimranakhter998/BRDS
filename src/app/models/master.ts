@@ -93,7 +93,6 @@ export interface Division {
 export interface Designation {
   Id: number;
   Name: string;
-  ProfileTypeId?: number | null;
   Created_On: string;
   IsActive: string;
 }
