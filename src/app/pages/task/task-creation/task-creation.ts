@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { finalize } from 'rxjs';
+import { finalize, map, tap } from 'rxjs';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -20,19 +20,10 @@ const countWords = (value: string | null): number =>
 const maxWords = (max: number): ValidatorFn =>
   (control: AbstractControl) => countWords(control.value) > max ? { maxWords: true } : null;
 
-interface TaskRow {
-  TaskDelegationId: number;
-  DeptId: number;
+interface TaskAssignmentRow {
   TaskId: number;
-  DelegatedByProfileId: number;
-  DelegatedByName: string;
-  DelegatedToProfileId: number;
-  DelegatedToName: string;
-  StatusId: number;
-  StatusName: string;
-  StatusPriority: number;
-  TaskCreatedByProfileId: number;
-  TaskCreatedByName: string;
+  DeptId: number;
+  DeptName: string;
   RefNo: string;
   Subject: string;
   Description: string;
@@ -40,7 +31,49 @@ interface TaskRow {
   DurationInDays: number;
   IsDelegated: 'Y' | 'N';
   CategoryId: number;
+  TaskCreatedOn: string;
+  TaskCreatedByProfileId: number;
+  TaskCreatedByName: string;
+  TaskAssignmentId: number | null;
+  AssignedProfileId: number | null;
+  AssignedProfileName: string | null;
+  DelegatedProfileId: number | null;
+  DelegatedByName: string | null;
+  IsDelegatedToProfile: 'Y' | 'N' | null;
+  DelegatedOn: string | null;
+  AssignmentStatusId: number | null;
+  AssignmentStatusName: string | null;
 }
+
+interface TaskRow extends TaskAssignmentRow {
+  assignments: TaskAssignmentRow[];
+}
+
+interface TaskCheckItem {
+  TaskCheckListId: number;
+  TaskId: number;
+  CheckListName: string;
+  TypeOfField: string;
+  Created_On: string;
+}
+
+const groupByTask = (rows: TaskAssignmentRow[]): TaskRow[] => {
+  const tasks = new Map<number, TaskRow>();
+  for (const row of rows) {
+    let task = tasks.get(row.TaskId);
+    if (!task) {
+      task = { ...row, assignments: [] };
+      tasks.set(row.TaskId, task);
+    }
+    if (row.TaskAssignmentId) {
+      task.assignments.push(row);
+    }
+  }
+  return [...tasks.values()];
+};
+
+const distinctJoin = (values: (string | null)[]): string =>
+  [...new Set(values.filter((v): v is string => !!v?.trim()).map(v => v.trim()))].join(', ');
 
 interface PlaceResult {
   display_name: string;
@@ -83,14 +116,17 @@ export class TaskCreation implements OnInit {
   previewSections: { title: string; icon: string; items: { label: string; value: string; full?: boolean }[] }[] = [];
 
   readonly list = new ListState<TaskRow>();
+  readonly checkList = new ListState<TaskCheckItem>();
+  readonly selected = signal<TaskRow | null>(null);
 
   readonly taskColumns: MasterColumn[] = [
     { key: 'RefNo', label: 'Ref No' },
     { key: 'Subject', label: 'Subject' },
-    { key: 'StatusName', label: 'Status' },
-    { key: 'DelegatedToName', label: 'Assigned To' },
+    { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).assignments.map(a => a.AssignedProfileName)) },
+    { key: 'Status', label: 'Status', format: row => distinctJoin((row as TaskRow).assignments.map(a => a.AssignmentStatusName)) },
     { key: 'DurationInDays', label: 'Duration (Days)' },
-    { key: 'IsDelegated', label: 'Delegated', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' }
+    { key: 'IsDelegated', label: 'Delegated', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
+    { key: 'TaskCreatedOn', label: 'Created On', type: 'date' }
   ];
 
   showMap = false;
@@ -147,15 +183,40 @@ export class TaskCreation implements OnInit {
   }
 
   loadTasks(): void {
-    this.list.load(this.master.getTaskList(this.deptId));
+    this.list.load(this.master.getTaskList(this.deptId).pipe(
+      tap(res => console.log('[TaskList] GetTask raw response:', res)),
+      map(res => ({ ...res, data: groupByTask(Array.isArray(res.data) ? res.data : []) })),
+      tap(res => console.log('[TaskList] Grouped tasks:', res.data))
+    ));
+  }
+
+  openDetails(row: object): void {
+    const task = row as TaskRow;
+    console.log('[TaskList] Selected task:', task);
+    this.selected.set(task);
+    this.checkList.load(this.master.getTaskCheckList(this.deptId, String(task.TaskId)).pipe(
+      tap(res => console.log(`[TaskList] GetTaskCheckList response for TaskId ${task.TaskId}:`, res))
+    ));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  closeDetails(): void {
+    this.selected.set(null);
+    this.checkList.clear();
+  }
+
+  nameById(list: any[], id: unknown): string {
+    return list.find(item => String(item.Id) === String(id))?.Name ?? '';
   }
 
   ngOnInit(): void {
     this.loadTasks();
     this.master.getTaskCategory().subscribe(res => this.categories = res.data ?? []);
     this.master.getSchemeList({}).subscribe(res => this.schemes = res.data ?? []);
-    this.master.getProfileList().subscribe(res =>
-      this.officers = (res.data ?? []).map(o => ({ ...o, label: `${o.Name} (${o.ProfileId})` })));
+    this.master.getProfileList().subscribe(res => {
+      console.log('GetProfileList response:', res);
+      this.officers = (res.data ?? []).map(o => ({ ...o, label: `${o.Name} (${o.ProfileId})` }));
+    });
     this.master.getCheckList(this.deptId).subscribe(res => this.checklists = res.data ?? []);
     this.master.getLocation(this.deptId).subscribe(res =>
       this.locationTypes = [...(res.data ?? [])].sort((a, b) => a.Id - b.Id));
@@ -496,6 +557,8 @@ export class TaskCreation implements OnInit {
       districtId: byGis ? null : toId(v.district),
       blockId: byGis ? null : toId(v.block),
       panchayatId: byGis ? null : toId(v.panchayat),
+      villageId: null,
+      assetId: null,
       lat: byGis ? v.latitude : null,
       lng: byGis ? v.longitude : null
     };
