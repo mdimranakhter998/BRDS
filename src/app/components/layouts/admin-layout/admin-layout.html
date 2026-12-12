@@ -1,105 +1,86 @@
-
 <div class="app-layout">
 
+  <!-- MOBILE SIDEBAR OVERLAY -->
   <div
     class="sidebar-overlay"
     [class.show]="sidebarOpen"
     (click)="closeSidebar()">
   </div>
 
+  <!-- SIDEBAR -->
   <aside class="sidebar" [class.closed]="!sidebarOpen">
 
+    <!-- BRAND -->
     <div class="brand">
 
-      <button class="sidebar-close" (click)="closeSidebar()">
+      <button
+        class="sidebar-close"
+        type="button"
+        aria-label="Close sidebar"
+        (click)="closeSidebar()">
+
         <i class="fa-solid fa-xmark"></i>
+
       </button>
 
-      <div class="bihar-emblem">
+      <div class="brand-logo">
         <i class="fa-solid fa-building-columns"></i>
       </div>
 
       <h2>BRDS</h2>
       <h3>Inspection Portal</h3>
-      <p>Govt. of Bihar</p>
+
+      <div class="brand-divider"></div>
+
+      <p>Government of Bihar</p>
 
     </div>
 
+    <!-- MENU TITLE -->
+    <div class="sidebar-caption">
+      MAIN MENU
+    </div>
+
+    <!-- SIDEBAR NAVIGATION -->
     <nav class="sidebar-nav">
 
-      <ng-container *ngFor="let item of menuItems">
-
-        <a
-          *ngIf="!item.children"
-          class="nav-item"
-          [routerLink]="item.route"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          (click)="closeSidebar()">
-
-          <i [class]="item.icon"></i>
-          <span>{{ item.label }}</span>
-
-        </a>
-
-        <div *ngIf="item.children" class="menu-group">
-
-          <button
-            type="button"
-            class="nav-item master-toggle"
-            [class.expanded]="item.open"
-            [class.active]="isGroupActive(item)"
-            (click)="item.open = !item.open">
-
-            <i [class]="item.icon"></i>
-
-            <span>{{ item.label }}</span>
-
-            <i
-              class="fa-solid fa-chevron-down submenu-arrow"
-              [class.rotate]="item.open">
-            </i>
-
-          </button>
-
-          <div
-            class="submenu"
-            [class.open]="item.open">
-
-            <a
-              *ngFor="let child of item.children"
-              class="submenu-item"
-              [routerLink]="child.route"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: true }"
-              (click)="closeSidebar()">
-
-              <i [class]="child.icon"></i>
-
-              <span>{{ child.label }}</span>
-
-            </a>
-
-          </div>
-
-        </div>
-
+      <ng-container
+        *ngTemplateOutlet="menuTree; context: {
+          $implicit: menuItems,
+          level: 0
+        }">
       </ng-container>
 
     </nav>
 
-    
+    <!-- SIDEBAR FOOTER -->
+    <div class="sidebar-footer">
+
+      <div class="footer-icon">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+
+      <div class="footer-info">
+        <strong>BRDS</strong>
+        <small>Inspection Portal</small>
+      </div>
+
+    </div>
 
   </aside>
 
+  <!-- MAIN WRAPPER -->
   <div class="main-wrapper">
 
+    <!-- HEADER -->
     <header class="top-header">
 
       <div class="header-left">
 
         <button
+          type="button"
           class="toggle-btn"
+          aria-label="Toggle sidebar"
           (click)="toggleSidebar()">
 
           <i class="fa-solid fa-bars"></i>
@@ -116,6 +97,7 @@
 
       </div>
 
+      <!-- USER PROFILE -->
       <div class="dropdown">
 
         <button
@@ -124,15 +106,17 @@
           data-bs-toggle="dropdown"
           aria-expanded="false">
 
-          <div class="admin-avatar">{{ initials }}</div>
+          <div class="admin-avatar">
+            {{ initials }}
+          </div>
 
           <div class="profile-info">
 
             <h4>{{ user()?.UserId }}</h4>
 
-            @if (user()?.MobileNo) {
-              <p>{{ user()?.MobileNo }}</p>
-            }
+            <p *ngIf="user()?.MobileNo">
+              {{ user()?.MobileNo }}
+            </p>
 
           </div>
 
@@ -141,22 +125,37 @@
         </button>
 
         <ul class="dropdown-menu dropdown-menu-end">
+
           <li>
-            <a class="dropdown-item" routerLink="/admin/change-password">
-              <i class="fa-solid fa-key me-2"></i>Change Password
+            <a
+              class="dropdown-item"
+              routerLink="/admin/change-password">
+
+              <i class="fa-solid fa-key me-2"></i>
+              Change Password
+
             </a>
           </li>
+
           <li>
-            <button type="button" class="dropdown-item" (click)="logout()">
-              <i class="fa-solid fa-right-from-bracket me-2"></i>Logout
+            <button
+              type="button"
+              class="dropdown-item"
+              (click)="logout()">
+
+              <i class="fa-solid fa-right-from-bracket me-2"></i>
+              Logout
+
             </button>
           </li>
+
         </ul>
 
       </div>
 
     </header>
 
+    <!-- PAGE CONTENT -->
     <main class="content-area">
 
       <router-outlet></router-outlet>
@@ -166,3 +165,96 @@
   </div>
 
 </div>
+
+
+<!-- RECURSIVE MENU TEMPLATE -->
+
+<ng-template #menuTree let-items let-level="level">
+
+  <ng-container *ngFor="let item of items">
+
+    <!-- NORMAL MENU ITEM WITH ROUTE -->
+    <a
+      *ngIf="!item.children?.length && item.route"
+      class="nav-item"
+      [class.submenu-link]="level > 0"
+      [class.active]="isGroupActive(item)"
+      [routerLink]="item.route"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      (click)="onMenuItemClick(item)">
+
+      <i [class]="item.icon"></i>
+
+      <span>{{ item.label }}</span>
+
+      <span class="active-indicator"></span>
+
+    </a>
+
+
+    <!-- NORMAL MENU ITEM WITHOUT ROUTE -->
+    <button
+      *ngIf="!item.children?.length && !item.route"
+      type="button"
+      class="nav-item menu-action"
+      [class.submenu-link]="level > 0"
+      (click)="onMenuItemClick(item)">
+
+      <i [class]="item.icon"></i>
+
+      <span>{{ item.label }}</span>
+
+      <span class="active-indicator"></span>
+
+    </button>
+
+
+    <!-- PARENT MENU ITEM -->
+    <div
+      *ngIf="item.children?.length"
+      class="menu-group">
+
+      <button
+        type="button"
+        class="nav-item menu-toggle"
+        [class.expanded]="item.open"
+        [class.group-active]="isGroupActive(item)"
+        [class.submenu-parent]="level > 0"
+        [attr.aria-expanded]="item.open"
+        (click)="toggleMenu(item)">
+
+        <i [class]="item.icon"></i>
+
+        <span>{{ item.label }}</span>
+
+        <i
+          class="fa-solid fa-chevron-down menu-arrow"
+          [class.rotate]="item.open">
+        </i>
+
+      </button>
+
+      <!-- CHILD MENU -->
+      <div
+        class="submenu"
+        [class.open]="item.open">
+
+        <ng-container
+          *ngTemplateOutlet="menuTree; context: {
+            $implicit: item.children,
+            level: level + 1
+          }">
+        </ng-container>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+</ng-template>
+
+
+<!-- ACCESSIBILITY WIDGET -->
+<app-accessibility-widget />

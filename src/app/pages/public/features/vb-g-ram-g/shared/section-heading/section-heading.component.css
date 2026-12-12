@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.sh.center {
+  text-align: center;
+}
+
+.badge-pill {
+  display: inline-block;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: #e1f1ea;
+  color: var(--vb-green);
+  font: 600 0.8rem/1.4 var(--vb-font-body);
+  border: 1px solid #c9e6d8;
+}
+
+h2 {
+  margin: 0.7rem 0 0;
+  font: 700 clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem)/1.25 var(--vb-font-head);
+  color: var(--vb-navy);
+}
+
+.hl {
+  color: var(--vb-orange);
+}
+
+.sub {
+  margin: 0.5rem 0 0;
+  color: var(--vb-muted);
+  font-size: 0.95rem;
+}
+
+.dark .badge-pill {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.dark h2 {
+  color: #fff;
+}
+.dark .sub {
+  color: #cfe3f1;
+}

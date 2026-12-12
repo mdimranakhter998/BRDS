@@ -1,0 +1,307 @@
+
+<div class="profile-page" *ngIf="user() as u">
+
+  <!-- Page Header -->
+  <div class="page-heading">
+    <div>
+      <h2>User Profile</h2>
+      <p>Manage your personal information and view official details.</p>
+    </div>
+
+    <div class="user-reference">
+      <i class="fa-solid fa-id-badge"></i>
+      User ID: {{ u.UserId }}
+    </div>
+  </div>
+
+  <!-- Profile Banner -->
+  <div class="profile-banner">
+
+    <div class="profile-avatar">
+      <img
+        *ngIf="u.Profile?.Photo"
+        [src]="u.Profile.Photo"
+        alt="Profile Photo">
+
+      <span *ngIf="!u.Profile?.Photo">
+        {{ profileInitials }}
+      </span>
+    </div>
+
+    <div class="profile-basic">
+      <h2>{{ u.Profile?.Name || u.UserId }}</h2>
+
+      <div class="profile-meta">
+        <span>
+          <i class="fa-solid fa-user"></i>
+          {{ u.UserId }}
+        </span>
+
+      </div>
+
+      <div class="profile-tags">
+        <span
+          class="status-tag"
+          [class.inactive]="u.IsActive !== 'Y'">
+          <i class="fa-solid fa-circle"></i>
+          {{ u.IsActive === 'Y' ? 'Active Account' : 'Inactive Account' }}
+        </span>
+      </div>
+    </div>
+
+  </div>
+
+  
+
+  <!-- Personal Information -->
+  <section class="profile-section">
+
+    <div class="section-heading">
+      <div class="section-title">
+        <div class="section-icon">
+          <i class="fa-solid fa-user"></i>
+        </div>
+        <div>
+          <h3>Personal Information</h3>
+          <p>Your basic personal details</p>
+        </div>
+      </div>
+
+      <button
+        *ngIf="!isEditMode"
+        type="button"
+        class="btn-edit"
+        (click)="startEdit()">
+        <i class="fa-solid fa-pen-to-square"></i>
+        Edit Details
+      </button>
+    </div>
+
+    <!-- View Mode -->
+    <div class="details-grid" *ngIf="!isEditMode">
+
+      <div class="detail-item">
+        <label>Full Name</label>
+        <strong>{{ u.Profile?.Name || 'Not Available' }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Gender</label>
+        <strong>{{ genderLabel }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Date of Birth</label>
+        <strong>
+          {{ u.Profile?.DOB ? (u.Profile.DOB | date:'dd MMM yyyy') : 'Not Available' }}
+        </strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Mobile Number</label>
+        <strong>{{ u.Profile?.MobileNo || 'Not Available' }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Alternate Mobile</label>
+        <strong>{{ u.Profile?.AlternateMobileNo || 'Not Available' }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Email Address</label>
+        <strong>{{ u.Profile?.Email || 'Not Available' }}</strong>
+      </div>
+
+    </div>
+
+    <!-- Edit Mode -->
+    <form
+      *ngIf="isEditMode"
+      class="edit-form"
+      (ngSubmit)="saveChanges()">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Full Name <span>*</span></label>
+          <input
+            type="text"
+            name="Name"
+            [(ngModel)]="editData.Name"
+            placeholder="Enter full name"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Gender</label>
+          <select
+            name="Gender"
+            [(ngModel)]="editData.Gender">
+            <option value="">Select Gender</option>
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+            <option value="O">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input
+            type="date"
+            name="DOB"
+            [(ngModel)]="editData.DOB">
+        </div>
+
+        <div class="form-group">
+          <label>Mobile Number <span>*</span></label>
+          <input
+            type="tel"
+            name="MobileNo"
+            maxlength="10"
+            [(ngModel)]="editData.MobileNo"
+            placeholder="Enter mobile number">
+        </div>
+
+        <div class="form-group">
+          <label>Alternate Mobile Number</label>
+          <input
+            type="tel"
+            name="AlternateMobileNo"
+            maxlength="10"
+            [(ngModel)]="editData.AlternateMobileNo"
+            placeholder="Enter alternate mobile">
+        </div>
+
+        <div class="form-group">
+          <label>Email Address</label>
+          <input
+            type="email"
+            name="Email"
+            [(ngModel)]="editData.Email"
+            placeholder="Enter email address">
+        </div>
+
+      </div>
+
+      <div class="edit-actions">
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="cancelEdit()">
+          <i class="fa-solid fa-xmark"></i>
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-save">
+          <i class="fa-solid fa-floppy-disk"></i>
+          Save Changes
+        </button>
+      </div>
+
+    </form>
+
+  </section>
+
+  
+
+  <!-- Posting Details: Read Only -->
+  <section class="profile-section">
+
+    <div class="section-heading">
+      <div class="section-title">
+        <div class="section-icon">
+          <i class="fa-solid fa-map-location-dot"></i>
+        </div>
+        <div>
+          <h3>Official Posting Details</h3>
+          <p>Your official postings</p>
+        </div>
+      </div>
+
+      <span class="readonly-tag">
+        <i class="fa-solid fa-lock"></i>
+        Read Only
+      </span>
+    </div>
+
+    <div class="posting-count">
+      {{ postings.length }} Total Postings
+    </div>
+
+    <div class="posting-list" *ngIf="postings.length; else noPosting">
+
+      <div
+        class="posting-card"
+        *ngFor="let posting of postings; let i = index">
+
+        <div class="posting-number">{{ i + 1 }}</div>
+
+        <div class="posting-content">
+
+          <div class="posting-top">
+            <h4>
+              {{ posting.Designation?.Name || 'Designation Not Available' }}
+            </h4>
+
+            
+          </div>
+
+          <div class="posting-details">
+
+            <div>
+              <i class="fa-solid fa-building"></i>
+              <span>Department : {{ departmentName || 'Not Available' }}</span>
+            </div>
+
+            <div>
+              <i class="fa-solid fa-map"></i>
+              <span>District: {{ posting.District?.Name || 'Not Assigned' }}</span>
+            </div>
+
+            <div>
+              <i class="fa-solid fa-location-dot"></i>
+              <span>Block: {{ posting.Block?.Name || 'Not Assigned' }}</span>
+            </div>
+
+            <div>
+              <i class="fa-solid fa-house"></i>
+              <span>Panchayat: {{ posting.Panchayat?.Name || 'Not Assigned' }}</span>
+            </div>
+
+            <div>
+              <i class="fa-solid fa-phone"></i>
+              <span>Office Mobile: {{ posting.OfficeMobileNo || 'Not Available' }}</span>
+            </div>
+
+            <div>
+              <i class="fa-solid fa-envelope"></i>
+              <span>Office Email: {{ posting.OfficeEmail || 'Not Available' }}</span>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <ng-template #noPosting>
+      <div class="empty-posting">
+        <i class="fa-solid fa-folder-open"></i>
+        <h4>No Posting Available</h4>
+        <p>No official posting has been assigned to this user.</p>
+      </div>
+    </ng-template>
+
+  </section>
+
+</div>
+
+<div class="profile-empty" *ngIf="!user()">
+  <i class="fa-solid fa-user-slash"></i>
+  <h3>User information not available</h3>
+  <p>Please login again to view your profile.</p>
+</div>

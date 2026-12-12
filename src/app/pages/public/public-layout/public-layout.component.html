@@ -1,0 +1,165 @@
+<!-- Top Government Strip -->
+<div class="gov-top-strip">
+  <div class="container d-flex justify-content-between align-items-center h-100">
+    <span><i class="bi bi-bank2 me-1"></i> Government of Bihar — Rural Development Department</span>
+    <span class="d-none d-md-inline">BRDS Digital Field Visit Monitoring System</span>
+  </div>
+</div>
+
+<!-- Main Navigation Header -->
+<header class="public-header sticky-top">
+  <div class="container">
+    <nav class="navbar navbar-expand-lg py-2 d-flex flex-nowrap justify-content-between align-items-center gap-2" aria-label="Main Navigation">
+      <a class="navbar-brand d-flex align-items-center gap-2 min-w-0" routerLink="/" (click)="closeDrawer()">
+        <img
+          src="/images/Govt_of_Bihar_Logo.png"
+          alt="Government of Bihar Logo"
+          class="bihar-header-logo flex-shrink-0"
+        />
+        <div class="brand-text-wrap min-w-0">
+          <div class="fw-bold text-white lh-1 brand-title-text">Bihar Rural Development Society</div>
+          <small class="text-white-50 d-block text-truncate" style="font-size: 0.7rem;">Government of Bihar</small>
+        </div>
+      </a>
+
+      <!-- Center Desktop Pill Navigation -->
+      <div class="d-none d-lg-flex align-items-center gap-1 nav-pill-group">
+        <a class="nav-pill-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+        <a class="nav-pill-link" routerLink="/about" routerLinkActive="active">About</a>
+        <a class="nav-pill-link" routerLink="/resources" routerLinkActive="active">Resources</a>
+        <a class="nav-pill-link" routerLink="/contact" routerLinkActive="active">Contact</a>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="d-flex align-items-center gap-2">
+        <!-- <a class="btn btn-nav-pill-outline d-none d-sm-inline-flex align-items-center" routerLink="/about">
+          Explore
+        </a> -->
+        <a class="btn btn-nav-pill-accent d-none d-lg-inline-flex align-items-center" routerLink="/login">
+          <i class="bi bi-lock-fill me-1"></i> Officer Login
+        </a>
+
+        <button
+          type="button"
+          class="nav-drawer-toggle d-lg-none"
+          (click)="toggleDrawer()"
+          [attr.aria-expanded]="drawerOpen()"
+          aria-controls="brdsNavDrawer"
+          [attr.aria-label]="drawerOpen() ? 'Close navigation menu' : 'Open navigation menu'"
+        >
+          <i class="bi" [class.bi-list]="!drawerOpen()" [class.bi-x-lg]="drawerOpen()"></i>
+        </button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- Slide-In Navigation Drawer & Backdrop -->
+@if (drawerOpen()) {
+  <div class="nav-drawer-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
+}
+
+<aside
+  id="brdsNavDrawer"
+  class="nav-drawer"
+  [class.open]="drawerOpen()"
+  role="dialog"
+  aria-modal="true"
+  aria-label="BRDS | Govt. of Bihar"
+  [attr.aria-hidden]="!drawerOpen()"
+>
+  <div class="drawer-header">
+    <span class="drawer-title">BRDS | Govt. of Bihar</span>
+    <button type="button" class="drawer-close-btn" (click)="closeDrawer()" aria-label="Close navigation drawer">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <nav class="drawer-body" aria-label="Drawer Links">
+    <a class="drawer-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeDrawer()">
+      <i class="bi bi-house-door"></i>
+      <span>Home</span>
+    </a>
+    <a class="drawer-link" routerLink="/about" routerLinkActive="active" (click)="closeDrawer()">
+      <i class="bi bi-info-circle"></i>
+      <span>About</span>
+    </a>
+    <a class="drawer-link" routerLink="/resources" routerLinkActive="active" (click)="closeDrawer()">
+      <i class="bi bi-folder2-open"></i>
+      <span>Resources</span>
+    </a>
+    <a class="drawer-link" routerLink="/contact" routerLinkActive="active" (click)="closeDrawer()">
+      <i class="bi bi-envelope"></i>
+      <span>Contact</span>
+    </a>
+
+    <div class="drawer-cta mt-4">
+      <a class="btn btn-drawer-login w-100" routerLink="/login" (click)="closeDrawer()">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Officer Login
+      </a>
+    </div>
+  </nav>
+</aside>
+
+<!-- <h4 style="text-align:center; padding:7px; background-color:rgb(129, 3, 3); color:white; font-weight:700; font-size:25px;">DEMO PAGE</h4> -->
+<main>
+  <router-outlet></router-outlet>
+</main>
+
+<!-- Public Footer -->
+<footer class="public-footer text-white pt-5 pb-4 position-relative overflow-hidden">
+  <div class="container position-relative z-1">
+    <div class="row g-4 pb-4 border-bottom border-white border-opacity-10">
+      <div class="col-lg-5">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img
+            src="/images/Govt_of_Bihar_Logo.png"
+            alt="Government of Bihar"
+            class="footer-bihar-logo"
+          />
+          <div>
+            <h5 class="fw-bold mb-0">BRDS – Govt. of Bihar</h5>
+            <span class="footer-dept-tag">Rural Development Department</span>
+          </div>
+        </div>
+        <p class="text-white-50 small mb-3">
+          Digital Field Visit Monitoring System — Strengthening ground-level governance through geo-tagged,
+          time-stamped, and transparent administrative accountability across Gram Panchayat, Block, District, and State levels.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="footer-pill"><i class="bi bi-geo-alt-fill text-orange me-1"></i>Geo-Tagged</span>
+          <span class="footer-pill"><i class="bi bi-activity text-orange me-1"></i>Real-Time</span>
+          <span class="footer-pill"><i class="bi bi-building text-orange me-1"></i>38 Districts</span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <h6 class="footer-heading mb-3">Quick Links</h6>
+        <ul class="list-unstyled small footer-links">
+          <li><a routerLink="/"><i class="bi bi-chevron-right"></i>Home</a></li>
+          <li><a routerLink="/about"><i class="bi bi-chevron-right"></i>About Initiative</a></li>
+          <li><a routerLink="/resources"><i class="bi bi-chevron-right"></i>Resources</a></li>
+          <li><a routerLink="/contact"><i class="bi bi-chevron-right"></i>Contact</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-4">
+        <h6 class="footer-heading mb-3">Portal &amp; Support</h6>
+        <ul class="list-unstyled small footer-links">
+          <li><a routerLink="/contact"><i class="bi bi-chevron-right"></i>Helpdesk &amp; Contact</a></li>
+          <li><a routerLink="/login"><i class="bi bi-chevron-right"></i>Officer Login</a></li>
+          <li><a routerLink="/forgot-password"><i class="bi bi-chevron-right"></i>Reset Password</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pt-3 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 small text-white-50">
+      <span>© {{ currentYear }} BRDS – Govt. of Bihar | All rights reserved.</span>
+      <div class="d-flex align-items-center gap-3">
+        <span>Software Design & Developed By:&nbsp;<img
+          src="/images/NIC-Logo.png"
+          alt="National Informatics Centre (NIC)"
+          class="nic-footer-logo"
+        /></span>
+        
+      </div>
+    </div>
+  </div>
+</footer>

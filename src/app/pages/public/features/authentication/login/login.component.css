@@ -1,0 +1,82 @@
+.login-page {
+  min-height: calc(100vh - 140px);
+  display: flex;
+  align-items: center;
+  background-color: var(--brds-bg-app);
+}
+
+.login-brand-panel {
+  background: linear-gradient(155deg, rgba(7, 54, 91, 0.94) 0%, rgba(16, 92, 145, 0.9) 100%);
+}
+
+.login-bg-img {
+  position: absolute;
+  inset: 0;
+  background: url("/assets/images/about-geotag.jpg") center/cover no-repeat;
+  opacity: 0.16;
+}
+
+.login-preview-card {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.security-box {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.demo-cred-btn {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.demo-cred-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--brds-shadow-sm);
+}
+
+.auth-bg-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.login-page .brds-card {
+  border-radius: 24px !important;
+  box-shadow: 0 24px 60px rgba(13, 53, 88, 0.14) !important;
+  border: 1px solid rgba(223, 232, 240, 0.9) !important;
+}
+
+.login-page .input-group-text {
+  background-color: #f4f8fc !important;
+  border-color: #dfe8f0 !important;
+  color: #17618b;
+}
+
+.login-page .form-control {
+  border-color: #dfe8f0;
+  padding: 0.62rem 0.85rem;
+}
+
+.login-page .form-control:focus {
+  border-color: #17618b;
+  box-shadow: 0 0 0 3px rgba(23, 97, 139, 0.14);
+}
+
+.login-page .btn-brds-primary {
+  background: linear-gradient(135deg, #0d3558 0%, #17618b 100%);
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgba(13, 53, 88, 0.24);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.login-page .btn-brds-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(13, 53, 88, 0.32);
+}

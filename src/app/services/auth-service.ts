@@ -44,10 +44,36 @@ export interface LoggedInUser {
   ProfileId: number | null;
   MobileNo: string | null;
   Email: string | null;
+  IsMobileVerified?: string;
+  IsEmailVerified?: string;
   StateId: number;
   DistrictId: number;
   BlockId: number;
   IsActive: string;
+  Role?: {
+    Id: number;
+    Name: string;
+  };
+  Department?: {
+    Id: number;
+    Name?: string;
+  } | null;
+  State?: {
+    Id: number;
+    Name?: string;
+  } | null;
+  Profile?: {
+    Name?: string | null;
+    Gender?: string | null;
+    DOB?: string | null;
+    MobileNo?: string | null;
+    AlternateMobileNo?: string | null;
+    Email?: string | null;
+    Photo?: string | null;
+    Designation?: { Name?: string | null } | null;
+    ProfileType?: { Name?: string | null } | null;
+  } | null;
+  Posting?: unknown[] | null;
 }
 
 interface AuthSession {

@@ -1,0 +1,105 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="vb-container grid">
+    <div class="copy">
+      <span class="tag">{{ svc.t('badge') }}</span>
+      <h1 id="hero-title">VB-G-RAM-G</h1>
+      <p class="h-sub">Field Visit <span class="hl">Monitoring System</span></p>
+      <p class="h-tag">Strengthening Ground-Level Governance Through Digital Accountability.</p>
+      <p class="h-desc">
+        A unified digital platform to track, verify and monitor field visits undertaken by designated
+        officers and functionaries under the VB-G-RAM-G initiative across the State.
+      </p>
+      <div class="ctas">
+        <button type="button" class="btn-primary" (click)="login()">
+          <i class="bi bi-person-fill" aria-hidden="true"></i> {{ svc.t('officerLogin') }}
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn-light" (click)="explore()">
+          <i class="bi bi-play-fill" aria-hidden="true"></i> {{ svc.t('exploreSystem') }}
+        </button>
+      </div>
+      <ul class="trust">
+        @for (t of indicators; track t.icon) {
+          <li>
+            <i class="bi" [class]="t.icon" aria-hidden="true"></i>
+            <span>{{ t.line1 }}<br />{{ t.line2 }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="visual" aria-hidden="false">
+      <svg class="scene" viewBox="0 0 700 520" preserveAspectRatio="xMidYMid slice" role="img"
+        aria-label="Field officer using a smartphone outside a Gram Panchayat office in rural Bihar">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#bfe3f2" />
+            <stop offset="1" stop-color="#eaf6e6" />
+          </linearGradient>
+        </defs>
+        <rect width="700" height="520" fill="url(#sky)" />
+        <!-- trees -->
+        <circle cx="90" cy="120" r="110" fill="#5aa04a" />
+        <circle cx="200" cy="70" r="90" fill="#6db35a" />
+        <circle cx="560" cy="90" r="90" fill="#4f9440" />
+        <!-- panchayat building -->
+        <rect x="200" y="200" width="330" height="170" fill="#f1e6c8" />
+        <polygon points="190,205 365,150 540,205" fill="#c96a3c" />
+        <rect x="230" y="240" width="270" height="36" rx="3" fill="#2f6fa8" />
+        <text x="365" y="266" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" lang="hi">ग्राम पंचायत</text>
+        <rect x="225" y="290" width="40" height="80" fill="#8a5a3a" />
+        <rect x="290" y="295" width="40" height="45" fill="#7fb6d8" />
+        <rect x="400" y="295" width="40" height="45" fill="#7fb6d8" />
+        <rect x="465" y="290" width="40" height="80" fill="#8a5a3a" />
+        <!-- villagers -->
+        <g fill="#d8913c"><circle cx="300" cy="380" r="9" /><rect x="291" y="388" width="18" height="34" rx="6" /></g>
+        <g fill="#3a7fb5"><circle cx="335" cy="382" r="9" /><rect x="326" y="390" width="18" height="34" rx="6" /></g>
+        <g fill="#c4506b"><circle cx="372" cy="380" r="9" /><rect x="363" y="388" width="18" height="34" rx="6" /></g>
+        <!-- ground -->
+        <path d="M0 400 Q200 370 400 395 T700 385 V520 H0Z" fill="#6fae4c" />
+        <!-- officer -->
+        <g transform="translate(250 120)">
+          <path d="M60 190 q-40 20 -42 120 h180 q-2 -100 -42 -120z" fill="#e9eef6" />
+          <path d="M30 200 l-14 110 h26 l10 -105z" fill="#2c3440" />
+          <rect x="82" y="200" width="22" height="110" fill="#c9d4e4" />
+          <rect x="96" y="226" width="30" height="42" rx="4" fill="#fff" stroke="#2f6fa8" stroke-width="3" />
+          <path d="M84 165 q20 22 40 0 l0 38 h-40z" fill="#d49a72" />
+          <ellipse cx="104" cy="120" rx="42" ry="52" fill="#d49a72" />
+          <path d="M60 112 q4 -62 46 -62 q44 0 44 52 q-14 -30 -44 -30 q-30 0 -46 40z" fill="#1c1a1a" />
+          <path d="M82 150 q22 16 44 0 q-8 28 -22 28 q-14 0 -22 -28z" fill="#2a2222" opacity=".85" />
+          <g transform="translate(120 195) rotate(-18)"><rect width="34" height="62" rx="6" fill="#1b2430" /><rect x="3" y="4" width="28" height="54" rx="4" fill="#4aa3d8" /></g>
+          <path d="M140 250 q-30 20 -78 10 l-6 -22 q40 6 74 -16z" fill="#e9eef6" />
+        </g>
+        <!-- gps marker on ground -->
+        <ellipse cx="540" cy="465" rx="60" ry="14" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" />
+        <path d="M540 380 q-22 0 -22 24 q0 22 22 44 q22 -22 22 -44 q0 -24 -22 -24z" fill="#e87516" />
+        <circle cx="540" cy="404" r="8" fill="#fff" />
+      </svg>
+
+      <svg class="curve-blue" viewBox="0 0 300 520" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0 H120 C40 120 200 260 80 360 C20 410 80 470 20 520 H0Z" fill="#0d5685" />
+      </svg>
+      <svg class="curve-orange" viewBox="0 0 700 80" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M200 80 C400 20 560 40 700 0 V80Z" fill="#f39a32" />
+      </svg>
+
+      <div class="phone" role="img" aria-label="VB-G-RAM-G Field Visit mobile app screen">
+        <div class="screen">
+          <div class="app-head">
+            <i class="bi bi-bank2" aria-hidden="true"></i>
+            <strong>VB-G-RAM-G</strong>
+            <small>Field Visit App</small>
+          </div>
+          <ul>
+            @for (a of actions; track a.label) {
+              <li>
+                <i class="bi" [class]="a.icon" [attr.data-tone]="a.tone" aria-hidden="true"></i>
+                <span>{{ a.label }}<small>{{ a.sub }}</small></span>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

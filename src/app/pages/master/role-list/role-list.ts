@@ -8,6 +8,7 @@ import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ProfileType, Role } from '../../../models/master';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-role-list',
@@ -124,6 +125,7 @@ export class RoleList {
 
   private master = inject(MasterService);
   private auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
 
   readonly list = new ListState<Role>();
   readonly profileTypes = new ListState<ProfileType>();
@@ -152,6 +154,10 @@ export class RoleList {
     this.profileTypes.load(this.master.getProfileTypeList().pipe(
       tap(res => console.log('GetProfileTypeList response:', res))
     ));
+
+    if (this.route.snapshot.data['mode'] === 'create') {
+      this.openCreate();
+    }
   }
 
   openCreate(): void {

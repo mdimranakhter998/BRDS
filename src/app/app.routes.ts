@@ -1,44 +1,16 @@
 
 import { Routes } from '@angular/router';
-
 import { AdminLayout } from './components/layouts/admin-layout/admin-layout';
 import { authGuard, guestGuard } from './core/auth/auth-guard';
+import { PublicLayoutComponent } from './pages/public/public-layout/public-layout.component';
 
 export const routes: Routes = [
-
-  // ==============================
-  // AUTH ROUTES
-  // ==============================
-
-  {
-    path: 'login',
-    canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./pages/login/login')
-        .then(m => m.Login)
-  },
-
-  {
-    path: 'forgot-password',
-    canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./pages/forgot-password/forgot-password')
-        .then(m => m.ForgotPassword)
-  },
-
-
-  // ==============================
-  // ADMIN LAYOUT
-  // ==============================
-
   {
     path: 'admin',
     component: AdminLayout,
     canActivate: [authGuard],
-
     children: [
 
-      // DASHBOARD
       {
         path: 'dashboard',
         loadComponent: () =>
@@ -46,15 +18,58 @@ export const routes: Routes = [
             .then(m => m.Dashboard)
       },
 
-      // USERS
       {
-        path: 'users',
+        path: 'profile',
         loadComponent: () =>
-          import('./components/user/user')
-            .then(m => m.User)
+          import('./components/user-profile/user-profile')
+            .then(m => m.UserProfile)
       },
 
-      // USER POSTING
+      {
+        path: 'my-tasks',
+        loadComponent: () =>
+          import('./pages/task/task-creation/task-creation')
+            .then(m => m.TaskCreation),
+        data: { mode: 'list', scope: 'current-user' }
+      },
+
+      // USER MANAGEMENT
+      {
+        path: 'user',
+        children: [
+
+          {
+            path: '',
+            loadComponent: () =>
+              import('./components/user/user')
+                .then(m => m.User),
+            data: { mode: 'list' }
+          },
+
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./components/user/user')
+                .then(m => m.User),
+            data: { mode: 'create' }
+          },
+
+          {
+            path: 'list',
+            loadComponent: () =>
+              import('./components/user/user')
+                .then(m => m.User),
+            data: { mode: 'list' }
+          },
+
+          {
+            path: '',
+            redirectTo: '',
+            pathMatch: 'full'
+          }
+        ]
+      },
+
       {
         path: 'user-posting',
         loadComponent: () =>
@@ -62,14 +77,9 @@ export const routes: Routes = [
             .then(m => m.UserPosting)
       },
 
-
-      // ==============================
-      // MASTER MODULE
-      // ==============================
-
+      // MASTER
       {
         path: 'master',
-
         children: [
 
           {
@@ -132,17 +142,34 @@ export const routes: Routes = [
             path: 'role',
             loadComponent: () =>
               import('./pages/master/role-list/role-list')
-                .then(m => m.RoleList)
+                .then(m => m.RoleList),
+            data: { mode: 'create' }
+          },
+
+          {
+            path: 'role-list',
+            loadComponent: () =>
+              import('./pages/master/role-list/role-list')
+                .then(m => m.RoleList),
+            data: { mode: 'list' }
           },
 
           {
             path: 'designation',
             loadComponent: () =>
               import('./pages/master/designation-list/designation-list')
-                .then(m => m.DesignationList)
+                .then(m => m.DesignationList),
+            data: { mode: 'create' }
           },
 
-          // ROLE ASSIGNMENT
+          {
+            path: 'designation-list',
+            loadComponent: () =>
+              import('./pages/master/designation-list/designation-list')
+                .then(m => m.DesignationList),
+            data: { mode: 'list' }
+          },
+
           {
             path: 'role-assignment',
             loadComponent: () =>
@@ -150,35 +177,32 @@ export const routes: Routes = [
                 .then(m => m.RoleAssignment)
           },
 
-          
-
-          // DEFAULT MASTER PAGE
           {
             path: '',
             redirectTo: 'division',
             pathMatch: 'full'
           }
-
         ]
       },
 
-
-      // ==============================
-      // TASK MODULE
-      // ==============================
+      // TASK MANAGEMENT
+      {
+        path: 'tasks/new',
+        loadComponent: () =>
+          import('./pages/task/task-creation/task-creation')
+            .then(m => m.TaskCreation),
+        data: { mode: 'create' }
+      },
 
       {
         path: 'tasks',
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
-            .then(m => m.TaskCreation)
+            .then(m => m.TaskCreation),
+        data: { mode: 'list' }
       },
 
-
-      // ==============================
       // CHANGE PASSWORD
-      // ==============================
-
       {
         path: 'change-password',
         loadComponent: () =>
@@ -186,39 +210,68 @@ export const routes: Routes = [
             .then(m => m.ChangePassword)
       },
 
-
-      // ==============================
-      // DEFAULT ADMIN PAGE
-      // ==============================
-
       {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'
       }
-
     ]
   },
 
-
-  // ==============================
-  // DEFAULT ROUTE
-  // ==============================
-
+  // PUBLIC LAYOUT
   {
     path: '',
-    redirectTo: 'login',
-    pathMatch: 'full'
+    component: PublicLayoutComponent,
+    children: [
+
+      {
+        path: '',
+        loadComponent: () =>
+          import('./pages/public/features/public/home/home.component')
+            .then(m => m.HomeComponent)
+      },
+
+      {
+        path: 'about',
+        loadComponent: () =>
+          import('./pages/public/features/public/about/about.component')
+            .then(m => m.AboutComponent)
+      },
+
+      {
+        path: 'resources',
+        loadComponent: () =>
+          import('./pages/public/features/public/guidelines/guidelines.component')
+            .then(m => m.GuidelinesComponent)
+      },
+
+      {
+        path: 'contact',
+        loadComponent: () =>
+          import('./pages/public/features/public/contact/contact.component')
+            .then(m => m.ContactComponent)
+      },
+
+      {
+        path: 'login',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/login/login')
+            .then(m => m.Login)
+      },
+
+      {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/forgot-password/forgot-password')
+            .then(m => m.ForgotPassword)
+      }
+    ]
   },
-
-
-  // ==============================
-  // WILDCARD ROUTE
-  // ==============================
 
   {
     path: '**',
-    redirectTo: 'login'
+    redirectTo: ''
   }
-
 ];

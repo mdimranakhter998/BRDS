@@ -1,0 +1,7 @@
+<div class="sh" [class.center]="align() === 'center'" [class.dark]="dark()">
+  <span class="badge-pill">{{ badge() }}</span>
+  <h2 [id]="headingId() || null">{{ before() }}<span class="hl">{{ highlight() }}</span>{{ after() }}</h2>
+  @if (subtitle()) {
+    <p class="sub">{{ subtitle() }}</p>
+  }
+</div>

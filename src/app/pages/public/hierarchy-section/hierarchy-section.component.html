@@ -1,0 +1,28 @@
+<section class="hier" aria-labelledby="hier-title">
+  <div class="vb-container grid">
+    <div class="left" vbReveal>
+      <span class="badge-pill">Administrative Hierarchy</span>
+      <h2 id="hier-title">One Platform.<br />Four Levels of Governance.</h2>
+      <p>A unified monitoring structure for seamless coordination and oversight across all levels.</p>
+    </div>
+
+    <ol class="levels">
+      @for (l of levels; track l.title; let i = $index) {
+        <li class="item" vbReveal [vbRevealDelay]="i * 150"><div class="lvl" [attr.data-tone]="l.tone">
+          <span class="ico"><i class="bi" [class]="l.icon" aria-hidden="true"></i></span>
+          <h3>{{ l.title }}</h3>
+          <p>{{ l.description }}</p>
+          </div>
+          @if (i < levels.length - 1) {
+            <i class="bi bi-arrow-right arrow" aria-hidden="true"></i>
+          }
+        </li>
+      }
+    </ol>
+  </div>
+
+  <svg class="hills" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 80 V50 Q180 10 360 45 T720 40 T1080 48 T1440 35 V80Z" fill="#3c8a52" opacity=".55" />
+    <path d="M0 80 V62 Q240 38 480 60 T960 58 T1440 55 V80Z" fill="#5aa04a" opacity=".7" />
+  </svg>
+</section>

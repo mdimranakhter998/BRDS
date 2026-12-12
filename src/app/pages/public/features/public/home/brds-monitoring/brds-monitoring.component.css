@@ -1,0 +1,464 @@
+:host {
+  --mis-navy: #10345F;
+  --mis-teal: #559AA5;
+  --mis-deep-teal: #087184;
+  --mis-orange: #F5A000;
+  --mis-green: #15966D;
+  --mis-lime: #A1B600;
+  --mis-fresh-green: #60A84F;
+  --mis-bg: #F4F8FC;
+  --mis-card: #FFFFFF;
+  --mis-text: #24364B;
+  display: block;
+}
+
+.brds-mis-section {
+  background-color: var(--mis-bg);
+  padding: 4rem 0 5.5rem;
+  color: var(--mis-text);
+}
+
+.mis-bg-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 1. Top Branding */
+.mis-bihar-logo {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+}
+
+.mis-hindi-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mis-navy);
+  line-height: 1.1;
+}
+
+.mis-eng-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #526579;
+}
+
+.mis-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  background: var(--mis-navy);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(16, 52, 95, 0.18);
+}
+
+/* 2. Left Hero */
+.mis-badge {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(8, 113, 132, 0.1);
+  color: var(--mis-deep-teal);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 0.38rem 0.85rem;
+  border-radius: 999px;
+}
+
+.mis-heading {
+  font-size: clamp(26px, 2.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--mis-navy);
+}
+
+.mis-orange-divider {
+  width: 54px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--mis-orange);
+}
+
+.mis-desc {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #526579;
+}
+
+/* 3. Center Honeycomb */
+.honeycomb-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+.honeycomb-grid {
+  position: relative;
+  width: 340px;
+  height: 360px;
+}
+@media (max-width: 575.98px) {
+  .honeycomb-grid {
+    width: 280px;
+    height: 300px;
+  }
+}
+
+.hex-card {
+  position: absolute;
+  width: 112px;
+  height: 126px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background-color: var(--hex-color, var(--mis-teal));
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.75rem 0.55rem;
+  cursor: pointer;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  box-shadow: 0 10px 22px rgba(16, 52, 95, 0.14);
+}
+.hex-card:hover, .hex-card:focus-visible {
+  transform: translateY(-5px) scale(1.05);
+  filter: brightness(1.06);
+  z-index: 5;
+}
+@media (max-width: 575.98px) {
+  .hex-card {
+    width: 92px;
+    height: 104px;
+    padding: 0.5rem 0.35rem;
+  }
+}
+
+.hex-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.hex-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.hex-num {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hex-title {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@media (max-width: 575.98px) {
+  .hex-title {
+    font-size: 8.2px;
+  }
+}
+
+/* Symmetrical Honeycomb Positions */
+.hex-pos-1 {
+  top: 0;
+  left: 56px;
+}
+
+.hex-pos-6 {
+  top: 0;
+  right: 56px;
+}
+
+.hex-pos-2 {
+  top: 108px;
+  left: 0;
+}
+
+.hex-pos-5 {
+  top: 108px;
+  right: 0;
+}
+
+.hex-pos-3 {
+  bottom: 0;
+  left: 56px;
+}
+
+.hex-pos-4 {
+  bottom: 0;
+  right: 56px;
+}
+
+@media (max-width: 575.98px) {
+  .hex-pos-1 {
+    left: 46px;
+  }
+  .hex-pos-6 {
+    right: 46px;
+  }
+  .hex-pos-2 {
+    top: 90px;
+    left: 0;
+  }
+  .hex-pos-5 {
+    top: 90px;
+    right: 0;
+  }
+  .hex-pos-3 {
+    left: 46px;
+  }
+  .hex-pos-4 {
+    right: 46px;
+  }
+}
+.hex-center-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 92px;
+  height: 104px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: #FFFFFF;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  filter: drop-shadow(0 8px 18px rgba(16, 52, 95, 0.16));
+}
+.hex-center-hub i {
+  font-size: 1.75rem;
+  color: var(--mis-navy);
+}
+@media (max-width: 575.98px) {
+  .hex-center-hub {
+    width: 76px;
+    height: 86px;
+  }
+  .hex-center-hub i {
+    font-size: 1.4rem;
+  }
+}
+
+/* Connector Lines */
+.hex-connectors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.conn-line {
+  position: absolute;
+  height: 2px;
+  width: 34px;
+}
+.conn-line::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.conn-left {
+  left: 8px;
+}
+.conn-left::after {
+  left: -4px;
+}
+
+.conn-right {
+  right: 8px;
+}
+.conn-right::after {
+  right: -4px;
+}
+
+.conn-1 {
+  top: 64px;
+  background: var(--mis-teal);
+}
+
+.conn-2 {
+  top: 174px;
+  background: var(--mis-orange);
+}
+
+.conn-3 {
+  bottom: 64px;
+  background: var(--mis-lime);
+}
+
+.conn-4 {
+  bottom: 64px;
+  background: var(--mis-fresh-green);
+}
+
+.conn-5 {
+  top: 174px;
+  background: var(--mis-green);
+}
+
+.conn-6 {
+  top: 64px;
+  background: var(--mis-deep-teal);
+}
+
+/* 4. Right Oversight Panel */
+.oversight-panel {
+  background: var(--mis-card);
+  border: 1px solid #DFE8F0;
+  border-radius: 18px;
+  padding: 1.35rem;
+  box-shadow: 0 12px 30px rgba(16, 52, 95, 0.07);
+}
+
+.oversight-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--mis-navy);
+}
+
+.oversight-sub {
+  font-size: 12px;
+  color: #526579;
+}
+
+.oversight-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(245, 160, 0, 0.14);
+  color: #b86a07;
+}
+
+.oversight-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: var(--mis-bg);
+  border: 1px solid #DFE8F0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.oversight-item:hover {
+  transform: translateY(-2px);
+  background: #FFFFFF;
+  border-color: var(--mis-teal);
+  box-shadow: 0 6px 16px rgba(16, 52, 95, 0.08);
+}
+
+.oversight-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.oversight-icon-box[data-accent=navy] {
+  background: rgba(16, 52, 95, 0.1);
+  color: var(--mis-navy);
+}
+.oversight-icon-box[data-accent=orange] {
+  background: rgba(245, 160, 0, 0.14);
+  color: var(--mis-orange);
+}
+.oversight-icon-box[data-accent=green] {
+  background: rgba(21, 150, 109, 0.14);
+  color: var(--mis-green);
+}
+.oversight-icon-box[data-accent=teal] {
+  background: rgba(8, 113, 132, 0.12);
+  color: var(--mis-deep-teal);
+}
+
+.oversight-item-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mis-navy);
+}
+
+.oversight-item-desc {
+  font-size: 11.5px;
+  color: #526579;
+}
+
+/* 5. Bottom Statistics Strip */
+.mis-stats-strip {
+  background: var(--mis-card);
+  border: 1px solid #DFE8F0;
+  border-radius: 18px;
+  padding: 1.25rem 0.5rem;
+  box-shadow: 0 10px 28px rgba(16, 52, 95, 0.06);
+}
+
+.stat-cell {
+  text-align: center;
+  padding: 0.5rem 0.75rem;
+}
+@media (min-width: 768px) {
+  .stat-cell.stat-border {
+    border-right: 1px solid #DFE8F0;
+  }
+}
+
+.stat-icon-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(85, 154, 165, 0.14);
+  color: var(--mis-deep-teal);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 0.45rem;
+  font-size: 1.1rem;
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--mis-navy);
+  line-height: 1.15;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #526579;
+}
+
+/* 6. Bottom Landscape */
+.mis-bottom-landscape {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 85px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hex-card,
+  .oversight-item {
+    transition: none;
+  }
+}

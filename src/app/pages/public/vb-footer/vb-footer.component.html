@@ -1,0 +1,41 @@
+<footer class="ft" aria-label="Site footer">
+  <div class="vb-container grid">
+    <div class="brand">
+      <img src="images/Govt_of_Bihar_Logo.png" alt="Government of Bihar emblem" width="48" height="48" loading="lazy" />
+      <div><strong lang="hi">बिहार सरकार</strong><small>Government of Bihar</small></div>
+      <span class="divider" aria-hidden="true"></span>
+      <div><strong>VB-G-RAM-G</strong><small>Field Visit Monitoring System</small></div>
+    </div>
+
+    <nav aria-label="Quick links">
+      <h3>Quick Links</h3>
+      <ul class="row">
+        @for (q of quick; track q.id) {
+          <li><a [href]="'#' + q.id" (click)="go(q.id, $event)">{{ q.label }}</a></li>
+        }
+      </ul>
+    </nav>
+
+    <nav aria-label="Important information">
+      <h3>Important Information</h3>
+      <ul class="row">
+        @for (i of info; track i) {
+          <li><a href="#" (click)="$event.preventDefault()">{{ i }}</a></li>
+        }
+      </ul>
+    </nav>
+
+    <div>
+      <h3>Follow Us</h3>
+      <ul class="social">
+        @for (s of social; track s.label) {
+          <li><a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.label"><i class="bi" [class]="s.icon" aria-hidden="true"></i></a></li>
+        }
+      </ul>
+    </div>
+  </div>
+  <div class="vb-container bottom">
+    <span>Last Updated : {{ lastUpdated }}</span>
+    <span>© Government of Bihar. All Rights Reserved.</span>
+  </div>
+</footer>

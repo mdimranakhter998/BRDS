@@ -1,0 +1,369 @@
+<h4 style="color:white; background-color: rgb(124, 4, 4); text-align: center; padding:6px; font-weight: 800;">DEMO PAGE</h4>
+
+<!-- Section 2: Cinematic Product-Showcase Hero -->
+<section class="hero-section hero-showcase position-relative overflow-hidden text-white">
+  <div class="hero-showcase-bg" aria-hidden="true"></div>
+  <div class="hero-showcase-glow" aria-hidden="true"></div>
+
+  <!-- Oversized Background Typography -->
+  <div class="hero-oversized-text" aria-hidden="true">BRDS</div>
+
+  <div class="container position-relative z-2 py-4 py-lg-5">
+    <div class="row align-items-center g-4">
+      <!-- Left: Hero Content & Geo-Tagged Supporting Block -->
+      <div class="col-lg-4 order-1">
+        <span class="brds-badge brds-badge-hero mb-3">
+          <i class="bi bi-shield-check me-2" aria-hidden="true"></i>Bihar Rural Development Society
+        </span>
+        <h1 class="showcase-title mb-2">BRDS</h1>
+        <h2 class="showcase-subtitle mb-3">Government of Bihar</h2>
+        <p class="showcase-tagline mb-2">
+          Strengthening Ground-Level Governance Through Digital Accountability.
+        </p>
+        <p class="showcase-desc mb-4">
+          A unified, geo-tagged and time-stamped digital platform enabling real-time field inspection tracking,
+          photographic evidence verification, and multi-tier administrative oversight across Bihar.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a routerLink="/login" class="btn btn-brds-orange">
+            <i class="bi bi-lock-fill me-2" aria-hidden="true"></i>BRDS Login
+          </a>
+          <a href="#about-initiative" class="btn btn-brds-outline-light">
+            Explore the System <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
+          </a>
+        </div>
+
+        <div class="showcase-side-note">
+          <div class="side-note-title"><i class="bi bi-geo-alt-fill text-orange me-2"></i>GEO-TAGGED VERIFICATION</div>
+          <p class="side-note-desc mb-0">Accurate GPS coordinates and location-based field visit verification.</p>
+        </div>
+      </div>
+
+      <!-- Center: Prominent BRDS Smartphone Focal Object -->
+      <div class="col-lg-4 order-2 d-flex justify-content-center">
+        <div class="showcase-phone-stage">
+          <div class="phone-frame showcase-phone iphone-realistic">
+            <div class="iphone-dynamic-island" aria-hidden="true"></div>
+            <div class="phone-screen">
+              <div class="iphone-status-bar" aria-hidden="true">
+                <span>9:41</span>
+                <span class="d-flex align-items-center gap-1">
+                  <i class="bi bi-reception-4"></i>
+                  <i class="bi bi-wifi"></i>
+                  <i class="bi bi-battery-full"></i>
+                </span>
+              </div>
+              <div class="phone-app-header">
+                <div class="d-flex align-items-center gap-2">
+                  <img src="/images/Govt_of_Bihar_Logo.png" alt="Bihar Emblem" class="phone-bihar-logo" />
+                  <div>
+                    <div class="app-brand">BRDS</div>
+                    <div class="app-sub">Field Visit Monitoring</div>
+                  </div>
+                </div>
+                <span class="app-status-pill">Live</span>
+              </div>
+
+              <div class="phone-steps">
+                <button
+                  type="button"
+                  class="phone-step-card"
+                  [class.completed]="activePhoneStep() > 0"
+                  [class.active]="activePhoneStep() === 0"
+                  (click)="selectPhoneStep(0)"
+                >
+                  <div class="step-icon green"><i class="bi bi-geo-alt-fill"></i></div>
+                  <div class="step-info">
+                    <div class="step-name">Check-in Visit</div>
+                    <div class="step-meta">GPS Location Verified</div>
+                  </div>
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="phone-step-card"
+                  [class.completed]="activePhoneStep() > 1"
+                  [class.active]="activePhoneStep() === 1"
+                  (click)="selectPhoneStep(1)"
+                >
+                  <div class="step-icon blue"><i class="bi bi-camera-fill"></i></div>
+                  <div class="step-info">
+                    <div class="step-name">Upload Photo</div>
+                    <div class="step-meta">Site Evidence Attached</div>
+                  </div>
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="phone-step-card"
+                  [class.completed]="activePhoneStep() > 2"
+                  [class.active]="activePhoneStep() === 2"
+                  (click)="selectPhoneStep(2)"
+                >
+                  <div class="step-icon orange"><i class="bi bi-chat-left-text-fill"></i></div>
+                  <div class="step-info">
+                    <div class="step-name">Add Remarks</div>
+                    <div class="step-meta">Observations Recorded</div>
+                  </div>
+                  <i class="bi bi-pencil-square text-orange"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="phone-step-card"
+                  [class.completed]="activePhoneStep() === 3"
+                  [class.active]="activePhoneStep() === 3"
+                  (click)="selectPhoneStep(3)"
+                >
+                  <div class="step-icon slate"><i class="bi bi-box-arrow-right"></i></div>
+                  <div class="step-info">
+                    <div class="step-name">Check-out</div>
+                    <div class="step-meta">Visit Completion Status</div>
+                  </div>
+                  <i
+                    class="bi"
+                    [class.bi-check-circle-fill]="activePhoneStep() === 3"
+                    [class.text-success]="activePhoneStep() === 3"
+                    [class.bi-check-circle]="activePhoneStep() !== 3"
+                    [class.text-muted]="activePhoneStep() !== 3"
+                  ></i>
+                </button>
+              </div>
+              <div class="iphone-home-bar" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Supporting Monitoring Block & Floating Glass Card -->
+      <div class="col-lg-4 order-3">
+        <div class="showcase-side-note mb-4">
+          <div class="side-note-title"><i class="bi bi-activity text-orange me-2"></i>REAL-TIME MONITORING</div>
+          <p class="side-note-desc mb-0">Live field activity tracking with multi-level administrative oversight.</p>
+        </div>
+
+        <div class="showcase-glass-card">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="glass-tag"><i class="bi bi-patch-check-fill text-success me-1"></i>Verification Status</span>
+            <span class="glass-pill">Active</span>
+          </div>
+          <div class="glass-row">
+            <i class="bi bi-camera-fill text-orange"></i>
+            <span>Photo &amp; GPS Evidence Synced</span>
+          </div>
+          <div class="glass-row">
+            <i class="bi bi-diagram-3-fill" style="color: #16A6A8;"></i>
+            <span>State → District → Block → GP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom 4-KPI Statistics Strip -->
+    <div class="showcase-kpi-strip mt-4 pt-4">
+      <div class="row g-3 text-center">
+        <div class="col-6 col-md-3">
+          <div class="kpi-item">
+            <div class="kpi-num">38</div>
+            <div class="kpi-lbl">District Coverage</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-item kpi-sep">
+            <div class="kpi-num">4</div>
+            <div class="kpi-lbl">Administrative Levels</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-item kpi-sep">
+            <div class="kpi-num">GPS</div>
+            <div class="kpi-lbl">Location Verification</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-item kpi-sep">
+            <div class="kpi-num">24/7</div>
+            <div class="kpi-lbl">Digital Monitoring</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 3: About the Initiative -->
+<section id="about-initiative" class="section-padding bg-white">
+  <div class="section-bg-layer" style="background-image: url('/assets/images/about-geotag.jpg');" aria-hidden="true"></div>
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <!-- Left: Field Visit Photo + Mini Phone & Indicators -->
+      <div class="col-lg-5">
+        <div class="about-visual-wrapper position-relative">
+          <div class="about-photo-frame">
+            <img
+              src="assets/images/about-geotag.jpg"
+              alt="Field officer conducting geo-tagged inspection in Bihar"
+              class="about-photo"
+              loading="lazy"
+            />
+          </div>
+
+          <div class="about-mini-phone">
+            <div class="mini-phone-header">
+              <i class="bi bi-phone-fill me-1"></i> Field App Sync
+            </div>
+            <div class="mini-phone-body">
+              <div class="mini-row">
+                <i class="bi bi-geo-alt-fill text-orange"></i>
+                <span>Panchayat Verified</span>
+              </div>
+              <div class="mini-row">
+                <i class="bi bi-patch-check-fill text-success"></i>
+                <span>Timestamp Locked</span>
+              </div>
+              <div class="iphone-home-bar" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Content & 4 Info Cards -->
+      <div class="col-lg-7">
+        <span class="brds-badge brds-badge-light mb-3">About the Initiative</span>
+        <h2 class="section-heading mb-3">
+          Strengthening Field-Level Implementation Through Digital Monitoring.
+        </h2>
+        <p class="section-body mb-4">
+          The BRDS Digital Field Visit Monitoring System replaces manual paper-based reporting with a
+          transparent, verifiable digital workflow. Every field inspection is authenticated with GPS coordinates,
+          real-time timestamps, and on-site photographic evidence.
+        </p>
+
+        <div class="row g-3">
+          @for (item of aboutHighlights; track item.title) {
+            <div class="col-sm-6">
+              <div class="about-info-card">
+                <div class="info-icon-box" [attr.data-color]="item.color">
+                  <i class="bi" [class]="item.icon"></i>
+                </div>
+                <h3 class="card-heading mb-0">{{ item.title }}</h3>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 4: Key Features -->
+<!-- <section class="section-padding bg-light-blue features-section">
+  <div class="section-bg-layer" style="background-image: url('/images/banner.png');" aria-hidden="true"></div>
+  <div class="floating-blob blob-1" aria-hidden="true"></div>
+  <div class="floating-blob blob-2" aria-hidden="true"></div>
+  <div class="container">
+    <div class="text-center mx-auto mb-5 section-header-center">
+      <span class="brds-badge brds-badge-light mb-3">Key Features</span>
+      <h2 class="section-heading mb-2">A Comprehensive Platform for Field Visit Management.</h2>
+      <p class="section-body mb-0">
+        Purpose-built capabilities to streamline field inspections, evidence collection<br>and administrative review.
+      </p>
+    </div>
+
+    <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-6">
+      @for (feature of features; track feature.title; let i = $index) {
+        <div class="col">
+          <div class="feature-card h-100 d-flex flex-column" [attr.data-accent]="feature.color">
+            <div class="feature-icon-wrap mb-3" [attr.data-accent]="feature.color">
+              <i class="bi" [class]="feature.icon"></i>
+            </div>
+            <h3 class="card-heading mb-2">{{ feature.title }}</h3>
+            <p class="feature-desc mb-3 flex-grow-1">{{ feature.desc }}</p>
+            <div class="feature-ticket-divider" aria-hidden="true"></div>
+            <div class="feature-ticket-footer">
+              <span class="ticket-tag">0{{ i + 1 }}</span>
+              <a routerLink="/features" class="ticket-link">Details <i class="bi bi-arrow-right-short"></i></a>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section> -->
+
+<!-- Section 5: Administrative Hierarchy -->
+<!-- <section class="section-padding bg-navy text-white">
+  <div class="section-bg-layer dark-section-bg" style="background-image: url('/assets/images/about-geotag.jpg');" aria-hidden="true"></div>
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-5">
+        <span class="brds-badge brds-badge-hero mb-3">Administrative Hierarchy</span>
+        <h2 class="section-heading text-white mb-3">
+          One Platform. Four Levels of Governance.
+        </h2>
+        <p class="hierarchy-intro mb-0">
+          Seamless vertical integration connects field functionaries at the Gram Panchayat level with
+          supervisory officers at Block, District, and State headquarters for unified monitoring.
+        </p>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="row g-3">
+          @for (level of hierarchy; track level.title) {
+            <div class="col-sm-6">
+              <div class="hierarchy-card h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <div class="hierarchy-icon">
+                    <i class="bi" [class]="level.icon"></i>
+                  </div>
+                  <span class="hierarchy-tier">Level 0{{ level.step }}</span>
+                </div>
+                <h3 class="card-heading text-white mb-1">{{ level.title }}</h3>
+                <p class="hierarchy-desc mb-0">{{ level.desc }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section> -->
+
+<!-- Section 6: 3D Cube Visit Monitoring Workflow -->
+<app-visit-monitoring-workflow />
+
+<!-- Section 7: BRDS | Govt. of Bihar Monitoring & Analytics -->
+<app-brds-monitoring />
+
+<!-- Section 8: Call to Action -->
+<!-- <section class="cta-section position-relative overflow-hidden text-white text-center">
+  <div class="section-bg-layer dark-section-bg" style="background-image: url('/assets/images/hero-officer.jpg');" aria-hidden="true"></div>
+  <div class="container position-relative z-2 py-3 py-lg-4">
+    <h2 class="cta-heading mb-3">Bringing Accountability Closer to the Ground.</h2>
+    <p class="cta-desc mx-auto mb-4">
+      Empowering administrators with transparent, verifiable and data-driven field monitoring under
+      BRDS – Govt. of Bihar.
+    </p>
+    <a routerLink="/login" class="btn btn-brds-orange btn-lg">
+      <i class="bi bi-speedometer2 me-2"></i>Access Monitoring Dashboard
+    </a>
+  </div>
+</section> -->
+
+<!-- Bottom-to-Top Arrow Button -->
+@if (showScrollTop()) {
+  <button
+    type="button"
+    class="scroll-top-btn"
+    (click)="scrollToTop()"
+    aria-label="Scroll to top"
+    title="Back to top"
+  >
+    <i class="bi bi-arrow-up"></i>
+  </button>
+}
+
+<app-accessibility-widget />

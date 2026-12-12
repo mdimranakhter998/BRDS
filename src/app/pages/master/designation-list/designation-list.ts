@@ -7,6 +7,7 @@ import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { Designation } from '../../../models/master';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-designation-list',
@@ -100,6 +101,7 @@ export class DesignationList {
 
   private master = inject(MasterService);
   private auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
 
   readonly list = new ListState<Designation>();
 
@@ -123,6 +125,10 @@ export class DesignationList {
 
   constructor() {
     this.loadList();
+
+    if (this.route.snapshot.data['mode'] === 'create') {
+      this.openCreate();
+    }
   }
 
   openCreate(): void {
