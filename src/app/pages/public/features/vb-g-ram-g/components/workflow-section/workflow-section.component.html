@@ -1,0 +1,27 @@
+<section class="flow" aria-labelledby="flow-title">
+  <svg class="tree" viewBox="0 0 120 140" aria-hidden="true">
+    <rect x="52" y="70" width="14" height="70" fill="#8a5a3a" />
+    <circle cx="60" cy="50" r="42" fill="#4f9440" /><circle cx="35" cy="65" r="26" fill="#5aa04a" /><circle cx="86" cy="62" r="28" fill="#6db35a" />
+  </svg>
+  <svg class="hut" viewBox="0 0 160 100" aria-hidden="true">
+    <polygon points="10,50 80,8 150,50" fill="#d6a85a" /><rect x="25" y="50" width="110" height="45" fill="#f1e0b8" /><rect x="70" y="62" width="22" height="33" fill="#8a5a3a" />
+  </svg>
+  <div class="vb-container">
+    <span vbReveal>
+      <vb-section-heading badge="How the System Works" before="A Simple, End-to-End " highlight="Visit Monitoring Process" headingId="flow-title" />
+    </span>
+    <ol class="steps">
+      @for (s of steps; track s.no; let i = $index) {
+        <li class="step" vbReveal [vbRevealDelay]="i * 180">
+          <span class="circle"><i class="bi" [class]="s.icon" aria-hidden="true"></i></span>
+          <span class="no">{{ s.no }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.description }}</p>
+          @if (i < steps.length - 1) {
+            <i class="bi bi-arrow-right arrow" aria-hidden="true"></i>
+          }
+        </li>
+      }
+    </ol>
+  </div>
+</section>

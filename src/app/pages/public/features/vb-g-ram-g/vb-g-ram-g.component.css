@@ -1,0 +1,59 @@
+app-vb-g-ram-g {
+  --vb-navy: #063b68;
+  --vb-blue: #0d5685;
+  --vb-teal: #087f8c;
+  --vb-sky: #eaf5fc;
+  --vb-soft: #f8fbfd;
+  --vb-orange: #f39a32;
+  --vb-orange-deep: #e87516;
+  --vb-green: #168b57;
+  --vb-text: #172b4d;
+  --vb-muted: #58677a;
+  --vb-border: #dce8f0;
+  --vb-font-head: 'Poppins', 'Noto Sans Devanagari', sans-serif;
+  --vb-font-body: 'Inter', 'Noto Sans Devanagari', sans-serif;
+  display: block;
+  font-family: var(--vb-font-body);
+  color: var(--vb-text);
+  background: #fff;
+  overflow-x: hidden;
+}
+
+app-vb-g-ram-g *, app-vb-g-ram-g *::before, app-vb-g-ram-g *::after {
+  box-sizing: border-box;
+}
+
+app-vb-g-ram-g img, app-vb-g-ram-g svg {
+  max-width: 100%;
+}
+
+app-vb-g-ram-g h1, app-vb-g-ram-g h2, app-vb-g-ram-g h3 {
+  font-family: var(--vb-font-head);
+}
+
+app-vb-g-ram-g .vb-container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+app-vb-g-ram-g .vb-skip {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  z-index: 2000;
+  background: #fff;
+  padding: 0.6rem 1rem;
+}
+
+app-vb-g-ram-g .vb-skip:focus {
+  left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-vb-g-ram-g * {
+    scroll-behavior: auto !important;
+  }
+}

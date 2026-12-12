@@ -19,7 +19,7 @@ import {
   MAT_DATE_FORMATS
 } from '@angular/material/core';
 
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 import { MasterService } from '../../services/master-service';
 import { UserList } from '../user-list/user-list';
@@ -136,6 +136,7 @@ export class User implements OnInit {
   private fb = inject(FormBuilder);
   private masterService = inject(MasterService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   userForm!: FormGroup;
 
@@ -195,6 +196,10 @@ export class User implements OnInit {
     this.loadDepartments();
     this.loadDesignations();
     this.loadDistricts();
+
+    if (this.route.snapshot.data['mode'] === 'create') {
+      this.openAddForm();
+    }
   }
 
   initializeForm(): void {

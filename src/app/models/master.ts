@@ -96,3 +96,44 @@ export interface Designation {
   Created_On: string;
   IsActive: string;
 }
+export interface LoggedInUser {
+  Id: number;
+  UserId: string;
+  MobileNo: string;
+  Email: string | null;
+  IsMobileVerified: string;
+  IsEmailVerified: string;
+  IsActive: string;
+
+  Department: {
+    Id: number;
+    Name: string;
+    NameInHindi: string;
+  };
+
+  Role: {
+    Id: number;
+    Name: string;
+  };
+
+  State: {
+    Id: number;
+    Name: string;
+    NameInHindi: string;
+  };
+
+  District: {
+    Id: number;
+    Name: string;
+    NameInHindi: string;
+  };
+
+  Block: {
+    Id: number;
+    Name: string;
+    NameInHindi: string;
+  } | null;
+
+  Posting: any[];
+  Profile: any | null;
+}

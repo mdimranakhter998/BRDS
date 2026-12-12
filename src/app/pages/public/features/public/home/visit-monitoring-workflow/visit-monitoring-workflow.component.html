@@ -1,0 +1,85 @@
+<section class="wavy-workflow-section position-relative" aria-label="Visit Monitoring Workflow">
+  <div class="wavy-bg-layer" style="background-image: url('/images/new-report-who.png');" aria-hidden="true"></div>
+  <div class="container position-relative z-2">
+    <!-- Section Heading -->
+    <div class="text-center mx-auto mb-5 workflow-header">
+      <span class="workflow-badge mb-3">
+        <i class="bi bi-layers me-2" aria-hidden="true"></i>Visit Monitoring Workflow
+      </span>
+      <h2 class="workflow-title mb-2">
+        <span class="title-navy">A Simple, End-to-End</span><br />
+        <span class="title-orange">Visit Monitoring Process.</span>
+      </h2>
+      <p class="workflow-subtitle mb-0">
+        Four structured steps from visit assignment to supervisory review and analytics.
+      </p>
+    </div>
+
+    <!-- Wavy Timeline Stage -->
+    <div class="wavy-timeline-wrapper">
+      <!-- Continuous S-Shaped Grey Road (Desktop/Tablet) -->
+      <svg
+        class="wavy-road-svg d-none d-md-block"
+        viewBox="0 0 1200 220"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          class="road-base"
+          d="M -40,145 C 90,145 110,65 210,65 C 310,65 340,155 470,155 C 600,155 620,65 750,65 C 880,65 910,155 1040,155 C 1130,155 1170,110 1240,110"
+          fill="none"
+          stroke="#B7BEC6"
+          stroke-width="64"
+          stroke-linecap="round"
+        />
+        <path
+          class="road-dash"
+          d="M -40,145 C 90,145 110,65 210,65 C 310,65 340,155 470,155 C 600,155 620,65 750,65 C 880,65 910,155 1040,155 C 1130,155 1170,110 1240,110"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="2"
+          stroke-dasharray="10 10"
+          stroke-linecap="round"
+        />
+      </svg>
+
+      <!-- Four Alternating Stages -->
+      <div class="wavy-stages-grid">
+        @for (stage of stages; track stage.number) {
+          <div
+            class="wavy-stage-col"
+            [class.pos-above]="stage.position === 'above'"
+            [class.pos-below]="stage.position === 'below'"
+            [style.--stage-color]="stage.color"
+            [style.--anim-delay]="(stage.index * 0.14) + 's'"
+          >
+            <!-- Upper Content (Steps 01 & 03 on Desktop) -->
+            @if (stage.position === 'above') {
+              <div class="stage-content-block">
+                <div class="stage-pill-heading" [style.border-color]="stage.color">
+                  {{ stage.title }}
+                </div>
+                <p class="stage-desc">{{ stage.desc }}</p>
+              </div>
+            }
+
+            <!-- Circular Numbered Marker -->
+            <div class="stage-circle-marker" [style.background-color]="stage.color">
+              <span>{{ stage.number }}</span>
+            </div>
+
+            <!-- Lower Content (Steps 02 & 04 on Desktop, or all on Mobile) -->
+            @if (stage.position === 'below') {
+              <div class="stage-content-block">
+                <div class="stage-pill-heading" [style.border-color]="stage.color">
+                  {{ stage.title }}
+                </div>
+                <p class="stage-desc">{{ stage.desc }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

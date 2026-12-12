@@ -1,0 +1,17 @@
+<section class="features" aria-labelledby="features-title">
+  <div class="vb-container">
+    <span vbReveal>
+      <vb-section-heading badge="Key Features" before="A Comprehensive Platform for " highlight="Field Visit Management"
+        subtitle="End-to-end digital solution to plan, verify, monitor and analyze field visits." headingId="features-title" />
+    </span>
+    <ul class="grid">
+      @for (f of features; track f.title; let i = $index) {
+        <li class="card" vbReveal [vbRevealDelay]="i * 70">
+          <span class="ico" [attr.data-tone]="f.tone"><i class="bi" [class]="f.icon" aria-hidden="true"></i></span>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.description }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

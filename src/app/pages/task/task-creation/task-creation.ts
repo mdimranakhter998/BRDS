@@ -13,6 +13,7 @@ import { MasterTable, MasterColumn } from '../../../components/master-table/mast
 import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
+import { ActivatedRoute } from '@angular/router';
 
 const countWords = (value: string | null): number =>
   (value ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -96,6 +97,7 @@ export class TaskCreation implements OnInit {
   private auth = inject(AuthService);
   private master = inject(MasterService);
   private http = inject(HttpClient);
+  private route = inject(ActivatedRoute);
 
   categories: any[] = [];
   schemes: any[] = [];
@@ -211,6 +213,9 @@ export class TaskCreation implements OnInit {
 
   ngOnInit(): void {
     this.loadTasks();
+    if (this.route.snapshot.data['mode'] === 'create') {
+      this.openForm();
+    }
     this.master.getTaskCategory().subscribe(res => this.categories = res.data ?? []);
     this.master.getSchemeList({}).subscribe(res => this.schemes = res.data ?? []);
     this.master.getProfileList().subscribe(res => {

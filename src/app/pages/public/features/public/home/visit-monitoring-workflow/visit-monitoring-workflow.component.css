@@ -1,0 +1,206 @@
+:host {
+  display: block;
+}
+
+.wavy-workflow-section {
+  background-color: #F8FAFD;
+  padding: 4.5rem 0 5rem;
+  overflow: hidden;
+}
+
+.wavy-bg-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.workflow-header {
+  max-width: 680px;
+}
+
+.workflow-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: rgba(16, 52, 95, 0.08);
+  color: #10345F;
+}
+
+.workflow-title {
+  font-size: clamp(28px, 3.2vw, 36px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.workflow-title .title-navy {
+  color: #10345F;
+}
+.workflow-title .title-orange {
+  color: #F2A000;
+}
+
+.workflow-subtitle {
+  font-size: 15.5px;
+  color: #424B55;
+}
+
+.wavy-timeline-wrapper {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 1rem 0;
+}
+
+.wavy-road-svg {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 185px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes roadDashMove {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.road-dash {
+  animation: roadDashMove 1.8s linear infinite;
+}
+
+.wavy-stages-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.25rem;
+  min-height: 360px;
+}
+@media (max-width: 767.98px) {
+  .wavy-stages-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+    min-height: auto;
+  }
+}
+
+@keyframes wavyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.wavy-stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: wavyFadeIn 0.55s ease-out var(--anim-delay, 0s) both;
+}
+.wavy-stage-col.pos-above {
+  justify-content: flex-start;
+  padding-top: 0;
+}
+@media (min-width: 768px) {
+  .wavy-stage-col.pos-above .stage-content-block {
+    margin-bottom: 1.15rem;
+  }
+}
+.wavy-stage-col.pos-below {
+  justify-content: flex-end;
+  padding-bottom: 0;
+}
+@media (min-width: 768px) {
+  .wavy-stage-col.pos-below .stage-content-block {
+    margin-top: 1.15rem;
+  }
+}
+@media (max-width: 767.98px) {
+  .wavy-stage-col {
+    flex-direction: row;
+    text-align: left;
+    gap: 1rem;
+    align-items: center;
+  }
+  .wavy-stage-col .stage-circle-marker {
+    order: -1;
+    flex-shrink: 0;
+  }
+  .wavy-stage-col .stage-content-block {
+    align-items: flex-start;
+  }
+  .wavy-stage-col .stage-desc {
+    text-align: left;
+  }
+}
+
+.stage-circle-marker {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  font-size: 28px;
+  font-weight: 800;
+  box-shadow: 0 10px 22px rgba(23, 43, 61, 0.16);
+  transition: transform 0.22s ease;
+}
+.stage-circle-marker:hover {
+  transform: scale(1.07);
+}
+@media (max-width: 991.98px) {
+  .stage-circle-marker {
+    width: 62px;
+    height: 62px;
+    font-size: 24px;
+  }
+}
+
+.stage-content-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stage-pill-heading {
+  background: #FFFFFF;
+  border: 2px solid;
+  border-radius: 999px;
+  padding: 0.45rem 1.35rem;
+  font-size: 16px;
+  font-weight: 700;
+  color: #172B3D;
+  margin-bottom: 0.6rem;
+  white-space: nowrap;
+}
+
+.stage-desc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #424B55;
+  max-width: 210px;
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wavy-stage-col {
+    animation: none;
+  }
+  .stage-circle-marker {
+    transition: none;
+  }
+}

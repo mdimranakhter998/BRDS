@@ -1,0 +1,54 @@
+<header class="hdr">
+  <div class="util" role="toolbar" aria-label="Accessibility and language">
+    <div class="vb-container util-in">
+      <div class="fs" role="group" aria-label="Font size">
+        <button type="button" (click)="svc.changeFont(-1)" aria-label="Decrease font size">A-</button>
+        <button type="button" (click)="svc.changeFont(0)" aria-label="Reset font size">A</button>
+        <button type="button" (click)="svc.changeFont(1)" aria-label="Increase font size">A+</button>
+      </div>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" [class.on]="svc.lang() === 'hi'" (click)="svc.setLang('hi')" lang="hi">हिंदी</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" [class.on]="svc.lang() === 'en'" (click)="svc.setLang('en')">English</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="vb-container main-in">
+      <a class="brand" href="#home" (click)="go('home', $event)" aria-label="VB-G-RAM-G home">
+        <img src="images/Govt_of_Bihar_Logo.png" alt="Government of Bihar emblem" width="48" height="48" />
+        <span class="gov">
+          <strong lang="hi">बिहार सरकार</strong>
+          <small>{{ svc.t('govBihar') }}</small>
+        </span>
+        <span class="divider" aria-hidden="true"></span>
+        <span class="prod">
+          <strong>VB-G-RAM-G</strong>
+          <small>{{ svc.t('subtitle') }}</small>
+        </span>
+      </a>
+
+      <button type="button" class="burger" [attr.aria-expanded]="menuOpen()" aria-controls="vb-nav"
+        aria-label="Toggle navigation menu" (click)="menuOpen.set(!menuOpen())">
+        <i class="bi" [class.bi-list]="!menuOpen()" [class.bi-x-lg]="menuOpen()" aria-hidden="true"></i>
+      </button>
+
+      <nav id="vb-nav" class="nav" [class.open]="menuOpen()" aria-label="Primary">
+        <ul>
+          @for (n of nav; track n.id) {
+            <li>
+              <a [href]="'#' + n.id" [class.active]="active() === n.id"
+                [attr.aria-current]="active() === n.id ? 'true' : null" (click)="go(n.id, $event)">
+                {{ svc.lang() === 'hi' ? n.labelHi : n.label }}
+              </a>
+            </li>
+          }
+        </ul>
+        <button type="button" class="login" (click)="login()">
+          <i class="bi bi-person-fill" aria-hidden="true"></i> {{ svc.t('officerLogin') }}
+        </button>
+      </nav>
+    </div>
+  </div>
+</header>

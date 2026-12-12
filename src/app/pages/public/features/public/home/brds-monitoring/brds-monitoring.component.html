@@ -1,0 +1,133 @@
+<section class="brds-mis-section position-relative overflow-hidden" aria-label="BRDS | Govt. of Bihar Monitoring and Analytics">
+  <div class="mis-bg-layer" style="background-image: url('/images/report-sec-img.png');" aria-hidden="true"></div>
+  <div class="container position-relative z-2">
+    <!-- 1. Government Header Branding -->
+    <div class="mis-top-branding d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <!-- <div class="d-flex align-items-center gap-2">
+        <img src="/images/Govt_of_Bihar_Logo.png" alt="Government of Bihar Emblem" class="mis-bihar-logo" />
+        <div>
+          <div class="mis-hindi-title">बिहार सरकार</div>
+          <div class="mis-eng-sub">Government of Bihar</div>
+        </div>
+      </div> -->
+
+      <div class="mis-brand-pill">
+        <i class="bi bi-bar-chart-line-fill me-2" aria-hidden="true"></i>
+        <span>BRDS | Govt. of Bihar</span>
+      </div>
+    </div>
+
+    <!-- Main 3-Column Composition -->
+    <div class="row align-items-center g-4 mb-5">
+      <!-- 2. Left-Side Hero Content -->
+      <div class="col-lg-3">
+        <div class="mis-hero-content">
+          <span class="mis-badge mb-3">
+            <i class="bi bi-graph-up-arrow me-2" aria-hidden="true"></i>Monitoring &amp; Analytics
+          </span>
+          <h2 class="mis-heading mb-3">
+            Identify Gaps.<br />
+            Take Action.<br />
+            Improve Implementation.
+          </h2>
+          <div class="mis-orange-divider mb-3" aria-hidden="true"></div>
+          <p class="mis-desc mb-0">
+            Real-time MIS dashboards empower administrators to track compliance, spot red flags early,
+            and export verified reports across all 38 districts.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. Center Six-Hexagon Monitoring Infographic -->
+      <div class="col-lg-5">
+        <div class="honeycomb-stage" role="region" aria-label="Six Monitoring Capabilities">
+          <!-- Connector Lines (Desktop) -->
+          <div class="hex-connectors d-none d-md-block" aria-hidden="true">
+            <span class="conn-line conn-left conn-1"></span>
+            <span class="conn-line conn-left conn-2"></span>
+            <span class="conn-line conn-left conn-3"></span>
+            <span class="conn-line conn-right conn-4"></span>
+            <span class="conn-line conn-right conn-5"></span>
+            <span class="conn-line conn-right conn-6"></span>
+          </div>
+
+          <div class="honeycomb-grid">
+            @for (hex of hexagons; track hex.id) {
+              <div
+                class="hex-card"
+                [class]="hex.positionClass"
+                [style.--hex-color]="hex.color"
+                tabindex="0"
+                [attr.aria-label]="hex.id + ' ' + hex.title"
+              >
+                <div class="hex-inner">
+                  <i class="bi hex-icon" [class]="hex.icon" aria-hidden="true"></i>
+                  <div class="hex-num">{{ hex.id }}</div>
+                  <div class="hex-title">{{ hex.title }}</div>
+                </div>
+              </div>
+            }
+
+            <!-- Central White Analytics Hexagon -->
+            <div class="hex-center-hub" aria-hidden="true">
+              <div class="hex-center-inner">
+                <i class="bi bi-display"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Right-Side Supervisory Oversight Card -->
+      <div class="col-lg-4">
+        <div class="oversight-panel">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <h3 class="oversight-title mb-0">Supervisory Oversight</h3>
+              <p class="oversight-sub mb-0">Multi-Tier Review &amp; Action</p>
+            </div>
+            <span class="oversight-badge">BRDS | Govt. of Bihar</span>
+          </div>
+
+          <div class="d-flex flex-column gap-2">
+            @for (item of oversightItems; track item.title) {
+              <div class="oversight-item" [attr.data-accent]="item.accent">
+                <div class="oversight-icon-box" [attr.data-accent]="item.accent">
+                  <i class="bi" [class]="item.icon" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <div class="oversight-item-title">{{ item.title }}</div>
+                  <div class="oversight-item-desc">{{ item.desc }}</div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Bottom Statistics Strip -->
+    <div class="mis-stats-strip">
+      <div class="row g-0 align-items-center">
+        @for (stat of stats; track stat.label; let last = $last) {
+          <div class="col-6 col-md-3">
+            <div class="stat-cell" [class.stat-border]="!last">
+              <div class="stat-icon-circle">
+                <i class="bi" [class]="stat.icon" aria-hidden="true"></i>
+              </div>
+              <div class="stat-value">{{ stat.value }}</div>
+              <div class="stat-label">{{ stat.label }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Bottom Decorative Bihar-Inspired Landscape Silhouette -->
+  <svg class="mis-bottom-landscape" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,96 C240,60 480,115 720,84 C960,54 1200,104 1440,76 L1440,120 L0,120 Z" fill="rgba(85, 154, 165, 0.14)" />
+    <path d="M0,104 C320,82 640,118 960,92 C1200,72 1340,98 1440,90 L1440,120 L0,120 Z" fill="rgba(16, 52, 95, 0.1)" />
+    <path d="M0,114 C400,106 820,118 1440,108 L1440,120 L0,120 Z" fill="rgba(245, 160, 0, 0.16)" />
+  </svg>
+</section>
