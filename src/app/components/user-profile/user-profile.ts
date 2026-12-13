@@ -2,7 +2,7 @@
 import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../services/auth-service';
+import { AuthService, UserPosting } from '../../services/auth-service';
 
 
 interface PersonalDetails {
@@ -78,10 +78,20 @@ export class UserProfile {
     return this.user()?.Profile?.ProfileType?.Name || 'Not Available';
   }
 
-  get postings(): any[] {
-    return this.user()?.Posting || [];
+get postings(): UserPosting[] {
+
+  const allPostings = this.user()?.Posting || [];
+
+  const selectedPosting = this.auth.selectedPosting();
+
+  if (!selectedPosting) {
+    return allPostings;
   }
 
+  return allPostings.filter(
+    posting => posting.Id === selectedPosting.Id
+  );
+}
   get genderLabel(): string {
     const gender = this.user()?.Profile?.Gender;
 

@@ -106,6 +106,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/dashboard'
       });
     }
+    console.log('Current Role:', role);
 
     // DISTRICT ADMIN MENU
     if (role === 'DST_Admin') {
@@ -252,14 +253,21 @@ export class AdminLayout implements OnInit {
 
       menu.push(
         {
-          label: 'User Details',
+          label: 'Profile Details',
           icon: 'fa-solid fa-user',
           route: '/admin/profile'
         },
         {
-          label: 'Task List',
+          label: 'Task',
           icon: 'fa-solid fa-clipboard-list',
-          route: '/admin/my-tasks'
+          children: [
+            {              
+              label: 'My Tasks',
+              icon: 'fa-solid fa-list-check',
+              route: '/admin/my-tasks'
+            }
+            ]
+          
         }
       );
     }

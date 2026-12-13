@@ -1,0 +1,234 @@
+
+<div class="post-selection-page">
+
+  <div class="selection-container">
+
+    <div class="portal-header">
+
+      <div class="portal-brand">
+
+        <div class="brand-logo">
+          <span class="material-symbols-outlined">account_balance</span>
+        </div>
+
+        <div class="brand-details">
+          <span class="brand-name">BRDS</span>
+          <span class="brand-title">Inspection Portal</span>
+          <span class="brand-subtitle">Govt. of Bihar</span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="tricolor-line">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+
+    <div class="selection-header">
+
+      <div class="welcome-icon">
+        <span class="material-symbols-outlined">person</span>
+      </div>
+
+      <div class="welcome-content">
+
+        <span class="welcome-label">WELCOME BACK</span>
+
+        <h2>
+          {{ userData?.Profile?.Name || userData?.UserId || 'User' }}
+        </h2>
+
+        <p>
+          Please select your posting to continue to the Inspection Portal.
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="posting-section">
+
+      <div class="section-heading">
+
+        <div class="section-title">
+
+          <div class="section-icon">
+            <span class="material-symbols-outlined">work</span>
+          </div>
+
+          <div>
+            <h3>Select Your Posting</h3>
+            <p>Choose the designation and jurisdiction you want to access.</p>
+          </div>
+
+        </div>
+
+        <div class="posting-count">
+          <span>{{ postings.length }}</span>
+          Available
+        </div>
+
+      </div>
+
+      <ng-container *ngIf="postings.length > 0; else noPosting">
+
+        <div class="posting-list">
+
+          <div
+            class="posting-card"
+            *ngFor="let post of postings"
+            [class.selected]="selectedPostingId === post.Id"
+            (click)="selectPosting(post.Id)">
+
+            <div class="radio-circle">
+              <span *ngIf="selectedPostingId === post.Id"></span>
+            </div>
+
+            <div class="posting-icon">
+              <span class="material-symbols-outlined">badge</span>
+            </div>
+
+            <div class="posting-info">
+
+              <div class="posting-title-row">
+
+                <h4>
+                  {{ post.Designation?.Name || 'Designation Not Available' }}
+                </h4>
+
+                <span
+                  class="selected-label"
+                  *ngIf="selectedPostingId === post.Id">
+
+                  <span class="material-symbols-outlined">check_circle</span>
+                  Selected
+
+                </span>
+
+              </div>
+
+              <div class="department-name">
+                <span class="material-symbols-outlined">account_balance</span>
+                {{ userData?.Department?.Name || 'Department Not Available' }}
+              </div>
+
+              <div class="posting-divider"></div>
+
+              <div class="posting-meta">
+
+                <div class="meta-item">
+                  <span class="material-symbols-outlined">location_on</span>
+                  <div>
+                    <small>District</small>
+                    <span>{{ post.District?.Name || 'Not Assigned' }}</span>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <span class="material-symbols-outlined">map</span>
+                  <div>
+                    <small>Block</small>
+                    <span>{{ getLocation(post.Block?.Name) }}</span>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <span class="material-symbols-outlined">home_work</span>
+                  <div>
+                    <small>Panchayat</small>
+                    <span>{{ getLocation(post.Panchayat?.Name) }}</span>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <span class="material-symbols-outlined">call</span>
+                  <div>
+                    <small>Office Mobile</small>
+                    <span>{{ post.OfficeMobileNo || 'Not Available' }}</span>
+                  </div>
+                </div>
+
+                <div class="meta-item email-item">
+                  <span class="material-symbols-outlined">mail</span>
+                  <div>
+                    <small>Office Email</small>
+                    <span>{{ post.OfficeEmail || 'Not Available' }}</span>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <div
+              class="selected-check"
+              *ngIf="selectedPostingId === post.Id">
+
+              <span class="material-symbols-outlined">check</span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="action-section">
+
+          <div class="selection-hint">
+            <span class="material-symbols-outlined">info</span>
+            Select a posting to access its dashboard.
+          </div>
+
+          <button
+            type="button"
+            class="proceed-btn"
+            [disabled]="!selectedPosting"
+            (click)="proceedToDashboard()">
+
+            <span>Proceed to Dashboard</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+
+          </button>
+
+        </div>
+
+      </ng-container>
+
+      <ng-template #noPosting>
+
+        <div class="no-posting">
+
+          <div class="no-posting-icon">
+            <span class="material-symbols-outlined">error_outline</span>
+          </div>
+
+          <h3>No Posting Available</h3>
+
+          <p>
+            No posting has been mapped to your account.
+            Please contact your administrator.
+          </p>
+
+        </div>
+
+      </ng-template>
+
+    </div>
+
+    <div class="selection-footer">
+
+      <span>
+        <span class="material-symbols-outlined">account_balance</span>
+        BRDS Inspection Portal
+      </span>
+
+      <span>Government of Bihar</span>
+
+    </div>
+
+  </div>
+
+</div>

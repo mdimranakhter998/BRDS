@@ -4,10 +4,33 @@ import { AuthService } from '../../services/auth-service';
 
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.isLoggedIn() || inject(Router).createUrlTree(['/login']);
+  const router = inject(Router);
+
+  return auth.isLoggedIn()
+    ? true
+    : router.createUrlTree(['/login']);
 };
 
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return !auth.isLoggedIn() || inject(Router).createUrlTree(['/admin/dashboard']);
+  const router = inject(Router);
+
+  if (!auth.isLoggedIn()) {
+    return true;
+  }
+
+  const roleName = auth.user()?.Role?.Name;
+
+  const postingRoles = [
+    'STA_Profile',
+    'DST_Profile',
+    'BLK_Profile'
+  ];
+
+  if (postingRoles.includes(roleName ?? '') &&
+      !auth.selectedPosting()) {
+    return router.createUrlTree(['/select-posting']);
+  }
+
+  return router.createUrlTree(['/admin/dashboard']);
 };

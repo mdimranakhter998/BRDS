@@ -37,6 +37,31 @@ export interface CaptchaChallenge {
   imageBase64: string;
 }
 
+export interface UserPosting {
+  Id: number;
+  DeptId: number;
+  Designation?: {
+    Id: number;
+    Name: string;
+  };
+  District?: {
+    Id: number;
+    Name: string;
+    NameInHindi?: string;
+  };
+  Block?: {
+    Id: number;
+    Name: string | null;
+    NameInHindi?: string | null;
+  } | null;
+  Panchayat?: {
+    Id: number;
+    Name: string | null;
+  } | null;
+  OfficeMobileNo?: string;
+  OfficeEmail?: string;
+}
+
 export interface LoggedInUser {
   Id: number;
   UserId: string;
@@ -73,7 +98,7 @@ export interface LoggedInUser {
     Designation?: { Name?: string | null } | null;
     ProfileType?: { Name?: string | null } | null;
   } | null;
-  Posting?: unknown[] | null;
+  Posting?: UserPosting[] | null;
 }
 
 interface AuthSession {
@@ -81,6 +106,7 @@ interface AuthSession {
   clientKey: string;
   authToken: string;
   user: LoggedInUser;
+  selectedPosting: UserPosting | null;
 }
 
 const STORAGE_KEY = 'brds.auth';
@@ -181,7 +207,8 @@ export class AuthService {
               sessionKey,
               clientKey,
               authToken: loginRes.authToken,
-              user
+              user,
+              selectedPosting: null
             });
 
             return user;
@@ -387,4 +414,32 @@ export class AuthService {
       return null;
     }
   }
+  readonly selectedPosting = computed(
+  () => this.session()?.selectedPosting ?? null
+);
+
+setSelectedPosting(posting: UserPosting): void {
+  const currentSession = this.session();
+
+  if (!currentSession) {
+    return;
+  }
+
+  this.setSession({
+    ...currentSession,
+    selectedPosting: posting
+  });
+}
+clearSelectedPosting(): void {
+  const currentSession = this.session();
+
+  if (!currentSession) {
+    return;
+  }
+
+  this.setSession({
+    ...currentSession,
+    selectedPosting: null
+  });
+}
 }

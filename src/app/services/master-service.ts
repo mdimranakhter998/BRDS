@@ -581,5 +581,17 @@ saveRoles(payload: Record<string, any>): Observable<ApiResponse<any>> {
     )
   );
 }
+getMyTaskList(payload: {
+  deptId: string | number;
+  profileId: string | number;
+  profilePostingId: string | number;
+  toDate: string;
+}): Observable<ApiResponse<any[]>> {
+
+  return this.post<any[]>(
+    '/Task/GetTaskList',
+    payload
+  );
+}
 
     }
