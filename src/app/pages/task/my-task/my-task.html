@@ -1,0 +1,308 @@
+<div class="my-task-page">
+
+  <div class="page-heading">
+    <div>
+      <div class="heading-eyebrow">
+        <i class="bi bi-grid-1x2-fill"></i>
+        TASK MANAGEMENT
+      </div>
+      <h2>My Tasks</h2>
+      <p>Monitor your assigned tasks and delegated responsibilities.</p>
+    </div>
+
+    <button class="btn-refresh" type="button"
+            (click)="loadTasks()" [disabled]="loading">
+      <i class="bi bi-arrow-clockwise" [class.spin]="loading"></i>
+      Refresh
+    </button>
+  </div>
+
+  <div class="summary-grid">
+
+    <div class="summary-card card-blue">
+      <div class="summary-icon">
+        <i class="bi bi-clipboard-check"></i>
+      </div>
+      <div class="summary-info">
+        <span>Total Tasks</span>
+        <h3>{{ totalTasks }}</h3>
+        <small>Available task records</small>
+      </div>
+    </div>
+
+    <div class="summary-card card-cyan">
+      <div class="summary-icon">
+        <i class="bi bi-person-check"></i>
+      </div>
+      <div class="summary-info">
+        <span>Assigned Tasks</span>
+        <h3>{{ totalAssignments }}</h3>
+        <small>Assignment entries</small>
+      </div>
+    </div>
+
+    <div class="summary-card card-purple">
+      <div class="summary-icon">
+        <i class="bi bi-share"></i>
+      </div>
+      <div class="summary-info">
+        <span>Delegated Tasks</span>
+        <h3>{{ totalDelegations }}</h3>
+        <small>Delegation entries</small>
+      </div>
+    </div>
+
+    <div class="summary-card card-orange">
+      <div class="summary-icon">
+        <i class="bi bi-hourglass-split"></i>
+      </div>
+      <div class="summary-info">
+        <span>Pending Assignments</span>
+        <h3>{{ pendingTasks }}</h3>
+        <small>Not started</small>
+      </div>
+    </div>
+
+    <div class="summary-card card-green">
+      <div class="summary-icon">
+        <i class="bi bi-check2-circle"></i>
+      </div>
+      <div class="summary-info">
+        <span>Completed Assignments</span>
+        <h3>{{ completedTasks }}</h3>
+        <small>Completed work</small>
+      </div>
+    </div>
+
+  </div>
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">
+      <i class="bi bi-exclamation-circle me-2"></i>
+      {{ errorMessage }}
+    </div>
+  }
+
+  <section class="task-panel">
+
+    <div class="task-panel-header">
+      <div>
+        <h4>Task Overview</h4>
+        <p>View and manage your task responsibilities.</p>
+      </div>
+
+      <div class="task-total-badge">
+        {{ displayedTasks.length }} Records
+      </div>
+    </div>
+
+    <div class="task-toolbar">
+
+      <div class="task-tabs">
+        <button type="button"
+                [class.active]="activeTab === 'assigned'"
+                (click)="setTab('assigned')">
+          <i class="bi bi-person-check"></i>
+          My Assigned Tasks
+          <span>{{ assignedTasks.length }}</span>
+        </button>
+
+        <button type="button"
+                [class.active]="activeTab === 'delegated'"
+                (click)="setTab('delegated')">
+          <i class="bi bi-share"></i>
+          Delegated Tasks
+          <span>{{ delegatedTasks.length }}</span>
+        </button>
+      </div>
+
+      <div class="task-filters">
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input type="text"
+                 [(ngModel)]="searchText"
+                 placeholder="Search task or reference..." />
+        </div>
+
+        <select [(ngModel)]="selectedStatus">
+          <option value="All">All Status</option>
+          <option value="Not Started">Not Started</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+
+    </div>
+
+    @if (loading) {
+      <div class="loading-state">
+        <div class="spinner-border text-primary"></div>
+        <p>Loading your tasks...</p>
+      </div>
+    }
+    @else if (displayedTasks.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <i class="bi bi-clipboard-x"></i>
+        </div>
+        <h5>No Tasks Found</h5>
+        <p>
+          {{
+            activeTab === 'assigned'
+              ? 'No assigned tasks are available.'
+              : 'No delegated tasks are available.'
+          }}
+        </p>
+      </div>
+    }
+    @else {
+
+      <div class="task-list">
+
+        @for (task of displayedTasks; track trackByTask($index, task)) {
+
+          <article class="task-card">
+
+            <div class="task-card-top">
+
+              <div class="task-reference">
+                <span class="task-icon">
+                  <i class="bi bi-clipboard2-check"></i>
+                </span>
+
+                <div>
+                  <span class="reference-label">TASK REFERENCE</span>
+                  <strong>{{ task.TaskRefNo }}</strong>
+                </div>
+              </div>
+
+              <span class="task-scheme">
+                {{ task.SchemeName || 'General Task' }}
+              </span>
+
+            </div>
+
+            <div class="task-card-body">
+
+              <h5>{{ task.Subject }}</h5>
+              <p class="task-description">
+                {{ task.Description || 'No description available.' }}
+              </p>
+
+              <div class="task-meta-grid">
+
+                <div class="meta-item">
+                  <i class="bi bi-calendar3"></i>
+                  <div>
+                    <small>Created On</small>
+                    <strong>{{ task.Created_On | date:'dd MMM yyyy' }}</strong>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <i class="bi bi-clock"></i>
+                  <div>
+                    <small>Duration</small>
+                    <strong>{{ task.DurationInDays }} Day(s)</strong>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <i class="bi bi-people"></i>
+                  <div>
+                    <small>Assignments</small>
+                    <strong>{{ getAssignmentCount(task) }}</strong>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <i class="bi bi-share"></i>
+                  <div>
+                    <small>Delegations</small>
+                    <strong>{{ getDelegationCount(task) }}</strong>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <i class="bi bi-geo-alt"></i>
+                  <div>
+                    <small>Locations</small>
+                    <strong>{{ getLocationCount(task) }}</strong>
+                  </div>
+                </div>
+
+                <div class="meta-item">
+                  <i class="bi bi-list-check"></i>
+                  <div>
+                    <small>Checklists</small>
+                    <strong>{{ getChecklistCount(task) }}</strong>
+                  </div>
+                </div>
+
+              </div>
+
+              @if (activeTab === 'assigned' && task.Assignments?.length) {
+                <div class="people-section">
+                  <h6><i class="bi bi-person-check me-2"></i>Assigned To</h6>
+
+                  <div class="people-list">
+                    @for (person of task.Assignments; track person.TaskAssignmentId) {
+                      <div class="person-row">
+                        <div class="person-avatar">
+                          {{ (person.AssignedProfileName || 'U').charAt(0) }}
+                        </div>
+
+                        <div class="person-detail">
+                          <strong>{{ person.AssignedProfileName }}</strong>
+                          <small>{{ person.AssignedDesignationName || 'Officer' }}</small>
+                        </div>
+
+                        <span class="status-badge"
+                              [ngClass]="getStatusClass(person.AssignmentStatusName)">
+                          {{ person.AssignmentStatusName || 'Not Available' }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (activeTab === 'delegated' && task.Delegations?.length) {
+                <div class="people-section delegated-section">
+                  <h6><i class="bi bi-share me-2"></i>Delegation Details</h6>
+
+                  <div class="people-list">
+                    @for (person of task.Delegations; track person.TaskAssignmentId) {
+                      <div class="person-row">
+                        <div class="person-avatar delegated-avatar">
+                          {{ (person.DelegatedByName || 'U').charAt(0) }}
+                        </div>
+
+                        <div class="person-detail">
+                          <strong>{{ person.DelegatedByName }}</strong>
+                          <small>
+                            {{ person.DelegatedDesignationName || 'Officer' }}
+                          </small>
+                        </div>
+
+                        <span class="status-badge"
+                              [ngClass]="getStatusClass(person.AssignmentStatusName)">
+                          {{ person.AssignmentStatusName || 'Not Available' }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+            </div>
+
+          </article>
+        }
+
+      </div>
+    }
+
+  </section>
+
+</div>

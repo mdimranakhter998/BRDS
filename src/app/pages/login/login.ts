@@ -75,7 +75,17 @@ export class Login {
         finalize(() => this.loading.set(false))
       )
       .subscribe({
-        next: () => this.router.navigate(['/admin/dashboard']),
+        next: user => {
+          this.auth.clearSelectedPosting();
+          const roleName = user.Role?.Name;
+          const postingRoles = ['STA_Profile', 'DST_Profile', 'BLK_Profile'];
+
+          if (postingRoles.includes(roleName ?? '')) {
+            void this.router.navigate(['/select-posting']);
+          } else {
+            void this.router.navigate(['/admin/dashboard']);
+          }
+        },
         error: (err: unknown) => {
           this.error.set(apiErrorMessage(err, 'Login failed. Please try again.'));
           this.loadCaptcha();

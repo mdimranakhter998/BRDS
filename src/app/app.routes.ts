@@ -26,7 +26,7 @@ export const routes: Routes = [
       },
 
       {
-        path: 'my-tasks',
+        path: 'task-creation',
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
             .then(m => m.TaskCreation),
@@ -209,6 +209,13 @@ export const routes: Routes = [
           import('./pages/change-password/change-password')
             .then(m => m.ChangePassword)
       },
+       
+      {
+        path: 'my-tasks',
+        loadComponent: () =>
+          import('./pages/task/my-task/my-task')
+            .then(m => m.MyTask)
+      },
 
       {
         path: '',
@@ -230,6 +237,13 @@ export const routes: Routes = [
           import('./pages/public/features/public/home/home.component')
             .then(m => m.HomeComponent)
       },
+      {
+          path: 'select-posting',
+          canActivate: [authGuard],
+          loadComponent: () =>
+            import('./components/post-selection/post-selection')
+              .then(m => m.PostSelection)
+        },
 
       {
         path: 'about',

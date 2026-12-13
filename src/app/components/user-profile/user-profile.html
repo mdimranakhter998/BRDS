@@ -227,8 +227,9 @@
     </div>
 
     <div class="posting-count">
-      {{ postings.length }} Total Postings
-    </div>
+  {{ postings.length }}
+  {{ postings.length === 1 ? 'Selected Posting' : 'Available Postings' }}
+</div>
 
     <div class="posting-list" *ngIf="postings.length; else noPosting">
 
