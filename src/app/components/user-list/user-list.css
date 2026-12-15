@@ -13,8 +13,6 @@
   overflow: hidden;
 }
 
-/* HEADER */
-
 .list-header {
   min-height: 76px;
   padding: 15px 22px;
@@ -56,8 +54,6 @@
   margin: 0;
 }
 
-/* ADD USER BUTTON */
-
 .add-user-btn {
   height: 39px;
   padding: 0 17px;
@@ -79,8 +75,6 @@
   background: #09558f;
   box-shadow: 0 3px 9px rgba(18, 104, 179, 0.2);
 }
-
-/* TOOLBAR */
 
 .table-toolbar {
   padding: 15px 22px 10px;
@@ -108,8 +102,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-
-/* MATERIAL SEARCH */
 
 :host ::ng-deep .search-field .mat-mdc-form-field-subscript-wrapper {
   display: none;
@@ -140,8 +132,6 @@
   font-size: 20px;
 }
 
-/* TABLE WRAPPER */
-
 .table-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -153,8 +143,6 @@
   min-width: 1500px;
   border-collapse: collapse;
 }
-
-/* TABLE HEADER */
 
 :host ::ng-deep .user-material-table .mat-mdc-header-row {
   height: 46px;
@@ -184,8 +172,6 @@
   background: #095f94 !important;
 }
 
-/* TABLE BODY */
-
 :host ::ng-deep .user-material-table .mat-mdc-row {
   height: 58px;
   transition: background 0.2s ease;
@@ -202,8 +188,6 @@
   border-bottom: 1px solid #edf0f3;
   padding: 0 12px;
 }
-
-/* USER NAME AND AVATAR */
 
 .user-name {
   display: flex;
@@ -227,8 +211,6 @@
   font-weight: 700;
 }
 
-/* USERNAME BADGE */
-
 .username-badge {
   display: inline-block;
   padding: 5px 9px;
@@ -240,8 +222,6 @@
   letter-spacing: 0.2px;
 }
 
-/* ROLE BADGE */
-
 .role-badge {
   display: inline-block;
   padding: 5px 9px;
@@ -251,8 +231,6 @@
   font-size: 11px;
   font-weight: 600;
 }
-
-/* ASSIGN ROLE */
 
 .assign-role-cell {
   display: flex;
@@ -306,8 +284,6 @@
   opacity: 0.4;
 }
 
-/* STATUS BADGE */
-
 .status-badge {
   display: inline-block;
   padding: 6px 10px;
@@ -326,8 +302,6 @@
   color: #dc3545;
   background: #fce8e8;
 }
-
-/* STATUS TOGGLE */
 
 .status-toggle {
   display: flex;
@@ -356,8 +330,6 @@
   background: #fee2e2;
 }
 
-/* ANGULAR MATERIAL SLIDE TOGGLE */
-
 :host ::ng-deep .status-toggle .mat-mdc-slide-toggle {
   transform: scale(0.85);
   transform-origin: left center;
@@ -375,8 +347,6 @@
   background: #ffffff !important;
 }
 
-/* ACTION COLUMN */
-
 .action-heading,
 .action-cell {
   text-align: center;
@@ -385,8 +355,6 @@
 .action-cell {
   white-space: nowrap;
 }
-
-/* ACTION BUTTONS */
 
 .edit-icon-btn,
 .delete-icon-btn,
@@ -431,8 +399,6 @@
   font-size: 19px;
 }
 
-/* EMPTY STATE */
-
 .no-data-cell {
   padding: 0 !important;
   text-align: center;
@@ -462,8 +428,6 @@
   font-size: 12px;
 }
 
-/* PAGINATION */
-
 .pagination-wrapper {
   padding: 5px 12px;
   border-top: 1px solid #e9eef2;
@@ -484,8 +448,6 @@
 :host ::ng-deep .pagination-wrapper .mat-mdc-paginator-range-label {
   font-size: 12px;
 }
-
-/* RESPONSIVE */
 
 @media (max-width: 768px) {
 

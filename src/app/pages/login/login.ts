@@ -19,7 +19,6 @@ export class Login {
   readonly error = signal('');
   readonly showPassword = signal(false);
 
-  /** Success message passed in navigation state, e.g. after a password reset. */
   readonly notice = signal<string>(
     this.router.currentNavigation()?.extras.state?.['notice'] ?? ''
   );

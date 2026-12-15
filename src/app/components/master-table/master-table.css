@@ -13,8 +13,6 @@
   overflow: hidden;
 }
 
-/* HEADER */
-
 .list-header {
   min-height: 76px;
   padding: 15px 22px;
@@ -56,8 +54,6 @@
   margin: 0;
 }
 
-/* CREATE BUTTON */
-
 .create-btn {
   height: 39px;
   padding: 0 17px;
@@ -83,16 +79,12 @@
   cursor: not-allowed;
 }
 
-/* FILTERS */
-
 .filters:not(:empty) {
   padding: 15px 22px 0;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
-
-/* TOOLBAR */
 
 .table-toolbar {
   padding: 15px 22px 10px;
@@ -132,8 +124,6 @@
   white-space: nowrap;
 }
 
-/* TABLE WRAPPER */
-
 .table-wrapper {
   width: 100%;
   overflow-x: auto;
@@ -143,8 +133,6 @@
 .master-table {
   width: 100%;
 }
-
-/* TABLE HEADER - SAME BLUE COLOR */
 
 :host ::ng-deep .master-table .mat-mdc-header-row {
   height: 46px;
@@ -174,8 +162,6 @@
   background: #095f94 !important;
 }
 
-/* TABLE BODY */
-
 :host ::ng-deep .master-table .mat-mdc-row {
   height: 50px;
   transition: background 0.2s ease;
@@ -193,8 +179,6 @@
   padding: 0 12px;
 }
 
-/* STATUS BADGE */
-
 .status-badge {
   display: inline-block;
   padding: 4px 9px;
@@ -210,15 +194,11 @@
   color: #d34444;
 }
 
-/* ACTION COLUMN */
-
 .action-heading,
 .action-cell {
   text-align: center;
   white-space: nowrap;
 }
-
-/* ACTION BUTTONS */
 
 .view-btn,
 .edit-btn,
@@ -264,8 +244,6 @@
   opacity: 0.45;
 }
 
-/* EMPTY STATE */
-
 .no-data-cell {
   padding: 0 !important;
   text-align: center;
@@ -293,8 +271,6 @@
   font-size: 12px;
 }
 
-/* PAGINATION */
-
 .pagination-wrapper {
   padding: 5px 12px;
   border-top: 1px solid #e9eef2;
@@ -310,8 +286,6 @@
 :host ::ng-deep .pagination-wrapper .mat-mdc-paginator-container {
   min-height: 52px;
 }
-
-/* RESPONSIVE */
 
 @media (max-width: 768px) {
 

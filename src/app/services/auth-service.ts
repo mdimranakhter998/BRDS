@@ -14,7 +14,6 @@ import {
 } from '../core/crypto/client-crypto';
 import { publicRequest } from '../core/auth/auth-context';
 
-/** User-facing text for an error from AuthService calls. */
 export function apiErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof HttpErrorResponse) {
     if (err.status === 0) {
@@ -239,12 +238,10 @@ export class AuthService {
     return this.securePost('/Captcha/Verify', { captchaId, captchaCode });
   }
 
-  /** Sends an OTP to a registered mobile number (step 1 of forgot password). */
   sendOtp(mobile: string): Observable<string> {
     return this.securePost('/User/SendOtp', { mobile });
   }
 
-  /** Resets the password with the OTP sent by sendOtp (step 2 of forgot password). */
   resetPassword(req: {
     mobile: string;
     otp: string;
@@ -263,11 +260,6 @@ export class AuthService {
     return this.securePost('/User/ChangePassword', req);
   }
 
-  /**
-   * POSTs to a public endpoint with a fresh key exchange, as login does: every
-   * field is AES-encrypted with a new session key sent RSA-encrypted as clientKey.
-   * Emits the server's (decrypted) message on success, errors with it otherwise.
-   */
   private securePost(endpoint: string, fields: Record<string, string>): Observable<string> {
 
     return this.http.get<ApiResponse<string>>(

@@ -1,8 +1,8 @@
-import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { finalize, map, tap } from 'rxjs';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
@@ -14,6 +14,7 @@ import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ActivatedRoute } from '@angular/router';
+import { TaskCheckItem, TaskRow, distinctJoin, groupByTask } from '../task.model';
 
 const countWords = (value: string | null): number =>
   (value ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -21,60 +22,55 @@ const countWords = (value: string | null): number =>
 const maxWords = (max: number): ValidatorFn =>
   (control: AbstractControl) => countWords(control.value) > max ? { maxWords: true } : null;
 
-interface TaskAssignmentRow {
-  TaskId: number;
-  DeptId: number;
-  DeptName: string;
-  RefNo: string;
-  Subject: string;
-  Description: string;
-  SchemeId: number;
-  DurationInDays: number;
-  IsDelegated: 'Y' | 'N';
-  CategoryId: number;
-  TaskCreatedOn: string;
-  TaskCreatedByProfileId: number;
-  TaskCreatedByName: string;
-  TaskAssignmentId: number | null;
-  AssignedProfileId: number | null;
-  AssignedProfileName: string | null;
-  DelegatedProfileId: number | null;
-  DelegatedByName: string | null;
-  IsDelegatedToProfile: 'Y' | 'N' | null;
-  DelegatedOn: string | null;
-  AssignmentStatusId: number | null;
-  AssignmentStatusName: string | null;
+type TaskSort = 'newest' | 'oldest' | 'refNo' | 'subject' | 'durationAsc' | 'durationDesc';
+
+interface TaskFilters {
+  category: number | null;
+  scheme: number | null;
+  status: string | null;
+  delegated: 'Y' | 'N' | null;
+  locationType: number | null;
+  district: string | null;
+  from: string;
+  to: string;
 }
 
-interface TaskRow extends TaskAssignmentRow {
-  assignments: TaskAssignmentRow[];
+const emptyFilters = (): TaskFilters => ({
+  category: null, scheme: null, status: null, delegated: null,
+  locationType: null, district: null, from: '', to: ''
+});
+
+interface PostingOption {
+  index: number;
+  id: string | null;
+  label: string;
+  primary: boolean;
 }
 
-interface TaskCheckItem {
-  TaskCheckListId: number;
-  TaskId: number;
-  CheckListName: string;
-  TypeOfField: string;
-  Created_On: string;
+interface OfficerPostings {
+  loading: boolean;
+  error: string;
+  options: PostingOption[];
+  selected: number | null;
 }
 
-const groupByTask = (rows: TaskAssignmentRow[]): TaskRow[] => {
-  const tasks = new Map<number, TaskRow>();
-  for (const row of rows) {
-    let task = tasks.get(row.TaskId);
-    if (!task) {
-      task = { ...row, assignments: [] };
-      tasks.set(row.TaskId, task);
-    }
-    if (row.TaskAssignmentId) {
-      task.assignments.push(row);
-    }
-  }
-  return [...tasks.values()];
+const postingIdOf = (posting: any): string | null => {
+  const id = posting?.profilePostingId ?? posting?.postingProfileId ?? posting?.postingId ?? posting?.ProfilePostingId ?? posting?.Id ?? posting?.id;
+  return id === null || id === undefined ? null : String(id);
 };
 
-const distinctJoin = (values: (string | null)[]): string =>
-  [...new Set(values.filter((v): v is string => !!v?.trim()).map(v => v.trim()))].join(', ');
+const toPostingOption = (posting: any, index: number): PostingOption => {
+  const place = [posting?.districtName, posting?.blockName, posting?.panchayatName]
+    .map(v => String(v ?? '').trim())
+    .filter(Boolean)
+    .join(' / ');
+  return {
+    index,
+    id: postingIdOf(posting),
+    label: [String(posting?.designation ?? '').trim() || 'Posting', place || 'State level'].join(' — '),
+    primary: String(posting?.isPrimaryPosting ?? '').toUpperCase() === 'Y'
+  };
+};
 
 interface PlaceResult {
   display_name: string;
@@ -86,7 +82,7 @@ interface PlaceResult {
 @Component({
   selector: 'app-task-creation',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NgSelectModule, MatDatepickerModule, MasterTable],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgSelectModule, MatDatepickerModule, MasterTable],
   providers: [provideNativeDateAdapter(), { provide: MAT_DATE_LOCALE, useValue: 'en-GB' }],
   templateUrl: './task-creation.html',
   styleUrls: ['../../../components/user/user.css', './task-creation.css']
@@ -107,10 +103,25 @@ export class TaskCreation implements OnInit {
   panchayats: any[] = [];
   checklists: any[] = [];
 
+  officerPostings: Record<number, OfficerPostings> = {};
+  postingsTouched = false;
+
   readonly addressLocationId = 1;
   readonly gisLocationId = 2;
+  readonly buildingLocationId = 3;
 
   locationTypes: any[] = [];
+  buildings: any[] = [];
+
+  isLocationEnabled(id: number): boolean {
+    return id === this.addressLocationId
+      || id === this.gisLocationId
+      || (id === this.buildingLocationId && this.buildings.length > 0);
+  }
+
+  get selectedBuilding(): any | null {
+    return this.buildings.find(b => b.Id === this.f.building.value) ?? null;
+  }
 
   isSaving = false;
   showForm = false;
@@ -130,6 +141,68 @@ export class TaskCreation implements OnInit {
     { key: 'IsDelegated', label: 'Delegated', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
     { key: 'TaskCreatedOn', label: 'Created On', type: 'date' }
   ];
+
+  readonly filters = signal<TaskFilters>(emptyFilters());
+  readonly sortBy = signal<TaskSort>('newest');
+
+  readonly sortOptions: { id: TaskSort; name: string }[] = [
+    { id: 'newest', name: 'Newest first' },
+    { id: 'oldest', name: 'Oldest first' },
+    { id: 'refNo', name: 'Ref No' },
+    { id: 'subject', name: 'Subject (A–Z)' },
+    { id: 'durationAsc', name: 'Duration (shortest)' },
+    { id: 'durationDesc', name: 'Duration (longest)' }
+  ];
+
+  readonly delegatedOptions = [
+    { id: 'Y', name: 'Yes' },
+    { id: 'N', name: 'No' }
+  ];
+
+  readonly statusOptions = computed(() =>
+    [...new Set(this.list.rows().flatMap(t => t.assignments.map(a => a.AssignmentStatusName?.trim())).filter((s): s is string => !!s))].sort());
+
+  readonly districtOptions = computed(() =>
+    [...new Set(this.list.rows().map(t => t.DistrictName?.trim()).filter((s): s is string => !!s))].sort());
+
+  readonly hasFilters = computed(() => {
+    const f = this.filters();
+    return Object.values(f).some(v => v !== null && v !== '');
+  });
+
+  readonly visibleTasks = computed(() => {
+    const f = this.filters();
+    const rows = this.list.rows().filter(t =>
+      (f.category === null || t.CategoryId === f.category) &&
+      (f.scheme === null || t.SchemeId === f.scheme) &&
+      (f.status === null || t.assignments.some(a => a.AssignmentStatusName?.trim() === f.status)) &&
+      (f.delegated === null || t.IsDelegated === f.delegated) &&
+      (f.locationType === null || t.LocationId === f.locationType) &&
+      (f.district === null || t.DistrictName?.trim() === f.district) &&
+      (!f.from || (t.TaskCreatedOn ?? '').slice(0, 10) >= f.from) &&
+      (!f.to || (t.TaskCreatedOn ?? '').slice(0, 10) <= f.to)
+    );
+
+    const text = (v: string | null) => (v ?? '').trim().toLowerCase();
+    const compare: Record<TaskSort, (a: TaskRow, b: TaskRow) => number> = {
+      newest: (a, b) => text(b.TaskCreatedOn).localeCompare(text(a.TaskCreatedOn)),
+      oldest: (a, b) => text(a.TaskCreatedOn).localeCompare(text(b.TaskCreatedOn)),
+      refNo: (a, b) => text(a.RefNo).localeCompare(text(b.RefNo), undefined, { numeric: true }),
+      subject: (a, b) => text(a.Subject).localeCompare(text(b.Subject)),
+      durationAsc: (a, b) => (a.DurationInDays ?? 0) - (b.DurationInDays ?? 0),
+      durationDesc: (a, b) => (b.DurationInDays ?? 0) - (a.DurationInDays ?? 0)
+    };
+    return [...rows].sort(compare[this.sortBy()]);
+  });
+
+  setFilter<K extends keyof TaskFilters>(key: K, value: TaskFilters[K] | undefined): void {
+    this.filters.update(f => ({ ...f, [key]: value ?? (key === 'from' || key === 'to' ? '' : null) }));
+  }
+
+  resetFilters(): void {
+    this.filters.set(emptyFilters());
+    this.sortBy.set('newest');
+  }
 
   showMap = false;
   readonly picked = signal<L.LatLng | null>(null);
@@ -159,6 +232,7 @@ export class TaskCreation implements OnInit {
     block: [null],
     panchayat: [null],
     address: [''],
+    building: [null as number | null],
     latitude: [null as string | null],
     longitude: [null as string | null],
     duration: [null as number | null],
@@ -166,7 +240,6 @@ export class TaskCreation implements OnInit {
     officers: [[] as number[]]
   });
 
-  // Only used to compute the duration; start/end dates are not sent to the API.
   readonly durationRange = this.fb.group({
     start: [null as Date | null],
     end: [null as Date | null]
@@ -226,23 +299,41 @@ export class TaskCreation implements OnInit {
     this.master.getLocation(this.deptId).subscribe(res =>
       this.locationTypes = [...(res.data ?? [])].sort((a, b) => a.Id - b.Id));
     this.master.getDistrictList().subscribe(res => this.districts = res.data ?? []);
+    this.loadBuildings();
+  }
+
+  private loadBuildings(): void {
+    this.master.getAssetTypeList(this.deptId).subscribe(res => {
+      const buildingType = (res.data ?? []).find(t => String(t.Name).trim().toLowerCase() === 'building');
+      if (!buildingType) {
+        return;
+      }
+      this.master.getAssetList(this.deptId, String(buildingType.AssetTypeId)).subscribe({
+        next: assets => this.buildings = (assets.data ?? [])
+          .filter(b => b.IsActive !== 'N')
+          .map(b => ({ ...b, label: [b.Name, b.DistrictName].filter(Boolean).join(' — ') })),
+        error: () => this.buildings = []
+      });
+    });
   }
 
   updateValidators(): void {
-    const delegated = !!this.f.isDelegated.value;
-    const byAddress = delegated && this.f.locationType.value === this.addressLocationId;
-    const byGis = delegated && this.f.locationType.value === this.gisLocationId;
+    const type = this.f.locationType.value;
+    const byAddress = type === this.addressLocationId;
+    const byGis = type === this.gisLocationId;
+    const byBuilding = type === this.buildingLocationId;
 
     const rules: Record<string, boolean> = {
       district: byAddress,
       block: byAddress,
       panchayat: byAddress,
       address: byAddress,
+      building: byBuilding,
       latitude: byGis,
       longitude: byGis,
-      duration: delegated,
-      checklist: delegated,
-      officers: delegated
+      duration: true,
+      checklist: true,
+      officers: true
     };
 
     const empty: Record<string, any> = { address: '', checklist: [], officers: [] };
@@ -260,10 +351,6 @@ export class TaskCreation implements OnInit {
     if (!byAddress) {
       this.blocks = [];
       this.panchayats = [];
-    }
-
-    if (!delegated) {
-      this.durationRange.reset();
     }
   }
 
@@ -293,7 +380,6 @@ export class TaskCreation implements OnInit {
     this.clearSearch();
   }
 
-  // Nominatim's usage policy forbids search-as-you-type, so this runs on Enter / button click only.
   searchPlace(): void {
     const query = this.searchText().trim();
     if (!query || this.searching()) {
@@ -309,7 +395,6 @@ export class TaskCreation implements OnInit {
         q: query,
         format: 'jsonv2',
         countrycodes: 'in',
-        // Prefer (but do not restrict to) results inside Bihar.
         viewbox: '83.3,27.5,88.3,24.3',
         limit: '6',
         'accept-language': 'en'
@@ -484,12 +569,80 @@ export class TaskCreation implements OnInit {
   clearForm(): void {
     this.showPreview = false;
     this.form.reset({ isDelegated: false, locationType: this.addressLocationId, checklist: [], officers: [] });
+    this.officerPostings = {};
+    this.postingsTouched = false;
     this.updateValidators();
   }
 
+  get selectedOfficerIds(): number[] {
+    return this.f.officers.value ?? [];
+  }
+
+  officerLabel(id: number): string {
+    return this.officers.find(o => o.Id === id)?.label ?? String(id);
+  }
+
+  syncPostings(): void {
+    const selected = this.selectedOfficerIds;
+
+    Object.keys(this.officerPostings)
+      .map(Number)
+      .filter(id => !selected.includes(id))
+      .forEach(id => delete this.officerPostings[id]);
+
+    selected
+      .filter(id => !this.officerPostings[id])
+      .forEach(id => this.loadPostings(id));
+  }
+
+  loadPostings(id: number): void {
+    const state: OfficerPostings = { loading: true, error: '', options: [], selected: null };
+    this.officerPostings[id] = state;
+
+    this.master.getUserProfilePosting(this.deptId, id).subscribe({
+      next: res => {
+        if (this.officerPostings[id] !== state) {
+          return;
+        }
+        const profile = Array.isArray(res.data) ? res.data[0] : res.data;
+        const options = ((profile?.profilePostings ?? []) as any[]).map(toPostingOption);
+        state.loading = false;
+        state.options = options;
+        state.selected = (options.find(o => o.primary) ?? options[0])?.index ?? null;
+        state.error = options.length ? '' : 'No posting found for this officer.';
+      },
+      error: err => {
+        if (this.officerPostings[id] !== state) {
+          return;
+        }
+        state.loading = false;
+        state.error = err?.error?.message || 'Could not load postings.';
+      }
+    });
+  }
+
+  selectedPosting(id: number): PostingOption | null {
+    const state = this.officerPostings[id];
+    return state?.options.find(o => o.index === state.selected) ?? null;
+  }
+
+  get postingsReady(): boolean {
+    return this.selectedOfficerIds.every(id => !this.officerPostings[id]?.loading && !!this.selectedPosting(id));
+  }
+
+  private userPostingId(): string | null {
+    const postings = (this.auth.user() as any)?.Posting;
+    if (!Array.isArray(postings) || !postings.length) {
+      return null;
+    }
+    const primary = postings.find(p => String(p?.IsPrimaryPosting ?? p?.isPrimaryPosting ?? '').toUpperCase() === 'Y') ?? postings[0];
+    return postingIdOf(primary);
+  }
+
   openPreview(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || !this.postingsReady) {
       this.form.markAllAsTouched();
+      this.postingsTouched = true;
       return;
     }
 
@@ -513,36 +666,47 @@ export class TaskCreation implements OnInit {
       }
     ];
 
-    if (v.isDelegated) {
-      const location = v.locationType === this.gisLocationId
+    const building = this.selectedBuilding;
+    const location =
+      v.locationType === this.gisLocationId
         ? [
             { label: 'Latitude', value: v.latitude ?? '' },
             { label: 'Longitude', value: v.longitude ?? '' }
           ]
-        : [
-            { label: 'District', value: nameOf(this.districts, 'Code', v.district) },
-            { label: 'Block', value: nameOf(this.blocks, 'BlockCode', v.block) },
-            { label: 'Panchayat', value: nameOf(this.panchayats, 'Code', v.panchayat) },
-            { label: 'Address', value: v.address ?? '', full: true }
-          ];
+        : v.locationType === this.buildingLocationId
+          ? [
+              { label: 'Building', value: building?.Name ?? '' },
+              { label: 'District', value: building?.DistrictName ?? '' },
+              { label: 'Block', value: building?.BlockName ?? '' },
+              { label: 'Address', value: building?.Address ?? '', full: true }
+            ]
+          : [
+              { label: 'District', value: nameOf(this.districts, 'Code', v.district) },
+              { label: 'Block', value: nameOf(this.blocks, 'BlockCode', v.block) },
+              { label: 'Panchayat', value: nameOf(this.panchayats, 'Code', v.panchayat) },
+              { label: 'Address', value: v.address ?? '', full: true }
+            ];
 
-      this.previewSections.push(
-        {
-          title: 'Task Location',
-          icon: 'fa-solid fa-location-dot',
-          items: [{ label: 'Location Type', value: nameOf(this.locationTypes, 'Id', v.locationType) }, ...location]
-        },
-        {
-          title: 'Assignment',
-          icon: 'fa-solid fa-user-check',
-          items: [
-            { label: 'Task Duration', value: `${v.duration} day${v.duration === 1 ? '' : 's'}${dates}` },
-            { label: 'Task Checklist', value: (v.checklist ?? []).map(id => nameOf(this.checklists, 'Id', id)).join(', ') },
-            { label: 'Assigned Officers', value: this.officers.filter(o => (v.officers ?? []).includes(o.Id)).map(o => o.label).join(', ') }
-          ]
-        }
-      );
-    }
+    this.previewSections.push(
+      {
+        title: 'Task Location',
+        icon: 'fa-solid fa-location-dot',
+        items: [{ label: 'Location Type', value: nameOf(this.locationTypes, 'Id', v.locationType) }, ...location]
+      },
+      {
+        title: 'Assignment',
+        icon: 'fa-solid fa-user-check',
+        items: [
+          { label: 'Task Duration', value: `${v.duration} day${v.duration === 1 ? '' : 's'}${dates}` },
+          { label: 'Task Checklist', value: (v.checklist ?? []).map(id => nameOf(this.checklists, 'Id', id)).join(', ') },
+          {
+            label: 'Assigned Officers',
+            value: (v.officers ?? []).map(id => `${this.officerLabel(id)} — ${this.selectedPosting(id)?.label ?? ''}`).join('\n'),
+            full: true
+          }
+        ]
+      }
+    );
 
     console.log('Task Creation Payload:', this.buildPayload());
 
@@ -554,16 +718,18 @@ export class TaskCreation implements OnInit {
     const v = this.form.getRawValue();
     const user = this.auth.user();
 
+    const byAddress = v.locationType === this.addressLocationId;
     const byGis = v.locationType === this.gisLocationId;
+    const byBuilding = v.locationType === this.buildingLocationId;
     const toId = (value: unknown) => value === null || value === undefined ? null : String(value).trim();
 
     const location = {
       locationId: String(v.locationType),
-      districtId: byGis ? null : toId(v.district),
-      blockId: byGis ? null : toId(v.block),
-      panchayatId: byGis ? null : toId(v.panchayat),
+      districtId: byAddress ? toId(v.district) : null,
+      blockId: byAddress ? toId(v.block) : null,
+      panchayatId: byAddress ? toId(v.panchayat) : null,
       villageId: null,
-      assetId: null,
+      assetId: byBuilding ? toId(v.building) : null,
       lat: byGis ? v.latitude : null,
       lng: byGis ? v.longitude : null
     };
@@ -571,6 +737,7 @@ export class TaskCreation implements OnInit {
     return {
       deptId: this.deptId,
       profileId: String(user?.Id ?? ''),
+      postingProfileId: this.userPostingId(),
       subject: v.subject ?? '',
       description: v.description ?? '',
       schemeId: String(v.scheme ?? ''),
@@ -579,8 +746,11 @@ export class TaskCreation implements OnInit {
       categoryId: String(v.category ?? ''),
       created_AppType: 'W',
       created_BrowserType: this.browserName(),
-      assignmentProfileIds: (v.officers ?? []).map(id => ({ profileId: String(id) })),
-      locations: v.isDelegated ? [location] : [],
+      assignmentProfileIds: (v.officers ?? []).map(id => ({
+        profileId: String(id),
+        postingProfileId: this.selectedPosting(id)?.id ?? null
+      })),
+      locations: [location],
       checkListIds: (v.checklist ?? []).map(id => ({ checkListId: String(id) }))
     };
   }

@@ -16,7 +16,6 @@
 
       private apiUrl = environment.apiUrl;
 
-      // Get Client Key
       private getClientKey(): string {
 
         const clientKey = this.auth.clientKey;
@@ -30,7 +29,6 @@
         return clientKey;
       }
 
-      // Common Headers
       private getHeaders(): HttpHeaders {
 
         return new HttpHeaders({
@@ -40,21 +38,6 @@
         });
       }
 
-      // Encrypt Complete Request Payload
-      // private encryptPayload(
-      //   payload: Record<string, any> = {}
-      // ): Record<string, any> {
-
-      //   const encryptedPayload: Record<string, any> = {
-      //     clientKey: this.getClientKey()
-      //   };
-
-      //   Object.keys(payload).forEach(key => {
-      //     encryptedPayload[key] = this.encryptValue(payload[key]);
-      //   });
-
-      //   return encryptedPayload;
-      // }
 private encryptPayload(
   payload: Record<string, any> = {}
 ): Record<string, any> {
@@ -69,23 +52,7 @@ private encryptPayload(
 
   return encryptedPayload;
 }
-      // private encryptValue(value: any): any {
-      //   if (value === null || value === undefined) {
-      //     return value;
-      //   }
 
-      //   if (Array.isArray(value)) {
-      //     return value.map(item => this.encryptValue(item));
-      //   }
-
-      //   if (typeof value === 'object') {
-      //     return Object.fromEntries(
-      //       Object.entries(value).map(([key, item]) => [key, this.encryptValue(item)])
-      //     );
-      //   }
-
-      //   return this.auth.encrypt(value);
-      // }
 private encryptValue(value: any): any {
 
   if (value === null || value === undefined) {
@@ -107,7 +74,6 @@ private encryptValue(value: any): any {
 
   return this.auth.encrypt(value);
 } 
-      // Decrypt API Response
       private decryptResponse<T>(
         response: ApiResponse
       ): ApiResponse<T> {
@@ -115,7 +81,6 @@ private encryptValue(value: any): any {
         let decryptedMessage = response.message;
         let decryptedData: any = response.data;
 
-        // Decrypt Message
         if (
           typeof response.message === 'string' &&
           response.message !== ''
@@ -137,7 +102,6 @@ private encryptValue(value: any): any {
           }
         }
 
-        // Decrypt Data
         if (
           response.data !== null &&
           response.data !== undefined &&
@@ -168,7 +132,6 @@ private encryptValue(value: any): any {
         };
       }
 
-      // Common GET
       private get<T>(
         endpoint: string,
         params: Record<string, string> = {}
@@ -190,7 +153,6 @@ private encryptValue(value: any): any {
         );
       }
 
-      // Common POST
       private post<T>(
         endpoint: string,
         payload: Record<string, any> = {},
@@ -235,10 +197,6 @@ private encryptValue(value: any): any {
       )
     );
   }
-
-      // =====================================
-      // MASTER API METHODS
-      // =====================================
 
       getDistrictList(): Observable<ApiResponse<any[]>> {
         return this.get<any[]>(
@@ -393,6 +351,22 @@ private encryptValue(value: any): any {
         );
       }
 
+      getAssetTypeList(deptId: string): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetAssetTypeList',
+          { deptId }
+        );
+      }
+
+      getAssetList(deptId: string, assetTypeId: string): Observable<ApiResponse<any[]>> {
+
+        return this.post<any[]>(
+          '/Master/GetAssetList',
+          { deptId, assetTypeId }
+        );
+      }
+
       getTaskCategory(): Observable<ApiResponse<any[]>> {
 
         return this.get<any[]>(
@@ -412,6 +386,14 @@ private encryptValue(value: any): any {
 
         return this.post<any[]>(
           '/Task/GetTaskCheckList',
+          { deptId, taskId }
+        );
+      }
+
+      getTaskReport(deptId: string, taskId: string): Observable<ApiResponse<any>> {
+
+        return this.post<any>(
+          '/Task/GetTaskDetailsWithDocs',
           { deptId, taskId }
         );
       }
@@ -440,7 +422,6 @@ private encryptValue(value: any): any {
       '/UserProfile/GetUserProfileList'
     );
   }
-  // Get User Profile By ID
   getUserProfileById(
     userId: string
   ): Observable<ApiResponse<any>> {
@@ -452,7 +433,6 @@ private encryptValue(value: any): any {
 
     return this.get<any>(endpoint);
   }
-  // Update User Profile
   updateUserProfile(
     payload: Record<string, any>
   ): Observable<ApiResponse<any>> {
@@ -463,7 +443,6 @@ private encryptValue(value: any): any {
     );
   }
 
-  // Delete User Profile
   deleteUserProfile(
     id: string | number
   ): Observable<ApiResponse<any>> {
@@ -473,7 +452,6 @@ private encryptValue(value: any): any {
       { id: String(id) }
     );
   }
-  // Get User Profile Posting Details
   getUserProfilePosting(
     deptId: number | string,
     profileId: number | string
@@ -485,40 +463,6 @@ private encryptValue(value: any): any {
     return this.get<any>(endpoint);
   }
 
-
-//   addProfilePosting(
-//   payload: Record<string, any>[]
-// ): Observable<ApiResponse<any>> {
-
-//   const requestPayload = payload.map(item => {
-
-//     const encryptedItem: Record<string, any> = {};
-
-//     Object.keys(item).forEach(key => {
-//       const value = item[key];
-
-//       encryptedItem[key] =
-//         value !== null && value !== undefined
-//           ? this.auth.encrypt(value)
-//           : value;
-//     });
-
-//     return encryptedItem;
-//   });
-
-//   return this.http.post<ApiResponse>(
-//     `${this.apiUrl}/User/AddProfilePosting`,
-//     requestPayload,
-//     {
-//       headers: this.getHeaders()
-//     }
-//   ).pipe(
-//     map(response => this.decryptResponse<any>(response)),
-//     catchError(err =>
-//       throwError(() => this.auth.decryptError(err))
-//     )
-//   );
-// }
 addProfilePosting(
   payload: Record<string, any>[]
 ): Observable<ApiResponse<any>> {

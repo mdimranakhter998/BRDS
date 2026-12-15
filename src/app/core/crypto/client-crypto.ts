@@ -19,7 +19,6 @@ interface EncryptedPayload {
   ts: string;
 }
 
-// Generate Session Key
 export function generateSessionKey(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -30,7 +29,6 @@ export function generateSessionKey(): string {
   ).join('');
 }
 
-// RSA Encryption
 export function rsaEncrypt(
   plainText: string,
   publicKeyPem: string
@@ -50,7 +48,6 @@ export function rsaEncrypt(
   return forge.util.encode64(encrypted);
 }
 
-// AES Encryption
 export function aesEncrypt(
   plainText: string,
   key: string
@@ -94,7 +91,6 @@ export function aesEncrypt(
   );
 }
 
-// AES Decryption - Object, Array and String Support
 export function aesDecrypt<T = any>(
   cipherText: string,
   key: string
@@ -140,7 +136,6 @@ export function aesDecrypt<T = any>(
     decipher.output.getBytes()
   );
 
-  // Automatically return Object, Array, Number or String
   try {
     return JSON.parse(decryptedText) as T;
   } catch {
@@ -148,7 +143,6 @@ export function aesDecrypt<T = any>(
   }
 }
 
-// HMAC SHA256
 function hmacHex(
   data: string,
   keyBytes: string
@@ -162,7 +156,6 @@ function hmacHex(
   return hmac.digest().toHex();
 }
 
-// URL Safe Base64
 function toUrlSafe(b64: string): string {
   return b64
     .replace(/=+$/, '')
@@ -184,7 +177,6 @@ function fromUrlSafe(s: string): string {
   );
 }
 
-// UTC Timestamp
 function utcTimestamp(): string {
 
   const d = new Date();

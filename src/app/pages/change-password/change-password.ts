@@ -27,7 +27,6 @@ export class ChangePassword {
   readonly success = signal('');
   readonly showPassword = signal(false);
 
-  /** The logged-in user's mobile; when present the field is locked to it. */
   private readonly userMobile = this.auth.user()?.MobileNo?.trim() ?? '';
 
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -63,7 +62,6 @@ export class ChangePassword {
       });
   }
 
-  /** Clears the password fields (the mobile is kept). */
   clear(clearMessages = true): void {
     const mobile = this.form.getRawValue().mobile;
     this.form.reset({ mobile });

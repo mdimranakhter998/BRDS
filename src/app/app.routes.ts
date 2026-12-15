@@ -77,7 +77,6 @@ export const routes: Routes = [
             .then(m => m.UserPosting)
       },
 
-      // MASTER
       {
         path: 'master',
         children: [
@@ -185,13 +184,19 @@ export const routes: Routes = [
         ]
       },
 
-      // TASK MANAGEMENT
       {
         path: 'tasks/new',
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
             .then(m => m.TaskCreation),
         data: { mode: 'create' }
+      },
+
+      {
+        path: 'tasks/report',
+        loadComponent: () =>
+          import('./pages/task/task-report/task-report')
+            .then(m => m.TaskReport)
       },
 
       {
@@ -202,7 +207,6 @@ export const routes: Routes = [
         data: { mode: 'list' }
       },
 
-      // CHANGE PASSWORD
       {
         path: 'change-password',
         loadComponent: () =>
@@ -225,7 +229,6 @@ export const routes: Routes = [
     ]
   },
 
-  // PUBLIC LAYOUT
   {
     path: '',
     component: PublicLayoutComponent,
