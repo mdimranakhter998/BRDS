@@ -1,0 +1,293 @@
+<div class="user-page container-fluid">
+
+  <div class="summary-cards">
+    <button type="button" class="summary-card total" [class.active]="statusFilter() === null" (click)="statusFilter.set(null)">
+      <span class="card-icon"><i class="fa-solid fa-list-check"></i></span>
+      <span class="card-text">
+        <span class="card-label">Total Tasks</span>
+        <span class="card-value">{{ loading() ? '…' : summary().total }}</span>
+      </span>
+    </button>
+
+    <button type="button" class="summary-card completed" [class.active]="statusFilter() === 'completed'" (click)="setStatusFilter('completed')">
+      <span class="card-icon"><i class="fa-solid fa-circle-check"></i></span>
+      <span class="card-text">
+        <span class="card-label">Completed</span>
+        <span class="card-value">{{ loading() ? '…' : summary().completed }}</span>
+      </span>
+    </button>
+
+    <button type="button" class="summary-card in-progress" [class.active]="statusFilter() === 'in-progress'" (click)="setStatusFilter('in-progress')">
+      <span class="card-icon"><i class="fa-solid fa-spinner"></i></span>
+      <span class="card-text">
+        <span class="card-label">In Progress</span>
+        <span class="card-value">{{ loading() ? '…' : summary().inProgress }}</span>
+      </span>
+    </button>
+
+    <button type="button" class="summary-card pending" [class.active]="statusFilter() === 'pending'" (click)="setStatusFilter('pending')">
+      <span class="card-icon"><i class="fa-solid fa-hourglass-half"></i></span>
+      <span class="card-text">
+        <span class="card-label">Pending</span>
+        <span class="card-value">{{ loading() ? '…' : summary().pending }}</span>
+      </span>
+    </button>
+
+    <button type="button" class="summary-card overdue" [class.active]="statusFilter() === 'overdue'" (click)="setStatusFilter('overdue')">
+      <span class="card-icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+      <span class="card-text">
+        <span class="card-label">Overdue</span>
+        <span class="card-value">{{ loading() ? '…' : summary().overdue }}</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="master-container">
+
+    <div class="list-header">
+      <div class="header-title">
+        <div class="title-icon">
+          <i class="fa-solid fa-chart-column"></i>
+        </div>
+        <div>
+          <h3>Task Report</h3>
+          <p>Checklist-wise submissions for every task</p>
+        </div>
+      </div>
+
+      <button type="button" class="create-btn" [disabled]="loading()" (click)="load()">
+        <i class="fa-solid fa-rotate"></i>
+        <span>Refresh</span>
+      </button>
+    </div>
+
+    <div class="table-toolbar">
+      <div class="input-group search-field">
+        <span class="input-group-text">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search ref no, subject, officer..."
+          aria-label="Search"
+          [value]="searchTerm()"
+          (input)="search($any($event.target).value)">
+        @if (searchTerm()) {
+          <button type="button" class="btn btn-outline-secondary" aria-label="Clear search" (click)="search('')">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        }
+      </div>
+
+      <div class="record-info">
+        @if (statusFilter(); as s) {
+          <button type="button" class="filter-chip" (click)="statusFilter.set(null)">
+            {{ s === 'overdue' ? 'Overdue' : statusLabel(s) }}
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        }
+        <i class="fa-solid fa-list"></i>
+        <span>{{ dataSource.filteredData.length }} Records</span>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <mat-progress-bar [mode]="totalToLoad() ? 'determinate' : 'indeterminate'" [value]="totalToLoad() ? loaded() / totalToLoad() * 100 : 0" />
+      @if (totalToLoad()) {
+        <div class="loading-note">Loading reports… {{ loaded() }} of {{ totalToLoad() }} tasks</div>
+      }
+    }
+
+    @if (error()) {
+      <div class="report-notice error">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        {{ error() }}
+      </div>
+    }
+
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="dataSource" matSort matSortDisableClear class="master-table report-table">
+
+        <ng-container matColumnDef="serial">
+          <th mat-header-cell *matHeaderCellDef>S.No.</th>
+          <td mat-cell *matCellDef="let row; let i = index">
+            {{ (paginator()?.pageIndex ?? 0) * (paginator()?.pageSize ?? 10) + i + 1 }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="refNo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Ref No</th>
+          <td mat-cell *matCellDef="let row" class="text-nowrap">{{ row.refNo || '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="subject">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Subject</th>
+          <td mat-cell *matCellDef="let row" class="subject-cell" [title]="row.subject">{{ row.subject || '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="assignedTo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Assigned To</th>
+          <td mat-cell *matCellDef="let row">{{ row.assignedTo || '-' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="dueOn">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Due On</th>
+          <td mat-cell *matCellDef="let row" class="text-nowrap" [class.overdue-text]="row.overdue">
+            {{ row.dueOn ? (row.dueOn | date: 'dd/MM/yyyy') : '-' }}
+            @if (row.overdue) {
+              <span class="overdue-tag">Overdue</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status-chip" [ngClass]="row.status">{{ statusLabel(row.status) }}</span>
+            <div class="status-count">{{ row.done }} / {{ row.total }} done</div>
+          </td>
+        </ng-container>
+
+        @for (col of checklistColumns(); track col.key) {
+          <ng-container [matColumnDef]="col.key">
+            <th mat-header-cell *matHeaderCellDef class="checklist-head">
+              <i [class]="fieldIcon(col.type)"></i>
+              {{ col.name }}
+            </th>
+            <td mat-cell *matCellDef="let row" class="checklist-cell">
+              @switch (cell(row, col.key).state) {
+                @case ('na') {
+                  <span class="cell-na">NA</span>
+                }
+                @case ('pending') {
+                  <span class="cell-pending"><i class="fa-regular fa-clock"></i> Pending</span>
+                }
+                @default {
+                  @if (cell(row, col.key).documents.length) {
+                    <div class="cell-docs">
+                      @for (doc of cell(row, col.key).documents.slice(0, 3); track $index) {
+                        <button type="button" class="doc-thumb" [title]="doc.name" (click)="openViewer(row, col, doc)">
+                          @if (doc.kind === 'image') {
+                            <img [src]="thumbnail(doc)" [alt]="doc.name" loading="lazy">
+                          } @else {
+                            <i [class]="docIcon(doc)"></i>
+                          }
+                        </button>
+                      }
+                      @if (cell(row, col.key).documents.length > 3) {
+                        <button type="button" class="doc-thumb more" (click)="openViewer(row, col, cell(row, col.key).documents[3])">
+                          +{{ cell(row, col.key).documents.length - 3 }}
+                        </button>
+                      }
+                    </div>
+                  }
+                  @for (r of cell(row, col.key).responses; track $index) {
+                    <div class="cell-remark" [title]="r">{{ r }}</div>
+                  }
+                  @if (!cell(row, col.key).documents.length && !cell(row, col.key).responses.length) {
+                    <span class="cell-done"><i class="fa-solid fa-circle-check"></i> Done</span>
+                  }
+                }
+              }
+            </td>
+          </ng-container>
+        }
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="no-data-cell" [attr.colspan]="displayedColumns().length">
+            <div class="empty-state">
+              @if (loading()) {
+                <p>Loading...</p>
+              } @else {
+                <i class="fa-regular fa-folder-open"></i>
+                <h4>{{ searchTerm() || statusFilter() ? 'No matching tasks' : 'No tasks found' }}</h4>
+              }
+            </div>
+          </td>
+        </tr>
+
+      </table>
+    </div>
+
+    <div class="pagination-wrapper">
+      <mat-paginator
+        [pageSize]="10"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        [showFirstLastButtons]="true"
+        aria-label="Pagination">
+      </mat-paginator>
+    </div>
+
+  </div>
+
+  @if (viewing(); as v) {
+    <div class="viewer-overlay" (click)="closeViewer()">
+      <div class="viewer-modal" role="dialog" aria-modal="true" [attr.aria-label]="v.doc.name" (click)="$event.stopPropagation()">
+
+        <div class="viewer-header">
+          <div class="viewer-title">
+            <h4><i [class]="docIcon(v.doc)"></i> {{ v.doc.name }}</h4>
+            <small>{{ v.title }}</small>
+          </div>
+          <button type="button" class="viewer-close" aria-label="Close" (click)="closeViewer()">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="viewer-body">
+          @if (viewError()) {
+            <div class="viewer-message">{{ viewError() }}</div>
+          } @else if (viewUrl(); as url) {
+            @switch (v.doc.kind) {
+              @case ('image') {
+                <img [src]="url" [alt]="v.doc.name">
+              }
+              @case ('pdf') {
+                <iframe [src]="url" [title]="v.doc.name"></iframe>
+              }
+              @case ('video') {
+                <video [src]="url" controls autoplay></video>
+              }
+              @default {
+                <div class="viewer-message">
+                  <i class="fa-solid fa-file"></i>
+                  This file type cannot be previewed. Use Download to open it.
+                </div>
+              }
+            }
+          }
+        </div>
+
+        <div class="viewer-footer">
+          <span class="viewer-count">
+            @if (v.docs.length > 1) {
+              {{ v.docs.indexOf(v.doc) + 1 }} of {{ v.docs.length }}
+            }
+          </span>
+          <div class="action-buttons">
+            @if (v.docs.length > 1) {
+              <button type="button" class="btn-clear" (click)="step(-1)">
+                <i class="fa-solid fa-chevron-left"></i>
+                Previous
+              </button>
+              <button type="button" class="btn-clear" (click)="step(1)">
+                Next
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            }
+            <button type="button" class="btn-submit" [disabled]="!viewUrl()" (click)="download()">
+              <i class="fa-solid fa-download"></i>
+              Download
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  }
+
+</div>

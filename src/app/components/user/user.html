@@ -26,7 +26,6 @@
 
     <form [formGroup]="userForm" (ngSubmit)="saveUser()">
 
-      <!-- PERSONAL INFORMATION -->
       <section class="form-section">
 
         <div class="form-section-title">
@@ -38,7 +37,6 @@
 
         <div class="row g-3 form-grid">
 
-          <!-- Name -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Full Name <span>*</span></label>
 
@@ -59,7 +57,6 @@
             </div>
           </div>
 
-          <!-- Gender -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Gender <span>*</span></label>
 
@@ -80,7 +77,6 @@
             </div>
           </div>
 
-          <!-- Date of Birth -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Date of Birth <span>*</span></label>
 
@@ -127,7 +123,6 @@
             </mat-form-field>
           </div>
 
-          <!-- Email -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Official Email Address <span>*</span></label>
 
@@ -147,7 +142,6 @@
             </div>
           </div>
 
-          <!-- Phone -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Phone Number <span>*</span></label>
 
@@ -168,7 +162,6 @@
             </div>
           </div>
 
-          <!-- Alternative Phone -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Alternative Phone <small>(Optional)</small></label>
 
@@ -189,7 +182,6 @@
             </div>
           </div>
 
-          <!-- Aadhaar -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Aadhaar Number <span>*</span></label>
 
@@ -228,7 +220,6 @@
         </div>
       </section>
 
-      <!-- OFFICIAL INFORMATION -->
       <section class="form-section">
 
         <div class="form-section-title">
@@ -240,7 +231,6 @@
 
         <div class="row g-3 form-grid">
 
-          <!-- Department -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Department <span>*</span></label>
 
@@ -264,7 +254,6 @@
             </div>
           </div>
 
-          <!-- Designation -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Designation <span>*</span></label>
 
@@ -287,7 +276,6 @@
             </div>
           </div>
 
-          <!-- Employment Type -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Employment Type <span>*</span></label>
 
@@ -308,7 +296,6 @@
             </div>
           </div>
 
-          <!-- District -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>District <span>*</span></label>
 
@@ -333,7 +320,6 @@
             </div>
           </div>
 
-          <!-- Block -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Block <span>*</span></label>
 
@@ -357,7 +343,6 @@
             </div>
           </div>
 
-          <!-- Panchayat -->
           <div class="col-12 col-md-6 col-lg-4">
             <label>Panchayat <span>*</span></label>
 
@@ -383,7 +368,6 @@
         </div>
       </section>
 
-      <!-- FORM ACTIONS -->
       <div class="form-actions">
 
         <div class="required-note">
@@ -421,7 +405,6 @@
     </form>
   </div>
 
-  <!-- USER LIST -->
   <app-user-list
     *ngIf="!showForm"
     [users]="users"

@@ -33,7 +33,6 @@ export class ForgotPassword {
   readonly showPassword = signal(false);
   readonly resendIn = signal(0);
 
-  /** The number the OTP was sent to, masked for display: ******1234 */
   private readonly mobile = signal('');
   readonly maskedMobile = computed(() => '******' + this.mobile().slice(-4));
 

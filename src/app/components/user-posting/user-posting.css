@@ -6,8 +6,6 @@
   color: #26364b;
 }
 
-/* PAGE HEADING */
-
 .page-heading {
   display: flex;
   justify-content: space-between;
@@ -66,8 +64,6 @@
   color: #1766ae;
 }
 
-/* SECTION CARD */
-
 .section-card {
   background: #fff;
   border: 1px solid #e8edf4;
@@ -100,8 +96,6 @@
   font-size: 12px;
   margin: 0;
 }
-
-/* USER INFORMATION */
 
 .user-info-grid {
   display: grid;
@@ -169,8 +163,6 @@
   white-space: nowrap;
 }
 
-/* BADGES */
-
 .posting-badge {
   display: inline-block;
   padding: 6px 11px;
@@ -195,8 +187,6 @@
   font-weight: 700;
   white-space: nowrap;
 }
-
-/* TABLE */
 
 .assignment-table {
   width: 100%;
@@ -252,8 +242,6 @@
   white-space: nowrap;
 }
 
-/* ADDITIONAL POSTING CHECKBOX */
-
 .additional-toggle {
   background: #f7faff;
   border: 1px solid #e3ebf5;
@@ -302,8 +290,6 @@
   margin-top: 5px;
   line-height: 1.5;
 }
-
-/* ADDITIONAL POSTING FORM */
 
 .assignment-form {
   border: 1px solid #e8edf4;
@@ -359,8 +345,6 @@
   color: #e04b4b;
 }
 
-/* NG SELECT */
-
 .assignment-form .ng-select {
   font-size: 12px;
 }
@@ -413,8 +397,6 @@
   font-weight: 600;
 }
 
-/* FORM BUTTONS */
-
 .form-buttons {
   display: flex;
   justify-content: flex-end;
@@ -463,8 +445,6 @@
   cursor: not-allowed;
 }
 
-/* EDIT AND REMOVE BUTTONS */
-
 .action-btn {
   width: 32px;
   height: 32px;
@@ -495,8 +475,6 @@
   background: #fff0f0;
   border-color: #edcaca;
 }
-
-/* ACTIVE / INACTIVE TOGGLE SWITCH */
 
 .posting-status-control,
 .status-switch-wrapper {
@@ -583,8 +561,6 @@
   cursor: not-allowed;
 }
 
-/* ACTIVE / INACTIVE BADGES */
-
 .posting-status-badge {
   display: inline-flex;
   align-items: center;
@@ -612,8 +588,6 @@
   font-size: 12px;
 }
 
-/* OLD STATUS CLASS SUPPORT */
-
 .status-label {
   font-size: 12px;
   font-weight: 600;
@@ -628,8 +602,6 @@
 .status-inactive {
   color: #dc2626;
 }
-
-/* POSTING LIST SCROLL */
 
 .posting-list-scroll {
   max-height: 420px;
@@ -664,8 +636,6 @@
   margin-bottom: 0;
 }
 
-/* STICKY TABLE HEADER */
-
 .posting-list-scroll .assignment-table thead th {
   position: sticky;
   top: 0;
@@ -673,8 +643,6 @@
   background: #0b6da7;
   color: #fff;
 }
-
-/* POSTING SUMMARY */
 
 .posting-summary {
   display: flex;
@@ -692,8 +660,6 @@
   font-size: 15px;
   margin-left: 7px;
 }
-
-/* BOTTOM ACTIONS */
 
 .bottom-actions {
   display: flex;
@@ -716,28 +682,20 @@
   margin-left: 5px;
 }
 
-/* LOADING STATE */
-
 .assignment-form .ng-select.ng-select-disabled .ng-select-container {
   background: #f5f7fa;
   cursor: not-allowed;
 }
 
-/* TABLE EMPTY / LOADING */
-
 .assignment-table tbody tr td {
   transition: background .2s ease;
 }
-
-/* RESPONSIVE TABLET */
 
 @media (max-width: 1100px) {
   .user-info-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
-/* RESPONSIVE MOBILE */
 
 @media (max-width: 767px) {
   .section-card {
@@ -757,8 +715,6 @@
     gap: 7px;
   }
 }
-
-/* SMALL MOBILE */
 
 @media (max-width: 576px) {
   .assign-role-page {
@@ -913,8 +869,6 @@
     left: 26px;
   }
 }
-
-/* EXTRA SMALL MOBILE */
 
 @media (max-width: 380px) {
   .assign-role-page {

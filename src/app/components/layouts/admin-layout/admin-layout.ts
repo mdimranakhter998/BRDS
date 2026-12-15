@@ -124,6 +124,11 @@ export class AdminLayout implements OnInit {
             label: 'Task List',
             icon: 'fa-solid fa-clipboard-list',
             route: '/admin/tasks'
+          },
+          {
+            label: 'Task Report',
+            icon: 'fa-solid fa-chart-column',
+            route: '/admin/tasks/report'
           }
         ]
       });

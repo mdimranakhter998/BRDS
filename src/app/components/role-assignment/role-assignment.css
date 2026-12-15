@@ -80,8 +80,6 @@
   margin: 0;
 }
 
-/* MODE SELECTION */
-
 .mode-selection {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -139,8 +137,6 @@
   font-size: 10px;
   margin-top: 4px;
 }
-
-/* SELECTION PANELS */
 
 .selection-grid {
   display: grid;
@@ -256,8 +252,6 @@
   color: #a1abba;
 }
 
-/* SELECT ALL */
-
 .select-all-row {
   display: flex;
   align-items: center;
@@ -287,8 +281,6 @@
 .select-all-row input:disabled {
   cursor: not-allowed;
 }
-
-/* SCROLLABLE USER AND ROLE LIST */
 
 .checkbox-list {
   height: 230px;
@@ -379,8 +371,6 @@
   font-size: 23px;
 }
 
-/* SUMMARY */
-
 .summary-section {
   margin-top: 19px;
   padding: 15px;
@@ -456,8 +446,6 @@
   line-height: 1.2;
 }
 
-/* VERTICAL ASSIGNMENT LIST */
-
 .preview-section {
   margin-top: 18px;
   padding-top: 17px;
@@ -498,8 +486,6 @@
   font-weight: 700;
   white-space: nowrap;
 }
-
-/* FIXED HEIGHT WITH VERTICAL SCROLL */
 
 .assignment-list {
   max-height: 280px;
@@ -615,8 +601,6 @@
   font-style: italic;
 }
 
-/* FOOTER */
-
 .form-footer {
   display: flex;
   justify-content: space-between;
@@ -665,8 +649,6 @@
   opacity: .5;
   cursor: not-allowed;
 }
-
-/* RESPONSIVE */
 
 @media(max-width: 900px) {
 

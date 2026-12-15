@@ -166,7 +166,6 @@ export class User implements OnInit {
   blockLoading = false;
   panchayatLoading = false;
 
-  // Logged-in user district assigned status
   isDistrictAssigned = false;
 
   private blockRequestId = 0;
@@ -353,15 +352,12 @@ export class User implements OnInit {
     });
   }
 
-  // DISTRICT LOGIC
 loadDistricts(): void {
   this.districtLoading = true;
 
-  // Get logged-in user's assigned district
   const loggedInUser = this.auth.user() as any;
   const userDistrictId = loggedInUser?.District?.Id ?? null;
 
-  // Check whether district is assigned
   this.isDistrictAssigned =
     userDistrictId !== null &&
     userDistrictId !== undefined &&
@@ -380,7 +376,6 @@ loadDistricts(): void {
 
       if (this.isDistrictAssigned) {
 
-        // Show only the district assigned to logged-in user
         this.districts = list.filter(
           district =>
             Number(district.code) === Number(userDistrictId)
@@ -388,14 +383,12 @@ loadDistricts(): void {
        
         if (this.districts.length > 0) {
 
-          // Auto-select assigned district
           this.userForm.patchValue({
             district: this.districts[0].code,
             block: 'ALL',
             panchayat: 'ALL'
           });
 
-          // Automatically load blocks of assigned district
           this.onDistrictChange();
 
         } else {
@@ -416,7 +409,6 @@ loadDistricts(): void {
 
       } else {
 
-        // No district assigned: show all districts with All option
         this.districts = this.addAllOption(list);
 
         this.userForm.patchValue({
@@ -820,7 +812,6 @@ loadDistricts(): void {
 
     designation: null,
 
-    // Assigned district automatically select hoga
     district: this.isDistrictAssigned
       ? String(userDistrictId)
       : 'ALL',
@@ -1150,7 +1141,6 @@ validateDobInput(event: Event): void {
   }
 
   if (errorMessage) {
-    // Clear both input and FormControl
     input.value = '';
     control?.reset(null);
     control?.markAsTouched();

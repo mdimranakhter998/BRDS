@@ -6,15 +6,79 @@
     subtitle="Tasks created in the portal"
     icon="fa-solid fa-list-check"
     [columns]="taskColumns"
-    [rows]="list.rows()"
+    [rows]="visibleTasks()"
     [loading]="list.loading()"
     [error]="list.error()"
-    emptyText="No tasks found"
+    [emptyText]="hasFilters() ? 'No tasks match the selected filters' : 'No tasks found'"
     createLabel="Create Task"
     [canCreate]="true"
     [actions]="['view']"
     (create)="openForm()"
-    (view)="openDetails($event)" />
+    (view)="openDetails($event)">
+
+    <div filters class="master-filter task-filter">
+      <label>Sort By</label>
+      <ng-select [items]="sortOptions" bindLabel="name" bindValue="id" [clearable]="false"
+        [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Category</label>
+      <ng-select [items]="categories" bindLabel="Name" bindValue="Id" placeholder="All"
+        [ngModel]="filters().category" (ngModelChange)="setFilter('category', $event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Scheme</label>
+      <ng-select [items]="schemes" bindLabel="Name" bindValue="Id" placeholder="All"
+        [ngModel]="filters().scheme" (ngModelChange)="setFilter('scheme', $event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Status</label>
+      <ng-select [items]="statusOptions()" placeholder="All"
+        [ngModel]="filters().status" (ngModelChange)="setFilter('status', $event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Delegated</label>
+      <ng-select [items]="delegatedOptions" bindLabel="name" bindValue="id" placeholder="All"
+        [ngModel]="filters().delegated" (ngModelChange)="setFilter('delegated', $event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Location Type</label>
+      <ng-select [items]="locationTypes" bindLabel="Name" bindValue="Id" placeholder="All"
+        [ngModel]="filters().locationType" (ngModelChange)="setFilter('locationType', $event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>District</label>
+      <ng-select [items]="districtOptions()" placeholder="All"
+        [ngModel]="filters().district" (ngModelChange)="setFilter('district', $event)"></ng-select>
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Created From</label>
+      <input type="date" class="form-control filter-date" [max]="filters().to || null"
+        [value]="filters().from" (change)="setFilter('from', $any($event.target).value)">
+    </div>
+
+    <div filters class="master-filter task-filter">
+      <label>Created To</label>
+      <input type="date" class="form-control filter-date" [min]="filters().from || null"
+        [value]="filters().to" (change)="setFilter('to', $any($event.target).value)">
+    </div>
+
+    @if (hasFilters() || sortBy() !== 'newest') {
+      <div filters class="task-filter-reset">
+        <button type="button" class="btn-clear" (click)="resetFilters()">
+          <i class="fa-solid fa-rotate-left"></i>
+          Reset
+        </button>
+      </div>
+    }
+  </app-master-table>
 
   @if (selected(); as task) {
     <div class="form-card">
@@ -259,8 +323,7 @@
                 id="isDelegated"
                 type="checkbox"
                 class="form-check-input"
-                formControlName="isDelegated"
-                (change)="updateValidators()">
+                formControlName="isDelegated">
               <label class="form-check-label" for="isDelegated">Can this task be delegated?</label>
             </div>
           </div>
@@ -268,7 +331,7 @@
         </div>
       </section>
 
-      <section class="form-section" *ngIf="f.isDelegated.value">
+      <section class="form-section">
 
         <div class="form-section-title">
           <span class="section-icon"><i class="fa-solid fa-location-dot"></i></span>
@@ -286,7 +349,7 @@
                 [value]="t.Id"
                 formControlName="locationType"
                 (change)="updateValidators()"
-                [attr.disabled]="t.Id !== addressLocationId && t.Id !== gisLocationId ? true : null">
+                [attr.disabled]="isLocationEnabled(t.Id) ? null : true">
               <label class="form-check-label" [for]="'loc-' + t.Id">{{ t.Name }}</label>
             </div>
           </div>
@@ -350,6 +413,39 @@
 
           </ng-container>
 
+          <ng-container *ngIf="f.locationType.value === buildingLocationId">
+
+            <div class="col-12 col-md-6 col-lg-4">
+              <label>Building <span>*</span></label>
+              <ng-select
+                [items]="buildings"
+                bindLabel="label"
+                bindValue="Id"
+                formControlName="building"
+                placeholder="Select Building">
+              </ng-select>
+              <div class="invalid-feedback d-block" *ngIf="f.building.touched && f.building.invalid">
+                Please select building.
+              </div>
+            </div>
+
+            @if (selectedBuilding; as b) {
+              <div class="col-12 col-md-6 col-lg-4">
+                <label>Block</label>
+                <input type="text" class="form-control coord-field" [value]="b.BlockName || '—'" readonly tabindex="-1">
+              </div>
+              <div class="col-12 col-md-6 col-lg-4">
+                <label>Panchayat</label>
+                <input type="text" class="form-control coord-field" [value]="b.PanchayatName || '—'" readonly tabindex="-1">
+              </div>
+              <div class="col-12">
+                <label>Address</label>
+                <input type="text" class="form-control coord-field" [value]="b.Address || '—'" readonly tabindex="-1">
+              </div>
+            }
+
+          </ng-container>
+
           <ng-container *ngIf="f.locationType.value === gisLocationId">
 
             <div class="col-12 col-md-6 col-lg-4 d-flex flex-column justify-content-end">
@@ -389,7 +485,7 @@
         </div>
       </section>
 
-      <section class="form-section" *ngIf="f.isDelegated.value">
+      <section class="form-section">
 
         <div class="form-section-title">
           <span class="section-icon"><i class="fa-solid fa-user-check"></i></span>
@@ -412,7 +508,6 @@
 
               <mat-datepicker-toggle class="duration-toggle" [for]="durationPicker"></mat-datepicker-toggle>
 
-              <!-- Hidden: only anchors the calendar popup below the field. -->
               <mat-date-range-input
                 class="range-anchor"
                 [formGroup]="durationRange"
@@ -457,12 +552,70 @@
               formControlName="officers"
               [multiple]="true"
               [closeOnSelect]="false"
-              placeholder="Select Officers">
+              placeholder="Select Officers"
+              (change)="syncPostings()">
             </ng-select>
             <div class="invalid-feedback d-block" *ngIf="f.officers.touched && f.officers.invalid">
               Please select at least one officer.
             </div>
           </div>
+
+          @if (selectedOfficerIds.length) {
+            <div class="col-12">
+              <label>Officer Posting <span>*</span></label>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle detail-table posting-table">
+                  <thead>
+                    <tr>
+                      <th>S.No.</th>
+                      <th>Officer</th>
+                      <th>Posting</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (id of selectedOfficerIds; track id; let i = $index) {
+                      <tr>
+                        <td>{{ i + 1 }}</td>
+                        <td class="text-nowrap">{{ officerLabel(id) }}</td>
+                        <td>
+                          @if (officerPostings[id]; as state) {
+                            @if (state.loading) {
+                              <span class="posting-note"><i class="fa-solid fa-spinner fa-spin"></i> Loading postings...</span>
+                            } @else if (state.error) {
+                              <span class="posting-note text-danger">
+                                {{ state.error }}
+                                <button type="button" class="btn-link-retry" (click)="loadPostings(id)">Retry</button>
+                              </span>
+                            } @else {
+                              <ng-select
+                                [items]="state.options"
+                                bindLabel="label"
+                                bindValue="index"
+                                [clearable]="false"
+                                [searchable]="state.options.length > 5"
+                                [ngModelOptions]="{ standalone: true }"
+                                [(ngModel)]="state.selected"
+                                placeholder="Select Posting">
+                                <ng-template ng-option-tmp let-item="item">
+                                  {{ item.label }}
+                                  @if (item.primary) {
+                                    <span class="primary-tag">Primary</span>
+                                  }
+                                </ng-template>
+                              </ng-select>
+                            }
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="invalid-feedback d-block" *ngIf="postingsTouched && !postingsReady">
+                Please select a posting for every officer.
+              </div>
+            </div>
+          }
 
         </div>
       </section>
@@ -519,7 +672,6 @@
 
     </div>
   </div>
-
 
   <div class="map-overlay" *ngIf="showMap" (click)="closeMap()">
     <div class="map-modal" (click)="$event.stopPropagation()">
