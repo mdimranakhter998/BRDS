@@ -11,6 +11,10 @@ export interface MasterColumn {
   label: string;
   type?: 'date' | 'status';
   format?: (row: any) => string;
+  /** Renders the cell as a coloured badge: 'ok' | 'warn' | 'danger' | 'done'. */
+  tone?: (row: any) => string;
+  /** Value used when sorting by this column, instead of the displayed text. */
+  sortValue?: (row: any) => number | string;
 }
 
 export type MasterAction = 'view' | 'edit' | 'delete';
@@ -68,6 +72,9 @@ export class MasterTable {
 
     this.dataSource.sortingDataAccessor = (row, key) => {
       const col = this.columns().find(c => c.key === key);
+      if (col?.sortValue) {
+        return col.sortValue(row);
+      }
       if (col?.format) {
         return this.display(row, col).toLowerCase();
       }

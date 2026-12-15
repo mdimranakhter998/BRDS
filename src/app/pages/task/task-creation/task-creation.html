@@ -41,7 +41,7 @@
     </div>
 
     <div filters class="master-filter task-filter">
-      <label>Delegated</label>
+      <label>Can be Delegated?</label>
       <ng-select [items]="delegatedOptions" bindLabel="name" bindValue="id" placeholder="All"
         [ngModel]="filters().delegated" (ngModelChange)="setFilter('delegated', $event)"></ng-select>
     </div>
@@ -139,6 +139,15 @@
             <div class="preview-label">Task Duration</div>
             <div class="preview-value">{{ task.DurationInDays ? task.DurationInDays + (task.DurationInDays === 1 ? ' day' : ' days') : '—' }}</div>
           </div>
+          @let due = taskDue(task);
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="preview-label">Due Date</div>
+            <div class="preview-value">{{ due ? (due.dueDate | date: 'dd/MM/yyyy') : '—' }}</div>
+          </div>
+          <div class="col-12 col-md-6 col-lg-4">
+            <div class="preview-label">Days Left</div>
+            <div class="preview-value" [class]="due ? 'preview-value due-' + due.tone : 'preview-value'">{{ due?.label || '—' }}</div>
+          </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Can be Delegated</div>
             <div class="preview-value">{{ task.IsDelegated === 'Y' ? 'Yes' : 'No' }}</div>
@@ -148,6 +157,36 @@
             <div class="preview-value">{{ task.TaskCreatedByName || '—' }}</div>
           </div>
         </div>
+      </section>
+
+      <section class="form-section">
+        <div class="form-section-title">
+          <span class="section-icon"><i class="fa-solid fa-location-dot"></i></span>
+          <span>Task Location</span>
+        </div>
+
+        @if (locationItems(task); as items) {
+          @if (items.length) {
+            <div class="row g-3 preview-grid">
+              @for (item of items; track item.label) {
+                <div [class]="item.full ? 'col-12' : 'col-12 col-md-6 col-lg-4'">
+                  <div class="preview-label">{{ item.label }}</div>
+                  <div class="preview-value">{{ item.value }}</div>
+                </div>
+              }
+              @if (mapLink(task); as link) {
+                <div class="col-12 col-md-6 col-lg-4 d-flex align-items-end">
+                  <a class="btn-map" [href]="link" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-map-location-dot"></i>
+                    View on Map
+                  </a>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="detail-empty">No location saved for this task.</div>
+          }
+        }
       </section>
 
       <section class="form-section">
@@ -164,7 +203,7 @@
                   <th>S.No.</th>
                   <th>Officer</th>
                   <th>Status</th>
-                  <th>Delegated By</th>
+                  <th>Delegated To</th>
                   <th>Delegated On</th>
                 </tr>
               </thead>

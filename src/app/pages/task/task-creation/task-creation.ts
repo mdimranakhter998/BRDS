@@ -14,7 +14,7 @@ import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ActivatedRoute } from '@angular/router';
-import { TaskCheckItem, TaskRow, distinctJoin, groupByTask } from '../task.model';
+import { TaskCheckItem, TaskRow, distinctJoin, groupByTask, taskDue } from '../task.model';
 
 const countWords = (value: string | null): number =>
   (value ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -138,7 +138,17 @@ export class TaskCreation implements OnInit {
     { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).assignments.map(a => a.AssignedProfileName)) },
     { key: 'Status', label: 'Status', format: row => distinctJoin((row as TaskRow).assignments.map(a => a.AssignmentStatusName)) },
     { key: 'DurationInDays', label: 'Duration (Days)' },
-    { key: 'IsDelegated', label: 'Delegated', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
+    {
+      key: 'DaysLeft',
+      label: 'Days Left',
+      format: row => taskDue(row as TaskRow)?.label ?? '',
+      tone: row => taskDue(row as TaskRow)?.tone ?? '',
+      sortValue: row => {
+        const due = taskDue(row as TaskRow);
+        return !due ? Number.MAX_SAFE_INTEGER : due.tone === 'done' ? Number.MAX_SAFE_INTEGER - 1 : due.daysLeft;
+      }
+    },
+    { key: 'IsDelegated', label: 'Can be Delegated?', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
     { key: 'TaskCreatedOn', label: 'Created On', type: 'date' }
   ];
 
@@ -270,9 +280,43 @@ export class TaskCreation implements OnInit {
     console.log('[TaskList] Selected task:', task);
     this.selected.set(task);
     this.checkList.load(this.master.getTaskCheckList(this.deptId, String(task.TaskId)).pipe(
-      tap(res => console.log(`[TaskList] GetTaskCheckList response for TaskId ${task.TaskId}:`, res))
+      tap(res => console.log(`[TaskList] GetTaskCheckList response for TaskId ${task.TaskId}:`, res)),
+      // The API reports failures such as 403 "Unauthorized Task Access." inside an HTTP 200 body;
+      // surface them instead of showing an empty checklist.
+      tap(res => {
+        if (res.statuscode && res.statuscode !== '200' && res.statuscode !== '404') {
+          throw new Error(`Checklist could not be loaded: ${res.message || 'request failed'} (code ${res.statuscode})`);
+        }
+      })
     ));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  readonly taskDue = taskDue;
+
+  locationItems(task: TaskRow): { label: string; value: string; full?: boolean }[] {
+    const items = [
+      { label: 'Location Type', value: this.nameById(this.locationTypes, task.LocationId) },
+      { label: 'District', value: task.DistrictName },
+      { label: 'Block', value: task.BlockName },
+      { label: 'Panchayat', value: task.PanchayatName },
+      { label: 'Village', value: task.VillageName },
+      { label: task.AssetTypeName || 'Asset', value: task.AssetName },
+      { label: 'Address', value: task.AssetAddress, full: true },
+      { label: 'Latitude', value: task.LocationLat },
+      { label: 'Longitude', value: task.LocationLng }
+    ];
+    return items
+      .map(item => ({ ...item, value: String(item.value ?? '').trim() }))
+      .filter(item => item.value);
+  }
+
+  mapLink(task: TaskRow): string | null {
+    const lat = Number(task.LocationLat);
+    const lng = Number(task.LocationLng);
+    return task.LocationLat && task.LocationLng && Number.isFinite(lat) && Number.isFinite(lng)
+      ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`
+      : null;
   }
 
   closeDetails(): void {

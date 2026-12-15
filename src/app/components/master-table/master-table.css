@@ -194,6 +194,35 @@
   color: #d34444;
 }
 
+.tone-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tone-ok {
+  background: #e8f5ed;
+  color: #16834a;
+}
+
+.tone-warn {
+  background: #fff6e5;
+  color: #b26a00;
+}
+
+.tone-danger {
+  background: #fff0f0;
+  color: #d34444;
+}
+
+.tone-done {
+  background: #eef2f7;
+  color: #4a5d73;
+}
+
 .action-heading,
 .action-cell {
   text-align: center;

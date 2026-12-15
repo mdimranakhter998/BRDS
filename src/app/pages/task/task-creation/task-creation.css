@@ -90,6 +90,27 @@
   color: #ffffff;
 }
 
+a.btn-map {
+  text-decoration: none;
+}
+
+.preview-value.due-ok {
+  color: #16834a;
+  font-weight: 600;
+}
+
+.preview-value.due-warn {
+  color: #b26a00;
+  font-weight: 600;
+}
+
+.preview-value.due-danger {
+  background: #fff0f0;
+  border-color: #f5caca;
+  color: #d34444;
+  font-weight: 600;
+}
+
 .map-overlay {
   position: fixed;
   inset: 0;

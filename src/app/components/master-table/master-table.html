@@ -88,7 +88,11 @@
                 {{ display(row, col) ? (display(row, col) | date: 'dd/MM/yyyy') : '-' }}
               }
               @default {
-                {{ display(row, col) || '-' }}
+                @if (col.tone && display(row, col)) {
+                  <span [class]="'tone-badge tone-' + col.tone(row)">{{ display(row, col) }}</span>
+                } @else {
+                  {{ display(row, col) || '-' }}
+                }
               }
             }
           </td>
