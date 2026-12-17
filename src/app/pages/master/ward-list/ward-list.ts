@@ -105,7 +105,7 @@ export class WardList {
       this.panchayats.clear();
       return;
     }
-    this.panchayats.load(this.master.getPanchayatList(String(districtCode), code.trim()));
+    this.panchayats.load(this.master.getPanchayatList(code.trim()));
   }
 
   selectPanchayat(code: number | null): void {

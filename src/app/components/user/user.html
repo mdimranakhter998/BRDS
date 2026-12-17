@@ -1,7 +1,9 @@
 
 <div class="user-page container-fluid">
 
-  <div class="form-card" *ngIf="showForm">
+  <div
+    class="form-card"
+    *ngIf="showForm && (isEditMode ? canEditUser : canCreateUser)">
 
     <div class="card-heading">
       <div class="heading-info">
@@ -240,10 +242,9 @@
               bindValue="code"
               formControlName="department"
               placeholder="Select Department"
-              [loading]="departmentLoading"
               [searchable]="false"
               [clearable]="false"
-              [readonly]="true"
+             
               notFoundText="No department found">
             </ng-select>
 
@@ -263,7 +264,6 @@
               bindValue="code"
               formControlName="designation"
               placeholder="Select Designation"
-              [loading]="designationLoading"
               [searchable]="true"
               [clearable]="false"
               notFoundText="No designation found">
@@ -305,7 +305,6 @@
               bindValue="code"
               formControlName="district"
               placeholder="Select District"
-              [loading]="districtLoading"
               [searchable]="true"
               [clearable]="false"
               [readonly]="isDistrictAssigned"
@@ -329,7 +328,6 @@
               bindValue="code"
               formControlName="block"
               placeholder="Select Block"
-              [loading]="blockLoading"
               [searchable]="true"
               [clearable]="false"
               (change)="onBlockChange()"
@@ -352,7 +350,6 @@
               bindValue="code"
               formControlName="panchayat"
               placeholder="Select Panchayat"
-              [loading]="panchayatLoading"
               [searchable]="true"
               [clearable]="false"
               notFoundText="No panchayat found">

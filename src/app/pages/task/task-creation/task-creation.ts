@@ -123,6 +123,10 @@ export class TaskCreation implements OnInit {
     return this.buildings.find(b => b.Id === this.f.building.value) ?? null;
   }
 
+  get canCreateTask(): boolean {
+    return this.auth.hasPermission('TASK_ADD');
+  }
+
   isSaving = false;
   showForm = false;
   showPreview = false;
@@ -595,12 +599,16 @@ export class TaskCreation implements OnInit {
     const district = this.f.district.value;
     const block = this.f.block.value;
     if (district && block) {
-      this.master.getPanchayatList(String(district), String(block))
+      this.master.getPanchayatList(String(block))
         .subscribe(res => this.panchayats = res.data ?? []);
     }
   }
 
   openForm(): void {
+    if (!this.canCreateTask) {
+      return;
+    }
+
     this.clearForm();
     this.showForm = true;
   }
@@ -814,6 +822,10 @@ export class TaskCreation implements OnInit {
   }
 
   save(): void {
+    if (!this.canCreateTask) {
+      return;
+    }
+
     if (this.form.invalid || this.isSaving) {
       this.form.markAllAsTouched();
       this.showPreview = false;

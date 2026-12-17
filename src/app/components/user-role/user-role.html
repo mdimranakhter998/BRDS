@@ -381,6 +381,7 @@
       <div class="footer-actions">
 
        <button
+  *ngIf="canAssignRoles"
   type="button"
   class="btn-submit"
   (click)="submitAssignment()">

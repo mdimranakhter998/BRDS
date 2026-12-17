@@ -68,7 +68,7 @@
       </div>
 
       <button
-        *ngIf="!isEditMode"
+        *ngIf="!isEditMode && canEditProfile"
         type="button"
         class="btn-edit"
         (click)="startEdit()">
@@ -193,6 +193,7 @@
         </button>
 
         <button
+          *ngIf="canEditProfile"
           type="submit"
           class="btn-save">
           <i class="fa-solid fa-floppy-disk"></i>
@@ -243,7 +244,7 @@
 
           <div class="posting-top">
             <h4>
-              {{ posting.Designation?.Name || 'Designation Not Available' }}
+              {{ designationName(posting) }}
             </h4>
 
             

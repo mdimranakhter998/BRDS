@@ -220,19 +220,16 @@ private encryptValue(value: any): any {
 
         return this.post<any[]>(
           '/Master/GetBlockList',
-          {},
           { districtCode: districtCode.trim() }
         );
       }
 
       getPanchayatList(
-        districtCode: string,
         blockCode: string
       ): Observable<ApiResponse<any[]>> {
 
         return this.post<any[]>(
           '/Master/GetPanchayatList',
-          {},
           { blockCode: blockCode.trim() }
         );
       }
@@ -501,15 +498,27 @@ getAssignedRoles(): Observable<ApiResponse<any[]>> {
   return this.get<any[]>('/RoleMapping/GetAssignedRoles');
 }
 
-saveRoles(payload: Record<string, any>): Observable<ApiResponse<any>> {
+saveRoles(payload: {
+  userIds: number[];
+  roleIds: number[];
+  createdModifiedById: number | string;
+  createdModifiedAppType: string;
+  createdModifiedBrowserType: string;
+}): Observable<ApiResponse<any>> {
 
   const requestPayload = {
     clientKey: this.getClientKey(),
-    userIds: payload['userIds'],
-    roleIds: payload['roleIds'],
-    Created_Modified_ById: this.auth.encrypt(payload['Created_Modified_ById']),
-    Created_Modified_AppType: this.auth.encrypt(payload['Created_Modified_AppType']),
-    Created_Modified_BrowserType: this.auth.encrypt(payload['Created_Modified_BrowserType'])
+    userIds: this.auth.encrypt(JSON.stringify(payload.userIds)),
+    roleIds: this.auth.encrypt(JSON.stringify(payload.roleIds)),
+    Created_Modified_ById: this.auth.encrypt(
+      String(payload.createdModifiedById)
+    ),
+    Created_Modified_AppType: this.auth.encrypt(
+      payload.createdModifiedAppType
+    ),
+    Created_Modified_BrowserType: this.auth.encrypt(
+      payload.createdModifiedBrowserType
+    )
   };
 
   return this.http.post<ApiResponse<any>>(
@@ -538,4 +547,42 @@ getMyTaskList(payload: {
   );
 }
 
+
+// Get Roles
+getPRoles(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>(
+    '/RolePermission/GetRoles'
+  );
+}
+
+// Get Permissions
+getPermissions(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>(
+    '/RolePermission/GetPermissions'
+  );
+}
+
+// Get Role Permissions
+getRolePermissions(
+  roleId: number
+): Observable<ApiResponse<any>> {
+
+  return this.post<any>(
+    '/RolePermission/GetRolePermissions',
+    {
+      roleId: String(roleId)
+    }
+  );
+}
+
+// Save Role Permissions
+saveRolePermissions(
+  payload: Record<string, any>
+): Observable<ApiResponse<any>> {
+
+  return this.post<any>(
+    '/RolePermission/SaveRolePermissions',
+    payload
+  );
+}
     }

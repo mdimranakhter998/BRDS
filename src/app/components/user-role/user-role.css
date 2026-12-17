@@ -10,6 +10,8 @@
   min-height: 100vh;
 }
 
+/* Page Heading */
+
 .page-heading {
   margin-bottom: 20px;
 }
@@ -29,22 +31,24 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 20px;
+  font-size: 22px;
   flex-shrink: 0;
 }
 
 .page-heading h2 {
-  font-size: 21px;
+  font-size: 23px;
   font-weight: 700;
   color: #172b4d;
-  margin: 0 0 4px;
+  margin: 0 0 5px;
 }
 
 .page-heading p {
-  font-size: 12px;
+  font-size: 14px;
   color: #8490a3;
   margin: 0;
 }
+
+/* Main Card */
 
 .assignment-card {
   background: #fff;
@@ -64,7 +68,7 @@
 }
 
 .card-heading h5 {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   color: #203b59;
   margin: 0 0 5px;
@@ -76,9 +80,11 @@
 
 .card-heading p {
   color: #8995a6;
-  font-size: 11px;
+  font-size: 13px;
   margin: 0;
 }
+
+/* Mode Selection */
 
 .mode-selection {
   display: grid;
@@ -106,8 +112,8 @@
 }
 
 .mode-option input {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   accent-color: #1766ae;
   cursor: pointer;
   flex-shrink: 0;
@@ -128,15 +134,17 @@
 .mode-content strong {
   display: block;
   color: #283c57;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .mode-content small {
   display: block;
   color: #8b96a7;
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 4px;
 }
+
+/* Selection Panels */
 
 .selection-grid {
   display: grid;
@@ -175,7 +183,7 @@
   justify-content: center;
   align-items: center;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 17px;
   flex-shrink: 0;
 }
 
@@ -191,14 +199,14 @@
 
 .panel-title h6 {
   color: #30445d;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   margin: 0 0 4px;
 }
 
 .panel-title p {
   color: #8995a6;
-  font-size: 10px;
+  font-size: 12px;
   margin: 0;
 }
 
@@ -207,7 +215,7 @@
   color: #1766ae;
   border-radius: 20px;
   padding: 6px 10px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -221,8 +229,10 @@
   padding: 12px;
 }
 
+/* Search */
+
 .search-box {
-  height: 37px;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -244,13 +254,15 @@
   border: 0;
   outline: 0;
   color: #34465d;
-  font-size: 11px;
+  font-size: 13px;
   background: transparent;
 }
 
 .search-box input::placeholder {
   color: #a1abba;
 }
+
+/* Select All */
 
 .select-all-row {
   display: flex;
@@ -265,15 +277,15 @@
   gap: 7px;
   cursor: pointer;
   color: #53647b;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   margin: 0;
 }
 
 .select-all-row input,
 .checkbox-option input {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
   accent-color: #1766ae;
   cursor: pointer;
 }
@@ -281,6 +293,8 @@
 .select-all-row input:disabled {
   cursor: not-allowed;
 }
+
+/* Checkbox List */
 
 .checkbox-list {
   height: 230px;
@@ -336,7 +350,7 @@
 .option-content strong {
   display: block;
   color: #354861;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -344,7 +358,7 @@
 .option-content small {
   display: block;
   color: #929eae;
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 3px;
 }
 
@@ -353,8 +367,10 @@
   border-top: 1px solid #edf0f5;
   background: #fbfcfe;
   color: #8995a6;
-  font-size: 9px;
+  font-size: 11px;
 }
+
+/* Empty State */
 
 .empty-state {
   min-height: 190px;
@@ -364,12 +380,14 @@
   align-items: center;
   gap: 9px;
   color: #98a5b5;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .empty-state i {
-  font-size: 23px;
+  font-size: 25px;
 }
+
+/* Summary Section */
 
 .summary-section {
   margin-top: 19px;
@@ -381,7 +399,7 @@
 
 .summary-section h6 {
   color: #30445d;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   margin: 0 0 13px;
 }
@@ -413,7 +431,7 @@
   justify-content: center;
   align-items: center;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 16px;
   flex-shrink: 0;
 }
 
@@ -435,16 +453,18 @@
 .summary-card small {
   display: block;
   color: #8995a6;
-  font-size: 9px;
+  font-size: 11px;
   margin-bottom: 3px;
 }
 
 .summary-card strong {
   display: block;
   color: #263e59;
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.2;
 }
+
+/* Assignment Preview */
 
 .preview-section {
   margin-top: 18px;
@@ -461,7 +481,7 @@
 }
 
 .section-title h6 {
-  font-size: 13px;
+  font-size: 15px;
   color: #304b69;
   font-weight: 700;
   margin: 0 0 4px;
@@ -472,7 +492,7 @@
 }
 
 .section-title p {
-  font-size: 10px;
+  font-size: 12px;
   color: #8995a6;
   margin: 0;
 }
@@ -482,7 +502,7 @@
   color: #1766ae;
   padding: 6px 11px;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -540,7 +560,7 @@
   background: #e8f2ff;
   color: #1766ae;
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -551,7 +571,7 @@
 .assignment-user-details strong {
   display: block;
   color: #354861;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -559,7 +579,7 @@
 .assignment-user-details small {
   display: block;
   color: #929eae;
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 4px;
   overflow-wrap: anywhere;
 }
@@ -572,7 +592,7 @@
 .role-label {
   display: block;
   color: #8995a6;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -591,15 +611,17 @@
   background: #edf5ff;
   color: #1766ae;
   border: 1px solid #dceafa;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .no-role-text {
   color: #a1abba;
-  font-size: 10px;
+  font-size: 12px;
   font-style: italic;
 }
+
+/* Footer */
 
 .form-footer {
   display: flex;
@@ -613,7 +635,7 @@
 
 .required-note {
   color: #8995a6;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .required-note i {
@@ -629,9 +651,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 18px;
+  padding: 11px 18px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all .2s ease;
@@ -650,6 +672,8 @@
   cursor: not-allowed;
 }
 
+/* Tablet Responsive */
+
 @media(max-width: 900px) {
 
   .selection-grid {
@@ -657,6 +681,8 @@
   }
 
 }
+
+/* Mobile Responsive */
 
 @media(max-width: 768px) {
 
@@ -701,6 +727,8 @@
 
 }
 
+/* Small Mobile */
+
 @media(max-width: 500px) {
 
   .card-heading {
@@ -709,7 +737,7 @@
   }
 
   .page-heading h2 {
-    font-size: 18px;
+    font-size: 20px;
   }
 
   .heading-icon {

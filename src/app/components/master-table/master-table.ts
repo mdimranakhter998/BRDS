@@ -58,8 +58,16 @@ export class MasterTable {
   readonly displayedColumns = computed(() => [
     'serial',
     ...this.columns().map(c => c.key),
-    ...(this.actions().length ? ['actions'] : [])
+    ...(this.availableActions().length ? ['actions'] : [])
   ]);
+
+  readonly availableActions = computed(() =>
+    this.actions().filter(action =>
+      action === 'view' ||
+      (action === 'edit' && this.canEdit()) ||
+      (action === 'delete' && this.canDelete())
+    )
+  );
 
   readonly dataSource = new MatTableDataSource<object>([]);
 

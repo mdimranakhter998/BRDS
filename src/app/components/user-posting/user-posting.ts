@@ -80,6 +80,14 @@ export class UserPosting implements OnInit {
   private auth = inject(AuthService);
   private ngZone = inject(NgZone);
 
+  get canEditPosting(): boolean {
+    return this.auth.hasPermission('USER_POSTING');
+  }
+
+  get canDeletePosting(): boolean {
+    return this.auth.hasPermission('USER_POSTING');
+  }
+
   userId: string | null = null;
 
   userInfo: UserInfo = {
@@ -198,11 +206,11 @@ export class UserPosting implements OnInit {
   }
 
   private addAllOption(list: LookupOption[]): LookupOption[] {
-    return [
-      { id: 'ALL', name: 'All' },
-      ...list.filter(x => x.id !== 'ALL')
-    ];
-  }
+  return [
+    { id: '0', name: 'All' },
+    ...list.filter(x => x.id !== 'ALL' && x.id !== '0')
+  ];
+}
 
   private getActiveStatus(item: any): boolean {
     const value = this.getValue(item, [
@@ -445,10 +453,10 @@ export class UserPosting implements OnInit {
       panchayat: null
     });
 
-    if (!districtCode || districtCode === 'ALL') {
+    if (!districtCode || districtCode === '0') {
       this.postingForm.patchValue({
-        block: 'ALL',
-        panchayat: 'ALL'
+        block: '0',
+        panchayat: '0'
       });
       return;
     }
@@ -495,23 +503,17 @@ export class UserPosting implements OnInit {
       panchayat: null
     });
 
-    if (
-      !districtCode ||
-      districtCode === 'ALL' ||
-      !blockCode ||
-      blockCode === 'ALL'
-    ) {
-      this.postingForm.patchValue({
-        panchayat: 'ALL'
-      });
-      return;
-    }
+   if (!districtCode ||districtCode === '0' ||!blockCode ||blockCode === '0') {
+  this.postingForm.patchValue({
+    panchayat: '0'
+  });
+  return;
+}
 
     const requestId = this.panchayatRequestId;
     this.panchayatLoading = true;
 
     this.masterService.getPanchayatList(
-      String(districtCode).trim(),
       String(blockCode).trim()
     ).subscribe({
       next: response => {
@@ -539,6 +541,10 @@ export class UserPosting implements OnInit {
   }
 
   toggleAdditionalDetails(event: Event): void {
+    if (!this.canEditPosting) {
+      return;
+    }
+
     const checkbox = event.target as HTMLInputElement;
     this.showAdditionalDetails = checkbox.checked;
 
@@ -553,6 +559,10 @@ toggleExistingPostingStatus(
   item: ExistingPosting,
   isActive: boolean
 ): void {
+  if (!this.canDeletePosting) {
+    return;
+  }
+
   const action = isActive ? 'activate' : 'deactivate';
 
   Swal.fire({
@@ -694,6 +704,10 @@ toggleExistingPostingStatus(
   }
 
   addAdditionalAssignment(): void {
+    if (!this.canEditPosting) {
+      return;
+    }
+
     const raw = this.postingForm.getRawValue();
 
     const requiredFields = [
@@ -705,12 +719,12 @@ toggleExistingPostingStatus(
 
     let invalid = false;
 
-    requiredFields.forEach(field => {
-      if (!raw[field] || raw[field] === 'ALL') {
-        this.f[field].markAsTouched();
-        invalid = true;
-      }
-    });
+   requiredFields.forEach(field => {
+  if (!raw[field]) {
+    this.f[field].markAsTouched();
+    invalid = true;
+  }
+});
 
     if (invalid) {
       Swal.fire(
@@ -802,6 +816,10 @@ toggleExistingPostingStatus(
   }
 
   editAssignment(item: PostingRecord): void {
+    if (!this.canEditPosting) {
+      return;
+    }
+
     this.editingIndex = this.additionalPostings.indexOf(item);
     this.showAdditionalDetails = true;
 
@@ -832,9 +850,9 @@ toggleExistingPostingStatus(
         this.blockList = this.addAllOption(blocks);
 
         const selectedBlock = this.blockList.find(
-          x => x.id === blockCode ||
-            x.name.toLowerCase() === item.block.name.toLowerCase()
-        );
+        x => x.id === blockCode ||
+          x.name.toLowerCase() === item.block.name.toLowerCase()
+      );
 
         this.blockLoading = false;
 
@@ -850,7 +868,6 @@ toggleExistingPostingStatus(
         this.panchayatLoading = true;
 
         this.masterService.getPanchayatList(
-          districtCode,
           selectedBlock.id
         ).subscribe({
           next: panchayatResponse => {
@@ -862,10 +879,10 @@ toggleExistingPostingStatus(
 
             this.panchayatList = this.addAllOption(panchayats);
 
-            const selectedPanchayat = this.panchayatList.find(
-              x => x.id === panchayatCode ||
-                x.name.toLowerCase() === item.panchayat.name.toLowerCase()
-            );
+           const selectedPanchayat = this.panchayatList.find(
+                x => x.id === panchayatCode ||
+                  x.name.toLowerCase() === item.panchayat.name.toLowerCase()
+              );
 
             this.panchayatLoading = false;
 
@@ -892,6 +909,10 @@ toggleExistingPostingStatus(
 
  
 async removeAssignment(index: number): Promise<void> {
+  if (!this.canDeletePosting) {
+    return;
+  }
+
   const result = await Swal.fire({
     icon: 'warning',
     title: 'Are you sure?',
@@ -950,7 +971,7 @@ async removeAssignment(index: number): Promise<void> {
   }
 
   submitRoleAssignment(): void {
-    if (this.saving) return;
+    if (!this.canEditPosting || this.saving) return;
 
     const loggedInUser = this.auth.user() as any;
 
@@ -998,18 +1019,18 @@ async removeAssignment(index: number): Promise<void> {
     }
 
     const payload = this.additionalPostings.map(item => ({
-      deptId: String(deptId),
-      userId: String(userId),
-      profileId: String(profileId),
-      designationId: String(item.designation?.id ?? ''),
-      districtId: String(item.district?.id ?? ''),
-      blockId: String(item.block?.id ?? ''),
-      panchayatId: String(item.panchayat?.id ?? ''),
-      action_ById: String(actionById),
-      action_IP: String(''),
-      action_AppType: String('W'),
-      action_BrowserType: String(navigator.userAgent)
-    }));
+  deptId: String(deptId),
+  userId: String(userId),
+  profileId: String(profileId),
+  designationId: String(item.designation?.id ?? ''),
+  districtId: String(item.district?.id ?? '0'),
+  blockId: String(item.block?.id ?? '0'),
+  panchayatId: String(item.panchayat?.id ?? '0'),
+  action_ById: String(actionById),
+  action_IP: '',
+  action_AppType: 'W',
+  action_BrowserType: String(navigator.userAgent)
+}));
 
     Swal.fire({
       title: 'Confirm Submission',
