@@ -172,8 +172,8 @@ export const routes: Routes = [
           {
             path: 'role-assignment',
             loadComponent: () =>
-              import('./components/role-assignment/role-assignment')
-                .then(m => m.RoleAssignment)
+              import('./components/user-role/user-role')
+                .then(m => m.UserRole)
           },
 
           {
@@ -213,6 +213,12 @@ export const routes: Routes = [
           import('./pages/change-password/change-password')
             .then(m => m.ChangePassword)
       },
+      {
+          path:"role-permission",
+          loadComponent: () =>
+                import('./components/role-permission/role-permission')
+                  .then(m => m.RolePermission)
+        },
        
       {
         path: 'my-tasks',
@@ -286,9 +292,11 @@ export const routes: Routes = [
       }
     ]
   },
-
+  
+  
   {
     path: '**',
     redirectTo: ''
   }
+
 ];

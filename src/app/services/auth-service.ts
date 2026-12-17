@@ -12,17 +12,8 @@ import {
   generateSessionKey,
   rsaEncrypt
 } from '../core/crypto/client-crypto';
-import { publicRequest } from '../core/auth/auth-context';
 
-export function apiErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) {
-      return 'Unable to reach the server. Please check your connection.';
-    }
-    return err.error?.message || fallback;
-  }
-  return err instanceof Error && err.message ? err.message : fallback;
-}
+import { publicRequest } from '../core/auth/auth-context';
 
 export interface ApiResponse<T = unknown> {
   statuscode: string;
@@ -36,68 +27,76 @@ export interface CaptchaChallenge {
   imageBase64: string;
 }
 
+export interface UserPermission {
+  PermissionId: number;
+  PermissionCode: string;
+  PermissionName: string;
+}
+
+export interface UserRolePermission {
+  RoleId: number;
+  RoleName: string;
+  Permissions: UserPermission[];
+}
+
+export interface NamedReference {
+  Id?: number | string;
+  Name?: string;
+  NameInHindi?: string;
+}
+
 export interface UserPosting {
-  Id: number;
-  DeptId: number;
-  Designation?: {
-    Id: number;
-    Name: string;
-  };
-  District?: {
-    Id: number;
-    Name: string;
-    NameInHindi?: string;
-  };
-  Block?: {
-    Id: number;
-    Name: string | null;
-    NameInHindi?: string | null;
-  } | null;
-  Panchayat?: {
-    Id: number;
-    Name: string | null;
-  } | null;
-  OfficeMobileNo?: string;
-  OfficeEmail?: string;
+  Id: number | string;
+  UserPostingId?: number;
+  DeptId?: number | string;
+  Designation?: NamedReference | string | null;
+  District?: NamedReference | null;
+  Block?: NamedReference | null;
+  Panchayat?: NamedReference | null;
+  OfficeMobileNo?: string | null;
+  OfficeEmail?: string | null;
+  DistrictName?: string;
+  DistrictNameInHindi?: string;
+}
+
+export interface UserProfile {
+  Name?: string;
+  Gender?: string;
+  DOB?: string;
+  MobileNo?: string;
+  AlternateMobileNo?: string;
+  Email?: string | null;
+  Photo?: string;
+  Designation?: NamedReference | null;
+  ProfileType?: NamedReference | null;
 }
 
 export interface LoggedInUser {
-  Id: number;
-  UserId: string;
-  DeptId: number | null;
-  ProfileId: number | null;
-  MobileNo: string | null;
-  Email: string | null;
+  Id?: number | string;
+  UserId: number | string;
+  Name?: string;
+  Gender?: string;
+  DeptId?: number | string;
+  MobileNo?: string;
+  Email?: string | null;
+  IsActive?: string;
+  IsPermanent?: string;
   IsMobileVerified?: string;
   IsEmailVerified?: string;
-  StateId: number;
-  DistrictId: number;
-  BlockId: number;
-  IsActive: string;
-  Role?: {
-    Id: number;
-    Name: string;
-  };
-  Department?: {
-    Id: number;
-    Name?: string;
-  } | null;
-  State?: {
-    Id: number;
-    Name?: string;
-  } | null;
-  Profile?: {
-    Name?: string | null;
-    Gender?: string | null;
-    DOB?: string | null;
-    MobileNo?: string | null;
-    AlternateMobileNo?: string | null;
-    Email?: string | null;
-    Photo?: string | null;
-    Designation?: { Name?: string | null } | null;
-    ProfileType?: { Name?: string | null } | null;
-  } | null;
-  Posting?: UserPosting[] | null;
+  IsPasswordChanged?: string;
+  RolesPermissions?: UserRolePermission[];
+  Role?: NamedReference | null;
+  Department?: NamedReference | null;
+  State?: NamedReference | null;
+  District?: NamedReference | null;
+  Block?: NamedReference | null;
+  Profile?: UserProfile | null;
+  Posting?: UserPosting[];
+  UserPosting?: UserPosting[];
+}
+
+export interface LoginResponse {
+  Users?: LoggedInUser[];
 }
 
 interface AuthSession {
@@ -109,6 +108,22 @@ interface AuthSession {
 }
 
 const STORAGE_KEY = 'brds.auth';
+
+export function apiErrorMessage(
+  err: unknown,
+  fallback: string
+): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) {
+      return 'Unable to reach the server. Please check your connection.';
+    }
+    return err.error?.message || fallback;
+  }
+
+  return err instanceof Error && err.message
+    ? err.message
+    : fallback;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -123,6 +138,21 @@ export class AuthService {
 
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isLoggedIn = computed(() => this.session() !== null);
+  readonly selectedPosting = computed(() => this.session()?.selectedPosting ?? null);
+
+  hasPermission(...codes: string[]): boolean {
+    const grantedPermissions = new Set(
+      (this.user()?.RolesPermissions ?? [])
+        .flatMap(role => role.Permissions ?? [])
+        .map(permission =>
+          String(permission.PermissionCode ?? '').trim().toUpperCase()
+        )
+    );
+
+    return codes.some(code =>
+      grantedPermissions.has(String(code ?? '').trim().toUpperCase())
+    );
+  }
 
   get authToken(): string | null {
     return this.session()?.authToken ?? null;
@@ -133,7 +163,15 @@ export class AuthService {
   }
 
   get deptId(): string {
-    return String((this.user() as any)?.Department?.Id ?? '');
+    const user = this.user();
+    const departmentId =
+      user?.Department?.Id ??
+      user?.DeptId ??
+      this.selectedPosting()?.DeptId ??
+      user?.Posting?.find(posting => posting.DeptId != null)?.DeptId ??
+      user?.UserPosting?.find(posting => posting.DeptId != null)?.DeptId;
+
+    return departmentId == null ? '' : String(departmentId);
   }
 
   login(userId: string, password: string): Observable<LoggedInUser> {
@@ -166,16 +204,15 @@ export class AuthService {
               loginRes.data === null ||
               loginRes.data === undefined
             ) {
-              throw new Error(this.decryptMessage(loginRes.message, sessionKey) || 'Login failed.');
+              throw new Error(
+                this.decryptMessage(loginRes.message, sessionKey) || 'Login failed.'
+              );
             }
 
             let decryptedData: unknown;
 
             if (typeof loginRes.data === 'string') {
-              decryptedData = aesDecrypt(
-                loginRes.data,
-                sessionKey
-              );
+              decryptedData = aesDecrypt(loginRes.data, sessionKey);
             } else {
               decryptedData = loginRes.data;
             }
@@ -195,12 +232,61 @@ export class AuthService {
               typeof userData !== 'object' ||
               Array.isArray(userData)
             ) {
-              throw new Error('Invalid login user data.');
+              throw new Error('Invalid login response.');
             }
 
-            const user = userData as LoggedInUser;
+            const response = userData as LoginResponse;
+            const userCandidate: unknown = Array.isArray(response.Users)
+              ? response.Users[0]
+              : userData;
 
-            console.log('Decrypted User Data:', user);
+            if (
+              !userCandidate ||
+              typeof userCandidate !== 'object' ||
+              Array.isArray(userCandidate) ||
+              !('UserId' in userCandidate) ||
+              (typeof userCandidate.UserId !== 'string' &&
+                typeof userCandidate.UserId !== 'number')
+            ) {
+              throw new Error('No valid user details received from server.');
+            }
+
+            const user = {
+              ...(userCandidate as LoggedInUser & { Password?: string })
+            };
+            delete user.Password;
+            const postings = Array.isArray(user.Posting)
+              ? user.Posting
+              : Array.isArray(user.UserPosting)
+                ? user.UserPosting
+                : [];
+
+            user.Posting = postings.map((posting, index) => ({
+              ...posting,
+              Id: posting.Id ?? posting.UserPostingId ?? index + 1,
+              District: posting.District ?? (
+                posting.DistrictName
+                  ? {
+                      Name: posting.DistrictName,
+                      NameInHindi: posting.DistrictNameInHindi
+                    }
+                  : null
+              )
+            }));
+            user.UserPosting = user.Posting;
+
+            if (!user.Role && user.RolesPermissions?.[0]) {
+              user.Role = { Name: user.RolesPermissions[0].RoleName };
+            }
+
+            if (!user.Profile) {
+              user.Profile = {
+                Name: user.Name,
+                Gender: user.Gender,
+                MobileNo: user.MobileNo,
+                Email: user.Email
+              };
+            }
 
             this.setSession({
               sessionKey,
@@ -212,7 +298,9 @@ export class AuthService {
 
             return user;
           }),
-          catchError(err => throwError(() => this.decryptError(err, sessionKey)))
+          catchError(err =>
+            throwError(() => this.decryptError(err, sessionKey))
+          )
         );
       })
     );
@@ -224,12 +312,19 @@ export class AuthService {
       captchaId?: string;
       imageBase64?: string;
       message?: string;
-    }>(`${this.apiUrl}/Captcha`, { context: publicRequest() }).pipe(
+    }>(
+      `${this.apiUrl}/Captcha`,
+      { context: publicRequest() }
+    ).pipe(
       map(res => {
         if (!res.status || !res.captchaId || !res.imageBase64) {
           throw new Error(res.message || 'Could not load the captcha.');
         }
-        return { captchaId: res.captchaId, imageBase64: res.imageBase64 };
+
+        return {
+          captchaId: res.captchaId,
+          imageBase64: res.imageBase64
+        };
       })
     );
   }
@@ -260,7 +355,10 @@ export class AuthService {
     return this.securePost('/User/ChangePassword', req);
   }
 
-  private securePost(endpoint: string, fields: Record<string, string>): Observable<string> {
+  private securePost(
+    endpoint: string,
+    fields: Record<string, string>
+  ): Observable<string> {
 
     return this.http.get<ApiResponse<string>>(
       `${this.apiUrl}/User/GetPublicKey`,
@@ -273,7 +371,10 @@ export class AuthService {
         }
 
         const sessionKey = generateSessionKey();
-        const body: Record<string, string> = { clientKey: rsaEncrypt(sessionKey, res.data) };
+
+        const body: Record<string, string> = {
+          clientKey: rsaEncrypt(sessionKey, res.data)
+        };
 
         for (const [name, value] of Object.entries(fields)) {
           body[name] = aesEncrypt(value, sessionKey);
@@ -286,18 +387,25 @@ export class AuthService {
         ).pipe(
           map(r => {
             const message = this.decryptMessage(r.message, sessionKey);
+
             if (r.statuscode !== '200') {
               throw new Error(message || 'Request failed. Please try again.');
             }
+
             return message;
           }),
-          catchError(err => throwError(() => this.decryptError(err, sessionKey)))
+          catchError(err =>
+            throwError(() => this.decryptError(err, sessionKey))
+          )
         );
       })
     );
   }
 
-  decryptMessage(message: string, key = this.session()?.sessionKey): string {
+  decryptMessage(
+    message: string,
+    key = this.session()?.sessionKey
+  ): string {
     if (!message || !key) {
       return message;
     }
@@ -310,12 +418,18 @@ export class AuthService {
   }
 
   decryptError(err: unknown, key?: string): unknown {
-    if (!(err instanceof HttpErrorResponse) || typeof err.error?.message !== 'string') {
+    if (
+      !(err instanceof HttpErrorResponse) ||
+      typeof err.error?.message !== 'string'
+    ) {
       return err;
     }
 
     return new HttpErrorResponse({
-      error: { ...err.error, message: this.decryptMessage(err.error.message, key) },
+      error: {
+        ...err.error,
+        message: this.decryptMessage(err.error.message, key)
+      },
       headers: err.headers,
       status: err.status,
       statusText: err.statusText,
@@ -324,7 +438,6 @@ export class AuthService {
   }
 
   encrypt(data: unknown): string {
-
     const session = this.session();
 
     if (!session) {
@@ -343,21 +456,16 @@ export class AuthService {
   }
 
   decryptText(data: string): string {
-
     const session = this.session();
 
     if (!session) {
       throw new Error('Not logged in.');
     }
 
-    return aesDecrypt<string>(
-      data,
-      session.sessionKey
-    );
+    return aesDecrypt<string>(data, session.sessionKey);
   }
 
   decrypt<T = unknown>(data: unknown): T {
-
     const session = this.session();
 
     if (!session) {
@@ -368,70 +476,59 @@ export class AuthService {
       return data as T;
     }
 
-    return aesDecrypt<T>(
-      data,
-      session.sessionKey
-    );
+    return aesDecrypt<T>(data, session.sessionKey);
   }
 
   logout(): void {
     this.setSession(null);
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
   }
 
   private setSession(session: AuthSession | null): void {
-
     this.session.set(session);
 
     if (session) {
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(session)
-      );
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     } else {
       sessionStorage.removeItem(STORAGE_KEY);
     }
   }
 
   private restore(): AuthSession | null {
-
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
 
       return raw
         ? JSON.parse(raw) as AuthSession
         : null;
-
     } catch {
       return null;
     }
   }
-  readonly selectedPosting = computed(
-  () => this.session()?.selectedPosting ?? null
-);
 
-setSelectedPosting(posting: UserPosting): void {
-  const currentSession = this.session();
+  setSelectedPosting(posting: UserPosting): void {
+    const currentSession = this.session();
 
-  if (!currentSession) {
-    return;
+    if (!currentSession) {
+      return;
+    }
+
+    this.setSession({
+      ...currentSession,
+      selectedPosting: posting
+    });
   }
 
-  this.setSession({
-    ...currentSession,
-    selectedPosting: posting
-  });
-}
-clearSelectedPosting(): void {
-  const currentSession = this.session();
+  clearSelectedPosting(): void {
+    const currentSession = this.session();
 
-  if (!currentSession) {
-    return;
+    if (!currentSession) {
+      return;
+    }
+
+    this.setSession({
+      ...currentSession,
+      selectedPosting: null
+    });
   }
-
-  this.setSession({
-    ...currentSession,
-    selectedPosting: null
-  });
-}
 }

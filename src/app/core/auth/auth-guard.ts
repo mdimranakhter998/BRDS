@@ -19,7 +19,10 @@ export const guestGuard: CanActivateFn = () => {
     return true;
   }
 
-  const roleName = auth.user()?.Role?.Name;
+  const user = auth.user();
+  const roleName =
+    user?.Role?.Name ??
+    user?.RolesPermissions?.[0]?.RoleName;
 
   const postingRoles = [
     'STA_Profile',

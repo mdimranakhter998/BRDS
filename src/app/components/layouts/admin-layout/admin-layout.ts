@@ -47,18 +47,20 @@ export class AdminLayout implements OnInit {
 
   sidebarOpen = true;
 
-  private cachedRole = '';
+  private cachedAccessKey = '';
   private cachedMenuItems: MenuItem[] = [];
 
   get currentRole(): string {
     return this.user()?.Role?.Name ?? '';
   }
 
+  get displayName(): string {
+    const user = this.user();
+    return user?.Name || user?.Profile?.Name || String(user?.UserId ?? 'User');
+  }
+
   get initials(): string {
-    const name =
-      this.user()?.Profile?.Name ||
-      this.user()?.UserId ||
-      'US';
+    const name = this.displayName;
 
     return name
       .split(' ')
@@ -70,12 +72,18 @@ export class AdminLayout implements OnInit {
   }
 
   get menuItems(): MenuItem[] {
+    const user = this.user();
+    const accessKey = [
+      this.currentRole,
+      ...(user?.RolesPermissions ?? [])
+        .flatMap(role => role.Permissions ?? [])
+        .map(permission => String(permission.PermissionCode ?? '').toUpperCase())
+        .sort()
+    ].join('|');
 
-    const role = this.currentRole;
-
-    if (role !== this.cachedRole) {
-      this.cachedRole = role;
-      this.cachedMenuItems = this.buildMenu(role);
+    if (accessKey !== this.cachedAccessKey) {
+      this.cachedAccessKey = accessKey;
+      this.cachedMenuItems = this.buildMenu();
       this.initializeMenu(this.cachedMenuItems);
     }
 
@@ -84,208 +92,187 @@ export class AdminLayout implements OnInit {
 
   ngOnInit(): void {
 
-    console.log('Complete Logged-in User:', this.user());
-    console.log('Current Role:', this.currentRole);
-
     this.sidebarOpen = window.innerWidth > 768;
 
-    this.cachedRole = '';
+    this.cachedAccessKey = '';
     this.cachedMenuItems = this.menuItems;
   }
 
-  private buildMenu(role: string): MenuItem[] {
+  private buildMenu(): MenuItem[] {
+    const menu: MenuItem[] = [{
+      label: 'Dashboard',
+      icon: 'fa-solid fa-gauge-high',
+      route: '/admin/dashboard'
+    }];
+    const permissions = new Set(
+      (this.user()?.RolesPermissions ?? [])
+        .flatMap(role => role.Permissions ?? [])
+        .map(permission => permission.PermissionCode.trim().toUpperCase())
+    );
+    const hasPermission = (...codes: string[]): boolean =>
+      codes.some(code => permissions.has(code));
 
-    const menu: MenuItem[] = [];
-
-    // STATE ADMIN AND DISTRICT ADMIN
-    if (['STA_Admin', 'DST_Admin'].includes(role)) {
-
-      menu.push({
-        label: 'Dashboard',
-        icon: 'fa-solid fa-gauge-high',
-        route: '/admin/dashboard'
+    const taskItems: MenuItem[] = [];
+    if (hasPermission('TASK_ADD')) {
+      taskItems.push({
+        label: 'New Task',
+        icon: 'fa-solid fa-square-plus',
+        route: '/admin/tasks/new'
       });
     }
-    console.log('Current Role:', role);
-
-    // DISTRICT ADMIN MENU
-    if (role === 'DST_Admin') {
-
+    if (hasPermission(
+      'TASK_MANAGEMENT',
+      'TASK_VIEW',
+      'TASK_EDIT',
+      'TASK_DELETE'
+    )) {
+      taskItems.push({
+        label: 'Task List',
+        icon: 'fa-solid fa-clipboard-list',
+        route: '/admin/tasks'
+      });
+    }
+    if (hasPermission('TASK_VIEW')) {
+      taskItems.push({
+        label: 'Task Report',
+        icon: 'fa-solid fa-chart-column',
+        route: '/admin/tasks/report'
+      });
+    }
+    if (taskItems.length) {
       menu.push({
         label: 'Task',
         icon: 'fa-solid fa-list-check',
-        children: [
-          {
-            label: 'New Task',
-            icon: 'fa-solid fa-square-plus',
-            route: '/admin/tasks/new'
-          },
-          {
-            label: 'Task List',
-            icon: 'fa-solid fa-clipboard-list',
-            route: '/admin/tasks'
-          },
-          {
-            label: 'Task Report',
-            icon: 'fa-solid fa-chart-column',
-            route: '/admin/tasks/report'
-          }
-        ]
+        children: taskItems
       });
+    }
 
-      // USER MANAGEMENT
+    const userItems: MenuItem[] = [];
+    if (hasPermission('USER_ADD')) {
+      userItems.push({
+        label: 'New User',
+        icon: 'fa-solid fa-user-plus',
+        route: '/admin/user/new'
+      });
+    }
+    if (hasPermission(
+    
+      'USER_VIEW',
+      'USER_EDIT',
+      'USER_DELETE',
+      'USER_POSTING'
+    )) {
+      userItems.push({
+        label: 'User List',
+        icon: 'fa-solid fa-users',
+        route: '/admin/user/list'
+      });
+    }
+    if (hasPermission('USER_ROLE')) {
+      userItems.push({
+        label: 'User Role Assignment',
+        icon: 'fa-solid fa-user-tag',
+        route: '/admin/master/role-assignment'
+      });
+    }
+    if (hasPermission('ROLE_PERMISSION_EDIT')) {
+      userItems.push({
+        label: 'Role Permissions',
+        icon: 'fa-solid fa-user-shield',
+        route: '/admin/role-permission'
+      });
+    }
+    if (userItems.length) {
       menu.push({
         label: 'User Management',
         icon: 'fa-solid fa-users-gear',
-        children: [
-          {
-            label: 'New User',
-            icon: 'fa-solid fa-user-plus',
-            route: '/admin/user/new'
-          },
-          {
-            label: 'User List',
-            icon: 'fa-solid fa-users',
-            route: '/admin/user/list'
-          },
-          {
-            label: 'User Role Assignment',
-            icon: 'fa-solid fa-user-tag',
-            route: '/admin/master/role-assignment'
-          }
-        ]
+        children: userItems
       });
     }
 
-    // STATE ADMIN MASTER MENU
-    if (role === 'STA_Admin') {
+    const masterDefinitions: Array<MenuItem & { permissionCode: string }> = [
+      {
+        label: 'Division',
+        icon: 'fa-solid fa-sitemap',
+        route: '/admin/master/division',
+        permissionCode: 'DIVISION_VIEW'
+      },
+      {
+        label: 'District',
+        icon: 'fa-solid fa-map-location-dot',
+        route: '/admin/master/district',
+        permissionCode: 'DISTRICT_VIEW'
+      },
+      {
+        label: 'Subdivision',
+        icon: 'fa-solid fa-map',
+        route: '/admin/master/subdivision',
+        permissionCode: 'SUBDIVISION_VIEW'
+      },
+      {
+        label: 'Block',
+        icon: 'fa-solid fa-cubes-stacked',
+        route: '/admin/master/block',
+        permissionCode: 'BLOCK_VIEW'
+      },
+      {
+        label: 'Panchayat',
+        icon: 'fa-solid fa-house-flag',
+        route: '/admin/master/panchayat',
+        permissionCode: 'PANCHAYAT_VIEW'
+      },
+      {
+        label: 'Ward/Village',
+        icon: 'fa-solid fa-map-pin',
+        route: '/admin/master/ward',
+        permissionCode: 'WARD_VIEW'
+      },
+      {
+        label: 'Thana',
+        icon: 'fa-solid fa-building-shield',
+        route: '/admin/master/thana',
+        permissionCode: 'THANA_VIEW'
+      }
+    ];
+    const masterItems: MenuItem[] = permissions.has('MASTER')
+      ? masterDefinitions
+          .filter(item => hasPermission(item.permissionCode))
+          .map(({ permissionCode: _permissionCode, ...item }) => item)
+      : [];
 
+    if (permissions.has('MASTER') && hasPermission('DESIGNATION_VIEW')) {
+      masterItems.push({
+        label: 'Designation',
+        icon: 'fa-solid fa-id-card-clip',
+        route: '/admin/master/designation-list'
+      });
+    }
+
+    if (masterItems.length) {
       menu.push({
         label: 'Master',
         icon: 'fa-solid fa-database',
-        children: [
-          {
-            label: 'Division',
-            icon: 'fa-solid fa-sitemap',
-            route: '/admin/master/division'
-          },
-          {
-            label: 'District',
-            icon: 'fa-solid fa-map-location-dot',
-            route: '/admin/master/district'
-          },
-          {
-            label: 'Subdivision',
-            icon: 'fa-solid fa-map',
-            route: '/admin/master/subdivision'
-          },
-          {
-            label: 'Block',
-            icon: 'fa-solid fa-cubes-stacked',
-            route: '/admin/master/block'
-          },
-          {
-            label: 'Panchayat',
-            icon: 'fa-solid fa-house-flag',
-            route: '/admin/master/panchayat'
-          },
-          {
-            label: 'Ward/Village',
-            icon: 'fa-solid fa-map-pin',
-            route: '/admin/master/ward'
-          },
-          {
-            label: 'Thana',
-            icon: 'fa-solid fa-building-shield',
-            route: '/admin/master/thana'
-          },
-          {
-            label: 'Scheme',
-            icon: 'fa-solid fa-file-contract',
-            route: '/admin/master/scheme'
-          },
-          {
-            label: 'Role',
-            icon: 'fa-solid fa-user-shield',
-            children: [
-              {
-                label: 'New Role',
-                icon: 'fa-solid fa-circle-plus',
-                route: '/admin/master/role'
-              },
-              {
-                label: 'Role List',
-                icon: 'fa-solid fa-rectangle-list',
-                route: '/admin/master/role-list'
-              }
-            ]
-          },
-          {
-            label: 'Designation',
-            icon: 'fa-solid fa-id-card-clip',
-            children: [
-              {
-                label: 'New Designation',
-                icon: 'fa-solid fa-circle-plus',
-                route: '/admin/master/designation'
-              },
-              {
-                label: 'Designation List',
-                icon: 'fa-solid fa-rectangle-list',
-                route: '/admin/master/designation-list'
-              }
-            ]
-          }
-        ]
+        children: masterItems
       });
     }
 
-    // REPORTS FOR BOTH ADMIN ROLES
-    if (['STA_Admin', 'DST_Admin'].includes(role)) {
-
-      menu.push({
-        label: 'Reports',
-        icon: 'fa-solid fa-chart-line'
-      });
-    }
-
-    // PROFILE USERS
-    if ([
-      'STA_Profile',
-      'DST_Profile',
-      'BLK_Profile'
-    ].includes(role)) {
-
+    const role = this.currentRole;
+    if (role.endsWith('_Profile')) {
       menu.push(
         {
           label: 'Profile Details',
           icon: 'fa-solid fa-user',
           route: '/admin/profile'
         },
-        {
-          label: 'Task',
-          icon: 'fa-solid fa-clipboard-list',
-          children: [
-            {              
-              label: 'My Tasks',
-              icon: 'fa-solid fa-list-check',
-              route: '/admin/my-tasks'
-            }
-            ]
-          
-        }
+        ...(hasPermission('TASK_VIEW') ? [{
+          label: 'My Tasks',
+          icon: 'fa-solid fa-list-check',
+          route: '/admin/my-tasks'
+        }] : [])
       );
     }
 
-    // SETTINGS FOR ALL ROLES
-    if ([
-      'STA_Admin',
-      'DST_Admin',
-      'STA_Profile',
-      'DST_Profile',
-      'BLK_Profile'
-    ].includes(role)) {
-
+    if (permissions.size > 0) {
       menu.push({
         label: 'Settings',
         icon: 'fa-solid fa-gear'

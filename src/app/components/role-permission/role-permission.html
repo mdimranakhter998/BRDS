@@ -1,0 +1,311 @@
+
+<div class="permission-page container-fluid">
+
+  <div class="page-heading">
+    <div class="heading-icon">
+      <mat-icon>admin_panel_settings</mat-icon>
+    </div>
+
+    <div>
+      <h2>Role & Access Management</h2>
+      <p>Configure module access for each system role.</p>
+    </div>
+  </div>
+
+  <div class="permission-card">
+
+    <div class="role-panel">
+
+      <div class="role-label">
+        <mat-icon>manage_accounts</mat-icon>
+        <span>Select User Role</span>
+      </div>
+
+      <div class="role-select-wrapper">
+        <ng-select
+          [items]="roles"
+          bindLabel="name"
+          bindValue="id"
+          [(ngModel)]="selectedRoleId"
+          (ngModelChange)="onRoleChange($event)"
+          [searchable]="true"
+          [clearable]="true"
+          [loading]="loadingRoles"
+          [disabled]="loadingRoles"
+          placeholder="Select a role"
+          notFoundText="No role found"
+          loadingText="Loading roles..."
+          class="role-ng-select">
+        </ng-select>
+      </div>
+
+      <div class="selected-role" *ngIf="selectedRole">
+        <mat-icon>verified_user</mat-icon>
+
+        <div>
+          <small>Selected Role</small>
+          <strong>{{ selectedRole.name }}</strong>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="section-heading">
+
+      <div class="section-icon">
+        <mat-icon>security</mat-icon>
+      </div>
+
+      <div>
+        <h3>Module Access</h3>
+        <p>Expand a module to manage individual permissions.</p>
+      </div>
+
+      <div class="permission-total" *ngIf="selectedRoleId">
+        <strong>{{ selectedPermissionCount }}</strong>
+        <span>Permissions Enabled</span>
+      </div>
+
+    </div>
+
+    <div class="permission-search" *ngIf="selectedRoleId">
+
+      <mat-icon>search</mat-icon>
+
+      <input
+        type="text"
+        [(ngModel)]="permissionSearch"
+        name="permissionSearch"
+        placeholder="Search module or permission name...">
+
+      <button
+        type="button"
+        *ngIf="permissionSearch"
+        (click)="permissionSearch = ''">
+        <mat-icon>close</mat-icon>
+      </button>
+
+    </div>
+
+    <div class="empty-state" *ngIf="!selectedRoleId">
+
+      <mat-icon>manage_accounts</mat-icon>
+
+      <h3>Select a Role</h3>
+
+      <p>Please select a role to configure its module access.</p>
+
+    </div>
+
+    <div
+      class="loading-state"
+      *ngIf="
+        selectedRoleId &&
+        (loadingPermissions || loadingAssigned)
+      ">
+
+      <mat-icon class="spin">sync</mat-icon>
+
+      <span>Loading module permissions...</span>
+
+    </div>
+
+    <ng-container
+      *ngIf="
+        selectedRoleId &&
+        !loadingPermissions &&
+        !loadingAssigned &&
+        permissionsLoaded
+      ">
+
+      <div class="module-grid" *ngIf="moduleGroups.length > 0">
+
+        <div
+          class="module-card"
+          *ngFor="let group of moduleGroups"
+          [class.module-active]="isModuleEnabled(group)"
+          [class.module-partial]="
+            getEnabledCount(group) > 0 &&
+            !isModuleEnabled(group)
+          "
+          [class.module-expanded]="isExpanded(group.key)">
+
+          <div class="module-top">
+
+            <button
+              type="button"
+              class="module-expand"
+              [attr.aria-expanded]="isExpanded(group.key)"
+              (click)="toggleExpand(group.key)">
+
+              <div class="module-icon">
+                <mat-icon>
+                  {{
+                    group.code.startsWith('USER') ? 'groups' :
+                    group.code.startsWith('TASK') ? 'task_alt' :
+                    group.code.startsWith('DOCUMENT') ? 'folder_open' :
+                    group.code.startsWith('REPORT') ? 'analytics' :
+                    group.code.startsWith('DASHBOARD') ? 'dashboard' :
+                    group.code === 'MASTER' ? 'apps' :
+                    'folder'
+                  }}
+                </mat-icon>
+              </div>
+
+              <div class="module-info">
+                <h4>{{ group.name }}</h4>
+
+                <span>
+                  {{ group.permissions.length }} available permissions
+                </span>
+              </div>
+
+              <mat-icon class="expand-icon">
+                {{ isExpanded(group.key) ? 'expand_less' : 'expand_more' }}
+              </mat-icon>
+
+            </button>
+
+            <div class="module-switch">
+
+              <label class="switch">
+                <input
+                  type="checkbox"
+                  [checked]="isModuleEnabled(group)"
+                  [disabled]="!canEditPermissions || loadingAssigned || saving"
+                  (change)="toggleModule(
+                    group,
+                    $any($event.target).checked
+                  )">
+
+                <span class="switch-slider"></span>
+              </label>
+
+            </div>
+
+          </div>
+
+          <div
+            class="module-content"
+            *ngIf="isExpanded(group.key)">
+
+            <div class="module-divider"></div>
+
+            <div class="module-permissions">
+
+              <div
+                class="permission-item"
+                *ngFor="let permission of group.permissions">
+
+                <div class="permission-name">
+                  <mat-icon>
+                    {{
+                      selectedPermissionIds.includes(permission.id)
+                        ? 'check_circle'
+                        : 'radio_button_unchecked'
+                    }}
+                  </mat-icon>
+
+                  <span>{{ permission.name }}</span>
+                </div>
+
+                <label class="switch permission-switch">
+
+                  <input
+                    type="checkbox"
+                    [checked]="selectedPermissionIds.includes(permission.id)"
+                    [disabled]="!canEditPermissions || loadingAssigned || saving"
+                    (change)="togglePermission(
+                      permission,
+                      $any($event.target).checked
+                    )">
+
+                  <span class="switch-slider"></span>
+
+                </label>
+
+              </div>
+
+            </div>
+
+            <div class="module-footer">
+
+              <span>
+                {{ getEnabledCount(group) }} of
+                {{ group.permissions.length }} enabled
+              </span>
+
+              <span
+                class="module-status"
+                [class.status-enabled]="isModuleEnabled(group)"
+                [class.status-partial]="
+                  getEnabledCount(group) > 0 &&
+                  !isModuleEnabled(group)
+                ">
+
+                {{
+                  isModuleEnabled(group)
+                    ? 'Enabled'
+                    : getEnabledCount(group) > 0
+                      ? 'Partially Enabled'
+                      : 'Disabled'
+                }}
+
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="empty-state" *ngIf="moduleGroups.length === 0">
+
+        <mat-icon>folder_off</mat-icon>
+
+        <h3>No Modules Found</h3>
+
+        <p>No module or permission matches your search.</p>
+
+      </div>
+
+    </ng-container>
+
+    <div class="form-footer" *ngIf="selectedRoleId">
+
+      <div class="footer-info">
+        <mat-icon>info</mat-icon>
+
+        <span>
+          Changes will apply to all selected permissions within each module.
+        </span>
+      </div>
+
+      <button
+        *ngIf="canEditPermissions"
+        type="button"
+        class="btn-submit"
+        [disabled]="
+          loadingRoles ||
+          loadingPermissions ||
+          loadingAssigned ||
+          saving ||
+          !permissionsLoaded
+        "
+        (click)="submitPermissions()">
+
+        <mat-icon>
+          {{ saving ? 'sync' : 'save' }}
+        </mat-icon>
+
+        {{ saving ? 'Saving Changes...' : 'Save Permissions' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

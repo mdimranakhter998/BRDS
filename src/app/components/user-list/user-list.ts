@@ -73,22 +73,48 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   @Output() delete = new EventEmitter<UserRecord>();
   @Output() posting = new EventEmitter<UserRecord>();
 
-  displayedColumns: string[] = [
-    'serial',
-    'department',
-    'username',
-    'name',
-    'dob',
-    'gender',
-    'designation',
-    'district',
-    'block',
-    'email',
-    'phone',
-    'altPhone',
-    'status',
-    'actions'
-  ];
+  get canCreateUser(): boolean {
+    return this.auth.hasPermission('USER_ADD');
+  }
+
+  get canEditUser(): boolean {
+    return this.auth.hasPermission('USER_EDIT');
+  }
+
+  get canDeleteUser(): boolean {
+    return this.auth.hasPermission('USER_DELETE');
+  }
+
+  get canManagePosting(): boolean {
+    return this.auth.hasPermission('USER_POSTING');
+  }
+
+  get displayedColumns(): string[] {
+    const columns = [
+      'serial',
+      'department',
+      'username',
+      'name',
+      'dob',
+      'gender',
+      'designation',
+      'district',
+      'block',
+      'email',
+      'phone',
+      'altPhone'
+    ];
+
+    if (this.canDeleteUser) {
+      columns.push('status');
+    }
+
+    if (this.canEditUser || this.canDeleteUser || this.canManagePosting) {
+      columns.push('actions');
+    }
+
+    return columns;
+  }
 
   dataSource = new MatTableDataSource<UserRecord>([]);
 
@@ -144,6 +170,9 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   }
 
 toggleUserStatus(user: UserRecord, checked: boolean): void {
+  if (!this.canDeleteUser) {
+    return;
+  }
 
   const oldStatus = user.isActive;
   const userName = user.name || 'Selected User';
@@ -364,10 +393,16 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
   }
 
   editUser(user: UserRecord): void {
+    if (!this.canEditUser) {
+      return;
+    }
     this.edit.emit(user);
   }
 
   openUserPosting(user: UserRecord): void {
+    if (!this.canManagePosting) {
+      return;
+    }
 
     console.log('Opening User Posting:', user);
 
@@ -376,6 +411,9 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
   }
 
   deleteUser(user: UserRecord): void {
+    if (!this.canDeleteUser) {
+      return;
+    }
     this.delete.emit(user);
   }
 

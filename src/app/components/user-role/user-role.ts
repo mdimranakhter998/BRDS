@@ -15,7 +15,7 @@ import { AuthService } from '../../services/auth-service';
 import Swal from 'sweetalert2';
 
 export interface UserOption {
-  userRecordId: number;
+  userRecordId: string;
   userId: string;
   name: string;
   email?: string;
@@ -35,16 +35,16 @@ export interface RoleOption {
 }
 
 @Component({
-  selector: 'app-role-assignment',
+  selector: 'app-user-role',
   standalone: true,
   imports: [
     CommonModule,
     FormsModule
   ],
-  templateUrl: './role-assignment.html',
-  styleUrl: './role-assignment.css'
+  templateUrl: './user-role.html',
+  styleUrl: './user-role.css'
 })
-export class RoleAssignment implements OnInit {
+export class UserRole implements OnInit {
 
   private masterService = inject(MasterService);
   private auth = inject(AuthService);
@@ -62,6 +62,10 @@ export class RoleAssignment implements OnInit {
   assignedRolesLoaded = false;
 
   userRoleMap = new Map<string, string[]>();
+
+  get canAssignRoles(): boolean {
+    return this.auth.hasPermission('USER_ROLE');
+  }
 
   mode: 'single' | 'multiple' = 'single';
 
@@ -81,6 +85,19 @@ export class RoleAssignment implements OnInit {
     return String(value ?? '').trim();
   }
 
+  private getBrowserType(): string {
+    const userAgent = navigator.userAgent;
+
+    if (/Edg\//i.test(userAgent)) return 'Edge';
+    if (/OPR\//i.test(userAgent)) return 'Opera';
+    if (/SamsungBrowser\//i.test(userAgent)) return 'Samsung Internet';
+    if (/Firefox\//i.test(userAgent)) return 'Firefox';
+    if (/Chrome\//i.test(userAgent)) return 'Chrome';
+    if (/Safari\//i.test(userAgent)) return 'Safari';
+
+    return 'Unknown';
+  }
+
   loadUsers(): void {
 
     this.masterService.getUsers().subscribe({
@@ -91,15 +108,22 @@ export class RoleAssignment implements OnInit {
 
         this.users = Array.isArray(data)
           ? data.map((item: any) => ({
-              userRecordId: Number(
-                item.userRecordId ?? item.UserRecordId
+              userRecordId: this.normalizeId(
+                item.userRecordId ??
+                item.UserRecordId ??
+                item.id ??
+                item.Id ??
+                item.userId ??
+                item.UserId
               ),
               userId: this.normalizeId(
-                item.userId ?? item.UserId
+                item.userId ?? item.UserId ?? item.id ?? item.Id
               ),
               name:
                 item.userName ??
                 item.UserName ??
+                item.name ??
+                item.Name ??
                 '',
               email:
                 item.email ??
@@ -121,8 +145,6 @@ export class RoleAssignment implements OnInit {
         this.initializeRoleSelection();
 
         this.cdr.detectChanges();
-
-        console.log('Users Loaded:', this.users);
 
       },
 
@@ -176,8 +198,6 @@ export class RoleAssignment implements OnInit {
 
         this.cdr.detectChanges();
 
-        console.log('Roles Loaded:', this.roles);
-
       },
 
       error: (error) => {
@@ -225,16 +245,6 @@ export class RoleAssignment implements OnInit {
         this.initializeRoleSelection();
 
         this.cdr.detectChanges();
-
-        console.log(
-          'Assigned Roles Response:',
-          this.assignedRoles
-        );
-
-        console.log(
-          'User Role Map:',
-          Array.from(this.userRoleMap.entries())
-        );
 
       },
 
@@ -556,6 +566,10 @@ export class RoleAssignment implements OnInit {
   }
 
   submitAssignment(): void {
+    if (!this.canAssignRoles) {
+      return;
+    }
+
 
     if (
       this.selectedUserIds.length === 0 ||
@@ -577,16 +591,14 @@ export class RoleAssignment implements OnInit {
     }
 
     const userIds = this.selectedUsers
-      .map(user => Number(user.userRecordId))
-      .filter(id => Number.isInteger(id) && id > 0);
+      .map(user => Number(user.userRecordId));
 
     const roleIds = this.selectedRoleIds
-      .map(id => Number(id))
-      .filter(id => Number.isInteger(id) && id > 0);
+      .map(id => Number(id));
 
     if (
-      userIds.length !== this.selectedUsers.length ||
-      roleIds.length !== this.selectedRoleIds.length
+      userIds.some(id => !Number.isSafeInteger(id) || id <= 0) ||
+      roleIds.some(id => !Number.isSafeInteger(id) || id <= 0)
     ) {
 
       Swal.fire({
@@ -599,29 +611,15 @@ export class RoleAssignment implements OnInit {
 
     }
 
-    const loggedInUser: any = this.auth.user();
+    const loggedInUser = this.auth.user();
 
     const payload = {
-
-      userIds: this.auth.encrypt(
-        JSON.stringify(userIds)
-      ),
-
-      roleIds: this.auth.encrypt(
-        JSON.stringify(roleIds)
-      ),
-
-      Created_Modified_ById: String(
-        loggedInUser?.Id ?? ''
-      ),
-
-      Created_Modified_AppType: 'W',
-
-      Created_Modified_BrowserType: 'crome'
-
+      userIds,
+      roleIds,
+      createdModifiedById: loggedInUser?.UserId ?? '',
+      createdModifiedAppType: 'W',
+      createdModifiedBrowserType: this.getBrowserType()
     };
-
-    console.log('Save Roles Payload:', payload);
 
     this.saving = true;
 
@@ -631,9 +629,7 @@ export class RoleAssignment implements OnInit {
 
         this.saving = false;
 
-        console.log('Save Roles Response:', response);
-
-        if (response?.status === true) {
+        if (response?.statuscode === '200') {
 
           Swal.fire({
             icon: 'success',

@@ -11,7 +11,7 @@
     [error]="list.error()"
     [emptyText]="hasFilters() ? 'No tasks match the selected filters' : 'No tasks found'"
     createLabel="Create Task"
-    [canCreate]="true"
+    [canCreate]="canCreateTask"
     [actions]="['view']"
     (create)="openForm()"
     (view)="openDetails($event)">
@@ -662,11 +662,11 @@
       <div class="form-actions">
         <div class="required-note"><span>*</span> Mandatory fields</div>
         <div class="action-buttons">
-          <button type="button" class="btn-clear" (click)="clearForm()">
+          <button type="button" class="btn-clear" (click)="clearForm()" *ngIf="canCreateTask">
             <i class="fa-solid fa-rotate-left"></i>
             Clear
           </button>
-          <button type="submit" class="btn-submit">
+          <button type="submit" class="btn-submit" *ngIf="canCreateTask">
             <i class="fa-solid fa-eye"></i>
             Preview
           </button>
@@ -698,11 +698,11 @@
       <div class="form-actions">
         <div class="required-note">Please verify the details before creating the task.</div>
         <div class="action-buttons">
-          <button type="button" class="btn-clear" (click)="backToEdit()" [disabled]="isSaving">
+          <button type="button" class="btn-clear" (click)="backToEdit()" [disabled]="isSaving" *ngIf="canCreateTask">
             <i class="fa-solid fa-pen-to-square"></i>
             Edit
           </button>
-          <button type="button" class="btn-submit" (click)="save()" [disabled]="isSaving">
+          <button type="button" class="btn-submit" (click)="save()" [disabled]="isSaving" *ngIf="canCreateTask">
             <i class="fa-solid fa-check"></i>
             {{ isSaving ? 'Creating...' : 'Confirm & Create' }}
           </button>

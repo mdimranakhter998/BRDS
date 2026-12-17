@@ -25,9 +25,9 @@ import { ActivatedRoute } from '@angular/router';
         [error]="list.error()"
         emptyText="No designations found"
         createLabel="Add Designation"
-        [canCreate]="true"
-        [canEdit]="true"
-        [canDelete]="true"
+        [canCreate]="canManageMasterRecords"
+        [canEdit]="canManageMasterRecords"
+        [canDelete]="canManageMasterRecords"
         (create)="openCreate()"
         (edit)="openEdit($event)"
         (remove)="confirmDelete($event)" />
@@ -123,6 +123,10 @@ export class DesignationList {
     return this.form.controls;
   }
 
+  get canManageMasterRecords(): boolean {
+    return this.auth.hasPermission('MASTER');
+  }
+
   constructor() {
     this.loadList();
 
@@ -132,12 +136,20 @@ export class DesignationList {
   }
 
   openCreate(): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     this.editing.set(null);
     this.form.reset();
     this.showForm.set(true);
   }
 
   openEdit(row: object): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     const designation = row as Designation;
     this.editing.set(designation);
     this.form.reset({ name: designation.Name });
@@ -154,6 +166,10 @@ export class DesignationList {
   }
 
   save(): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
@@ -211,6 +227,10 @@ export class DesignationList {
   }
 
   confirmDelete(row: object): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     const designation = row as Designation;
 
     Swal.fire({

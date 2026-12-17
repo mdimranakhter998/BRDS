@@ -31,10 +31,16 @@ export class UserProfile {
 
   isEditMode = false;
 
+  get canEditProfile(): boolean {
+    return this.auth.hasPermission('USER_EDIT');
+  }
+
   editData: PersonalDetails = this.getPersonalDetails();
 
   get profileInitials(): string {
-    const name = this.user()?.Profile?.Name || this.user()?.UserId || 'User';
+    const name = String(
+      this.user()?.Profile?.Name || this.user()?.UserId || 'User'
+    );
 
     return name
       .split(' ')
@@ -92,6 +98,14 @@ get postings(): UserPosting[] {
     posting => posting.Id === selectedPosting.Id
   );
 }
+
+  designationName(posting: UserPosting): string {
+    if (typeof posting.Designation === 'string') {
+      return posting.Designation;
+    }
+
+    return posting.Designation?.Name || 'Designation Not Available';
+  }
   get genderLabel(): string {
     const gender = this.user()?.Profile?.Gender;
 
@@ -103,6 +117,10 @@ get postings(): UserPosting[] {
   }
 
   startEdit(): void {
+    if (!this.canEditProfile) {
+      return;
+    }
+
     this.editData = this.getPersonalDetails();
     this.isEditMode = true;
   }
@@ -113,6 +131,10 @@ get postings(): UserPosting[] {
   }
 
   saveChanges(): void {
+    if (!this.canEditProfile) {
+      return;
+    }
+
     if (!this.editData.Name.trim()) {
       alert('Please enter your name.');
       return;

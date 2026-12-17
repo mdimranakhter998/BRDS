@@ -19,7 +19,7 @@ export class PostSelection {
 
   readonly user = this.auth.user;
 
-  selectedPostingId: number | null = null;
+  selectedPostingId: number | string | null = null;
 
   get userData(): LoggedInUser | null {
     return this.user();
@@ -35,13 +35,21 @@ export class PostSelection {
     );
   }
 
+  designationName(posting: UserPosting): string {
+    if (typeof posting.Designation === 'string') {
+      return posting.Designation;
+    }
+
+    return posting.Designation?.Name || 'Designation Not Available';
+  }
+
   constructor() {
     if (this.postings.length > 0) {
       this.selectedPostingId = this.postings[0].Id;
     }
   }
 
-  selectPosting(postingId: number): void {
+  selectPosting(postingId: number | string): void {
     this.selectedPostingId = postingId;
   }
 

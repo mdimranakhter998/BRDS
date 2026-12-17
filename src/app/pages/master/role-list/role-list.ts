@@ -26,9 +26,9 @@ import { ActivatedRoute } from '@angular/router';
         [error]="list.error()"
         emptyText="No roles found"
         createLabel="Add Role"
-        [canCreate]="true"
-        [canEdit]="true"
-        [canDelete]="true"
+        [canCreate]="canManageMasterRecords"
+        [canEdit]="canManageMasterRecords"
+        [canDelete]="canManageMasterRecords"
         (create)="openCreate()"
         (edit)="openEdit($event)"
         (remove)="confirmDelete($event)" />
@@ -149,6 +149,10 @@ export class RoleList {
     return this.form.controls;
   }
 
+  get canManageMasterRecords(): boolean {
+    return this.auth.hasPermission('MASTER');
+  }
+
   constructor() {
     this.loadList();
     this.profileTypes.load(this.master.getProfileTypeList().pipe(
@@ -161,12 +165,20 @@ export class RoleList {
   }
 
   openCreate(): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     this.editing.set(null);
     this.form.reset();
     this.showForm.set(true);
   }
 
   openEdit(row: object): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     const role = row as Role;
     this.editing.set(role);
     this.form.reset({ name: role.Name, profileType: role.ProfileTypeId ?? null });
@@ -183,6 +195,10 @@ export class RoleList {
   }
 
   save(): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
@@ -241,6 +257,10 @@ export class RoleList {
   }
 
   confirmDelete(row: object): void {
+    if (!this.canManageMasterRecords) {
+      return;
+    }
+
     const role = row as Role;
 
     Swal.fire({

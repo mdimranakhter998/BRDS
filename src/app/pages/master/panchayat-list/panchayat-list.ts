@@ -89,6 +89,6 @@ export class PanchayatList {
       this.list.clear();
       return;
     }
-    this.list.load(this.master.getPanchayatList(String(districtCode), code.trim()));
+    this.list.load(this.master.getPanchayatList(code.trim()));
   }
 }
