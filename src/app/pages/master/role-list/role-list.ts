@@ -26,9 +26,9 @@ import { ActivatedRoute } from '@angular/router';
         [error]="list.error()"
         emptyText="No roles found"
         createLabel="Add Role"
-        [canCreate]="canManageMasterRecords"
-        [canEdit]="canManageMasterRecords"
-        [canDelete]="canManageMasterRecords"
+        [canCreate]="canCreateRole"
+        [canEdit]="canEditRole"
+        [canDelete]="canDeleteRole"
         (create)="openCreate()"
         (edit)="openEdit($event)"
         (remove)="confirmDelete($event)" />
@@ -108,10 +108,15 @@ import { ActivatedRoute } from '@angular/router';
                   <i class="fa-solid fa-xmark"></i>
                   Cancel
                 </button>
-                <button type="submit" class="btn-submit" [disabled]="saving()">
-                  <i class="fa-solid fa-floppy-disk"></i>
-                  {{ saving() ? 'Saving...' : (editing() ? 'Update' : 'Save') }}
-                </button>
+                @if (editing() ? canEditRole : canCreateRole) {
+                  <button
+                    type="submit"
+                    class="btn-submit"
+                    [disabled]="saving()">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    {{ saving() ? 'Saving...' : (editing() ? 'Update' : 'Save') }}
+                  </button>
+                }
               </div>
             </div>
 
@@ -149,8 +154,16 @@ export class RoleList {
     return this.form.controls;
   }
 
-  get canManageMasterRecords(): boolean {
-    return this.auth.hasPermission('MASTER');
+  get canCreateRole(): boolean {
+    return this.auth.hasPermission('ROLE_ADD');
+  }
+
+  get canEditRole(): boolean {
+    return this.auth.hasPermission('ROLE_EDIT');
+  }
+
+  get canDeleteRole(): boolean {
+    return this.auth.hasPermission('ROLE_DELETE');
   }
 
   constructor() {
@@ -165,7 +178,7 @@ export class RoleList {
   }
 
   openCreate(): void {
-    if (!this.canManageMasterRecords) {
+    if (!this.canCreateRole) {
       return;
     }
 
@@ -175,7 +188,7 @@ export class RoleList {
   }
 
   openEdit(row: object): void {
-    if (!this.canManageMasterRecords) {
+    if (!this.canEditRole) {
       return;
     }
 
@@ -195,7 +208,7 @@ export class RoleList {
   }
 
   save(): void {
-    if (!this.canManageMasterRecords) {
+    if (this.editing() ? !this.canEditRole : !this.canCreateRole) {
       return;
     }
 
@@ -257,7 +270,7 @@ export class RoleList {
   }
 
   confirmDelete(row: object): void {
-    if (!this.canManageMasterRecords) {
+    if (!this.canDeleteRole) {
       return;
     }
 

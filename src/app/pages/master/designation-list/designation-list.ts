@@ -25,9 +25,9 @@ import { ActivatedRoute } from '@angular/router';
         [error]="list.error()"
         emptyText="No designations found"
         createLabel="Add Designation"
-        [canCreate]="canManageMasterRecords"
-        [canEdit]="canManageMasterRecords"
-        [canDelete]="canManageMasterRecords"
+        [canCreate]="canCreateDesignation"
+        [canEdit]="canEditDesignation"
+        [canDelete]="canDeleteDesignation"
         (create)="openCreate()"
         (edit)="openEdit($event)"
         (remove)="confirmDelete($event)" />
@@ -84,10 +84,15 @@ import { ActivatedRoute } from '@angular/router';
                   <i class="fa-solid fa-xmark"></i>
                   Cancel
                 </button>
-                <button type="submit" class="btn-submit" [disabled]="saving()">
-                  <i class="fa-solid fa-floppy-disk"></i>
-                  {{ saving() ? 'Saving...' : (editing() ? 'Update' : 'Save') }}
-                </button>
+                @if (editing() ? canEditDesignation : canCreateDesignation) {
+                  <button
+                    type="submit"
+                    class="btn-submit"
+                    [disabled]="saving()">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    {{ saving() ? 'Saving...' : (editing() ? 'Update' : 'Save') }}
+                  </button>
+                }
               </div>
             </div>
 
@@ -123,8 +128,16 @@ export class DesignationList {
     return this.form.controls;
   }
 
-  get canManageMasterRecords(): boolean {
-    return this.auth.hasPermission('MASTER');
+  get canCreateDesignation(): boolean {
+    return this.auth.hasPermission('DESIGNATION_ADD');
+  }
+
+  get canEditDesignation(): boolean {
+    return this.auth.hasPermission('DESIGNATION_EDIT');
+  }
+
+  get canDeleteDesignation(): boolean {
+    return this.auth.hasPermission('DESIGNATION_DELETE');
   }
 
   constructor() {
@@ -136,7 +149,7 @@ export class DesignationList {
   }
 
   openCreate(): void {
-    if (!this.canManageMasterRecords) {
+    if (!this.canCreateDesignation) {
       return;
     }
 
@@ -146,7 +159,7 @@ export class DesignationList {
   }
 
   openEdit(row: object): void {
-    if (!this.canManageMasterRecords) {
+    if (!this.canEditDesignation) {
       return;
     }
 
@@ -166,7 +179,7 @@ export class DesignationList {
   }
 
   save(): void {
-    if (!this.canManageMasterRecords) {
+    if (this.editing() ? !this.canEditDesignation : !this.canCreateDesignation) {
       return;
     }
 
@@ -227,7 +240,7 @@ export class DesignationList {
   }
 
   confirmDelete(row: object): void {
-    if (!this.canManageMasterRecords) {
+    if (!this.canDeleteDesignation) {
       return;
     }
 
