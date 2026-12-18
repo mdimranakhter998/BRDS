@@ -42,7 +42,7 @@
           </div>
           <div class="info-content">
             <small>User ID</small>
-            <strong>{{ userInfo.profileId || '-' }}</strong>
+            <strong>{{ userInfo.userId || '-' }}</strong>
           </div>
         </div>
 
@@ -236,6 +236,40 @@
             </ng-select>
           </div>
 
+          <div class="col-12 col-md-6">
+            <label>Official Mobile Number <span>*</span></label>
+            <input
+              type="tel"
+              class="form-control"
+              formControlName="officeMobileNo"
+              maxlength="15"
+              placeholder="Enter official mobile number">
+            <div
+              class="invalid-feedback d-block"
+              *ngIf="f['officeMobileNo'].touched && f['officeMobileNo'].hasError('required')">
+              Official mobile number is required.
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label>Official Email Address <span>*</span></label>
+            <input
+              type="email"
+              class="form-control"
+              formControlName="officeEmail"
+              placeholder="Enter official email address">
+            <div
+              class="invalid-feedback d-block"
+              *ngIf="f['officeEmail'].touched && f['officeEmail'].hasError('required')">
+              Official email address is required.
+            </div>
+            <div
+              class="invalid-feedback d-block"
+              *ngIf="f['officeEmail'].touched && f['officeEmail'].hasError('email')">
+              Enter a valid office email address.
+            </div>
+          </div>
+
         </div>
 
         <div class="form-buttons mt-4">
@@ -306,6 +340,8 @@
               <th>Block</th>
               <th>Panchayat</th>
               <th>Designation</th>
+              <th>Official Mobile</th>
+              <th>Official Email</th>
               <th class="text-center">Status / Action</th>
             </tr>
           </thead>
@@ -328,6 +364,8 @@
                   {{ item.designation }}
                 </span>
               </td>
+              <td>{{ item.officeMobileNo || '-' }}</td>
+              <td>{{ item.officeEmail || '-' }}</td>
 
 <td class="text-center">
   <div class="posting-status-control">
@@ -384,6 +422,8 @@
                   {{ item.designation.name }}
                 </span>
               </td>
+              <td>{{ item.officeMobileNo || '-' }}</td>
+              <td>{{ item.officeEmail || '-' }}</td>
 
               <td class="text-center">
 

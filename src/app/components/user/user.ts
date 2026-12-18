@@ -679,11 +679,14 @@ loadDistricts(): void {
       return;
     }
 
-    if (!user.profileId || !user.deptId) {
+    const userId = String(user.id ?? '').trim();
+    const deptId = String(user.deptId || this.auth.deptId).trim();
+
+    if (!userId || !deptId) {
 
       Swal.fire(
         'Missing Information!',
-        'Profile ID or Department ID is missing.',
+        'User ID or Department ID is missing.',
         'warning'
       );
 
@@ -692,7 +695,11 @@ loadDistricts(): void {
 
     sessionStorage.setItem(
       'assignRoleUser',
-      JSON.stringify(user)
+      JSON.stringify({
+        ...user,
+        id: userId,
+        deptId
+      })
     );
 
     this.router.navigate(['/admin/user-posting']);
@@ -704,9 +711,7 @@ loadDistricts(): void {
     }
 
     this.masterService.getUserProfileById(
-      user.username && user.username !== '-'
-        ? user.username
-        : String(user.id)
+        String(user.id)
     ).subscribe({
       next: response => {
 
@@ -973,7 +978,17 @@ panchayat: '0'
 
     console.log('API Response:', response);
 
-    if (response?.statuscode === '200') {
+    const succeeded = response?.status === true ||
+      (
+        response?.status !== false &&
+        (
+          response?.statuscode === '200' ||
+          response?.statusCode === '200' ||
+          response?.statusCode === 200
+        )
+      );
+
+    if (succeeded) {
 
       Swal.fire({
         icon: 'success',

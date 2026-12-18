@@ -143,6 +143,11 @@
               <span class="option-content">
                 <strong>{{ user.name }}</strong>
                 <small>User ID: {{ user.userId }}</small>
+                <small
+                  class="assigned-role-count"
+                  *ngIf="getAssignedRoleCount(user.userId) > 0">
+                  {{ getAssignedRoleCount(user.userId) }} role(s) already assigned
+                </small>
               </span>
 
             </label>

@@ -315,35 +315,30 @@ export class UserRole implements OnInit {
     }
 
     if (this.selectedUserIds.length === 0) {
-
-      const firstAssignedUser = this.assignedRoles.find(
-        (item: any) => {
-
-          const userId = this.normalizeId(
-            item.userId ?? item.UserId
-          );
-
-          return userId &&
-            this.users.some(user => user.userId === userId);
-
-        }
+      const loggedInUser = this.auth.user();
+      const loggedInUserId = this.normalizeId(loggedInUser?.UserId);
+      const loggedInRecordId = this.normalizeId(
+        loggedInUser?.Id ?? loggedInUser?.UserId
       );
+      const currentUser = this.users.find(user =>
+        user.userId === loggedInUserId ||
+        user.userRecordId === loggedInRecordId
+      );
+      const firstAssignedUser = this.users.find(user =>
+        this.userRoleMap.has(user.userId)
+      );
+      const defaultUser = currentUser ?? firstAssignedUser;
 
-      if (firstAssignedUser) {
-
-        const userId = this.normalizeId(
-          firstAssignedUser.userId ??
-          firstAssignedUser.UserId
-        );
-
-        this.selectedUserIds = [userId];
-
+      if (defaultUser) {
+        this.selectedUserIds = [defaultUser.userId];
       }
-
     }
 
     this.syncSelectedRoles();
+  }
 
+  getAssignedRoleCount(userId: string): number {
+    return this.userRoleMap.get(this.normalizeId(userId))?.length ?? 0;
   }
 
   get filteredUsers(): UserOption[] {
@@ -629,7 +624,17 @@ export class UserRole implements OnInit {
 
         this.saving = false;
 
-        if (response?.statuscode === '200') {
+        const succeeded = response?.status === true ||
+          (
+            response?.status !== false &&
+            (
+              response?.statuscode === '200' ||
+              response?.statusCode === '200' ||
+              response?.statusCode === 200
+            )
+          );
+
+        if (succeeded) {
 
           Swal.fire({
             icon: 'success',
