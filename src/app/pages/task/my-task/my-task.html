@@ -163,8 +163,8 @@
                   <div class="people-list">
                     @for (person of task.Assignments; track trackByItem($index, person)) {
                       <div class="person-row">
-                        <div class="person-avatar">{{ (person.AssignedProfileName || 'U').charAt(0) }}</div>
-                        <div class="person-info"><strong>{{ person.AssignedProfileName || 'Officer' }}</strong><small>{{ person.AssignedDesignationName || 'Officer' }}</small></div>
+                        <div class="person-avatar">{{ (person.AssignedUserName || person.AssignedProfileName || 'U').charAt(0) }}</div>
+                        <div class="person-info"><strong>{{ person.AssignedUserName || person.AssignedProfileName || 'Officer' }}</strong><small>{{ person.AssignedDesignationName || 'Officer' }}</small></div>
                         <span class="status-badge" [ngClass]="getStatusClass(person.AssignmentStatusName)">{{ person.AssignmentStatusName || 'N/A' }}</span>
                       </div>
                     }

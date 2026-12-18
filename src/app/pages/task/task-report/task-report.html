@@ -1,4 +1,20 @@
-<div class="user-page container-fluid">
+<div class="user-page container-fluid" [attr.aria-busy]="loading()">
+
+  @if (loading()) {
+    <div class="report-loader-overlay">
+      <div class="report-loader" role="status" aria-live="polite">
+        <div class="loader-ring"></div>
+        <div class="loader-title">Loading task report…</div>
+        @if (totalToLoad()) {
+          <div class="loader-text">{{ loaded() }} of {{ totalToLoad() }} tasks · {{ progress() }}%</div>
+          <mat-progress-bar class="loader-bar" mode="determinate" [value]="progress()" />
+        } @else {
+          <div class="loader-text">Fetching tasks…</div>
+          <mat-progress-bar class="loader-bar" mode="indeterminate" />
+        }
+      </div>
+    </div>
+  }
 
   <div class="summary-cards">
     <button type="button" class="summary-card total" [class.active]="statusFilter() === null" (click)="statusFilter.set(null)">
@@ -91,13 +107,6 @@
         <span>{{ dataSource.filteredData.length }} Records</span>
       </div>
     </div>
-
-    @if (loading()) {
-      <mat-progress-bar [mode]="totalToLoad() ? 'determinate' : 'indeterminate'" [value]="totalToLoad() ? loaded() / totalToLoad() * 100 : 0" />
-      @if (totalToLoad()) {
-        <div class="loading-note">Loading reports… {{ loaded() }} of {{ totalToLoad() }} tasks</div>
-      }
-    }
 
     @if (error()) {
       <div class="report-notice error">

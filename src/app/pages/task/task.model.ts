@@ -1,64 +1,159 @@
-export interface TaskAssignmentRow {
-  TaskId: number;
-  DeptId: number;
-  DeptName: string;
-  RefNo: string;
-  Subject: string;
-  Description: string;
-  SchemeId: number;
-  DurationInDays: number;
-  IsDelegated: 'Y' | 'N';
-  CategoryId: number;
-  TaskCreatedOn: string;
-  TaskCreatedByProfileId: number;
-  TaskCreatedByName: string;
-  TaskAssignmentId: number | null;
-  AssignedProfileId: number | null;
-  AssignedProfileName: string | null;
-  DelegatedProfileId: number | null;
-  DelegatedByName: string | null;
-  IsDelegatedToProfile: 'Y' | 'N' | null;
-  DelegatedOn: string | null;
+import { ApiResponse } from '../../services/auth-service';
+
+/** One officer a task is assigned (or delegated) to, as returned by Task/GetTaskList. */
+export interface TaskAssignment {
+  TaskAssignmentId: number;
+  AssignmentNo: string | null;
+  AssignedUserId: number | null;
+  AssignedUserName: string | null;
+  AssignedUserPostingId: number | null;
+  AssignedDesignationId: number | null;
+  AssignedDesignationName: string | null;
+  AssignedDistrictCode: number | null;
+  AssignedDistrictName: string | null;
+  AssignedBlockCode: number | null;
+  AssignedPanchayatCode: number | null;
+  IsDelegatedToUser: 'Y' | 'N' | null;
   AssignmentStatusId: number | null;
   AssignmentStatusName: string | null;
-  LocationId: number | null;
+}
+
+export interface TaskLocation {
+  TaskLocationId: number;
+  /** The Master/GetLocation Id the task was created with, as a string (older tasks hold "CODE"). */
+  LocationType: string | null;
+  DistrictCode: number | null;
   DistrictName: string | null;
+  BlockCode: number | null;
   BlockName: string | null;
+  PanchayatCode: number | null;
   PanchayatName: string | null;
+  VillageCode: number | null;
   VillageName: string | null;
+  AssetId: number | null;
   AssetName: string | null;
+  AssetTypeId: number | null;
   AssetTypeName: string | null;
   AssetAddress: string | null;
-  LocationLat: string | null;
-  LocationLng: string | null;
+  Lat?: string | null;
+  Lng?: string | null;
 }
 
-export interface TaskRow extends TaskAssignmentRow {
-  assignments: TaskAssignmentRow[];
-}
-
-export interface TaskCheckItem {
-  TaskCheckListId: number;
-  TaskId: number;
+export interface TaskChecklistRef {
+  TaskChecklistId: number;
+  CheckListId: number;
   CheckListName: string;
-  TypeOfField: string;
-  Created_On: string;
 }
 
-export const groupByTask = (rows: TaskAssignmentRow[]): TaskRow[] => {
-  const tasks = new Map<number, TaskRow>();
-  for (const row of rows) {
-    let task = tasks.get(row.TaskId);
-    if (!task) {
-      task = { ...row, assignments: [] };
-      tasks.set(row.TaskId, task);
-    }
-    if (row.TaskAssignmentId && !task.assignments.some(a => a.TaskAssignmentId === row.TaskAssignmentId)) {
-      task.assignments.push(row);
-    }
-  }
-  return [...tasks.values()];
+export interface TaskPostingDetail {
+  UserPostingId: number;
+  UserId: number;
+  UserName: string | null;
+  DesignationName: string | null;
+  DistrictName: string | null;
+  IsPrimaryPosting: 'Y' | 'N' | null;
+}
+
+/** A task from Task/GetTaskList: one object per task, with its assignments, locations and checklists nested. */
+export interface TaskRow {
+  TaskId: number;
+  UserID: number;
+  UserPostingId: number;
+  /** The officer who created the task. */
+  UserName: string | null;
+  TaskRefNo: string | null;
+  Subject: string | null;
+  Description: string | null;
+  SchemeId: number | null;
+  SchemeName: string | null;
+  DurationInDays: number | null;
+  IsDelegated: 'Y' | 'N';
+  CategoryId: number | null;
+  CategoryName: string | null;
+  Created_On: string | null;
+  AssignmentNo: string | null;
+  NoOfAssignments: number;
+  NoOfLocations: number;
+  NoOfChecklists: number;
+  PostingDetails: TaskPostingDetail[];
+  Assignments: TaskAssignment[];
+  Delegations: TaskAssignment[];
+  Locations: TaskLocation[];
+  Checklists: TaskChecklistRef[];
+}
+
+/** A task's checklist item: which items comes from the task, name and field type from Master/GetCheckList. */
+export interface TaskCheckItem {
+  CheckListId: number;
+  CheckListName: string;
+  /** I = image, P = PDF, V = video, T = text; empty when the item is missing from the master list. */
+  TypeOfField: string;
+}
+
+/** Master/GetCheckList row. */
+export interface MasterChecklist {
+  Id: number;
+  Name: string;
+  TypeOfField: string;
+  IsActive?: string;
+}
+
+export const taskChecklist = (task: TaskRow, master: MasterChecklist[]): TaskCheckItem[] =>
+  task.Checklists.map(item => {
+    const m = master.find(x => String(x.Id) === String(item.CheckListId));
+    return {
+      CheckListId: item.CheckListId,
+      CheckListName: String(m?.Name ?? item.CheckListName ?? `Checklist #${item.CheckListId}`).trim(),
+      TypeOfField: m?.TypeOfField ?? ''
+    };
+  });
+
+const distinctBy = <T>(items: T[] | null | undefined): T[] => {
+  const seen = new Set<string>();
+  return (items ?? []).filter(item => {
+    const key = JSON.stringify(item);
+    return seen.has(key) ? false : (seen.add(key), true);
+  });
 };
+
+/**
+ * Normalises a Task/GetTaskList response: always arrays, and identical duplicate
+ * entries removed (the API currently repeats some locations).
+ */
+export const toTaskRows = (data: unknown): TaskRow[] => {
+  const rows = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { items?: unknown[] } | null)?.items)
+      ? (data as { items: unknown[] }).items
+      : [];
+
+  return (rows as TaskRow[]).map(task => ({
+    ...task,
+    PostingDetails: distinctBy(task.PostingDetails),
+    Assignments: distinctBy(task.Assignments),
+    Delegations: distinctBy(task.Delegations),
+    Locations: distinctBy(task.Locations),
+    Checklists: distinctBy(task.Checklists)
+  }));
+};
+
+/**
+ * The task API reports failures (e.g. "500 Something went wrong") inside an HTTP 200 body.
+ * Throw for those so the page shows an error instead of an empty list; 404 means "nothing found".
+ */
+export const ensureOk = <T>(res: ApiResponse<T>): ApiResponse<T> => {
+  if (res.statuscode && res.statuscode !== '200' && res.statuscode !== '404') {
+    throw new Error(`${res.message || 'Request failed'} (code ${res.statuscode})`);
+  }
+  return res;
+};
+
+/** yyyy-MM-dd in local time. */
+export const isoDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Date range sent to Task/GetTaskList. */
+export const TASK_LIST_FROM_DATE = '2024-01-01';
 
 export type DueTone = 'ok' | 'warn' | 'danger' | 'done';
 
@@ -72,14 +167,14 @@ export interface TaskDue {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const isTaskCompleted = (task: TaskRow): boolean =>
-  task.assignments.length > 0 && task.assignments.every(a => /complet/i.test(a.AssignmentStatusName ?? ''));
+  task.Assignments.length > 0 && task.Assignments.every(a => /complet/i.test(a.AssignmentStatusName ?? ''));
 
 /**
  * Due date = creation date + duration, counting the creation day as day 1
  * (same as the date-range picker on the create form: 15–15 Dec is 1 day).
  */
 export const taskDue = (task: TaskRow, today = new Date()): TaskDue | null => {
-  const created = task.TaskCreatedOn?.slice(0, 10);
+  const created = task.Created_On?.slice(0, 10);
   if (!created || !task.DurationInDays) {
     return null;
   }

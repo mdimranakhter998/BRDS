@@ -11,6 +11,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MasterService } from '../../../services/master-service';
 import { AuthService } from '../../../services/auth-service';
+import { map } from 'rxjs';
+import { TASK_LIST_FROM_DATE, ensureOk, isoDate, toTaskRows } from '../task.model';
 
 @Component({
   selector: 'app-my-task',
@@ -43,59 +45,29 @@ export class MyTask implements OnInit {
 
   loadTasks(): void {
     const user = this.auth.user();
-    const posting = this.auth.selectedPosting();
+    const posting = this.auth.currentPosting();
+    const userId = user?.UserId;
+    const userPostingId = posting?.UserPostingId ?? posting?.Id;
 
-    if (!user || !posting) {
-      this.errorMessage = 'User or selected posting details are not available.';
+    if (!userId || !userPostingId) {
+      this.errorMessage = 'User or posting details are not available. Please log in again.';
       this.cdr.markForCheck();
       return;
     }
-
-    const deptId = posting.DeptId ?? this.auth.deptId;
-    const profileId = user.Id ?? user.UserId;
-    const profilePostingId = posting.Id ?? posting.UserPostingId;
-    const hasValue = (value: string | number | null | undefined): boolean =>
-      value !== null &&
-      value !== undefined &&
-      String(value).trim() !== '';
-
-    if (
-      !hasValue(deptId) ||
-      !hasValue(profileId) ||
-      !hasValue(profilePostingId)
-    ) {
-      this.errorMessage = 'Department ID, Profile ID or Posting ID is missing.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    const payload = {
-      deptId,
-      profileId,
-      profilePostingId,
-      fromDate: '2024-01-01',
-      toDate: new Date().toISOString().split('T')[0]
-    };
 
     this.loading = true;
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    this.master.getMyTaskList(payload).subscribe({
-      next: (response: any) => {
-        console.log("MY TASK",response)
-        const data = response?.data;
-
-        if (Array.isArray(data)) {
-          this.tasks = data;
-        } else if (Array.isArray(data?.items)) {
-          this.tasks = data.items;
-        } else if (data && typeof data === 'object' && data.TaskId) {
-          this.tasks = [data];
-        } else {
-          this.tasks = [];
-        }
-
+    this.master.getTaskList({
+      userId,
+      userPostingId,
+      fromDate: TASK_LIST_FROM_DATE,
+      toDate: isoDate(new Date())
+    }).pipe(map(ensureOk)).subscribe({
+      next: response => {
+        const data: any = response.data;
+        this.tasks = data && !Array.isArray(data) && data.TaskId ? toTaskRows([data]) : toTaskRows(data);
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -103,7 +75,7 @@ export class MyTask implements OnInit {
         this.tasks = [];
         this.loading = false;
         this.errorMessage =
-          error?.message || 'Unable to load task list. Please try again.';
+          error?.error?.message || error?.message || 'Unable to load task list. Please try again.';
         this.cdr.markForCheck();
       }
     });
@@ -195,12 +167,17 @@ export class MyTask implements OnInit {
     return task.Checklists?.length ?? task.NoOfChecklists ?? 0;
   }
 
+  /** Location type Id: the API sends it as LocationType (a string); older data used LocationId. */
+  private locationTypeId(location: any): number {
+    return Number(location?.LocationType ?? location?.LocationId);
+  }
+
   isLocationType(location: any, id: number): boolean {
-    return Number(location?.LocationId) === id;
+    return this.locationTypeId(location) === id;
   }
 
   getLocationTitle(location: any): string {
-    switch (Number(location?.LocationId)) {
+    switch (this.locationTypeId(location)) {
       case 1: return 'Address';
       case 2: return 'GIS Location';
       case 3: return 'Building';
@@ -210,7 +187,7 @@ export class MyTask implements OnInit {
   }
 
   getLocationIcon(location: any): string {
-    switch (Number(location?.LocationId)) {
+    switch (this.locationTypeId(location)) {
       case 1: return 'location_on';
       case 2: return 'map';
       case 3: return 'apartment';

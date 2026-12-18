@@ -9,7 +9,9 @@ import { Observable, Subscription, catchError, forkJoin, from, map, mergeMap, of
 
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
-import { TaskCheckItem, TaskRow, distinctJoin, groupByTask } from '../task.model';
+import {
+  MasterChecklist, TASK_LIST_FROM_DATE, TaskRow, distinctJoin, ensureOk, isoDate, taskChecklist, toTaskRows
+} from '../task.model';
 
 interface ReportDocument {
   FileName: string;
@@ -20,7 +22,9 @@ interface ReportDocument {
 
 interface ReportChecklist {
   CheckListId: number;
-  Response: string | null;
+  ResponseRemarks?: string | null;
+  /** Older name of ResponseRemarks. */
+  Response?: string | null;
   Documents: ReportDocument[] | null;
 }
 
@@ -62,7 +66,6 @@ interface ReportRow {
 
 interface TaskReportData {
   task: TaskRow;
-  checklist: TaskCheckItem[];
   results: ReportChecklist[];
 }
 
@@ -123,6 +126,8 @@ export class TaskReport implements OnInit {
   readonly loading = signal(false);
   readonly loaded = signal(0);
   readonly totalToLoad = signal(0);
+  readonly progress = computed(() =>
+    this.totalToLoad() ? Math.round(this.loaded() / this.totalToLoad() * 100) : 0);
   readonly error = signal('');
 
   readonly checklistColumns = signal<ChecklistColumn[]>([]);
@@ -212,12 +217,29 @@ export class TaskReport implements OnInit {
     this.totalToLoad.set(0);
 
     const masterChecklists$ = this.master.getCheckList(this.deptId).pipe(
-      map(res => (Array.isArray(res.data) ? res.data : []) as any[]),
-      catchError(() => of([] as any[]))
+      map(res => (Array.isArray(res.data) ? res.data : []) as MasterChecklist[]),
+      catchError(() => of([] as MasterChecklist[]))
     );
 
-    const tasks$ = this.master.getTaskList(this.deptId).pipe(
-      map(res => groupByTask(Array.isArray(res.data) ? res.data : []))
+    const userId = this.auth.user()?.UserId;
+    const posting = this.auth.currentPosting();
+    const userPostingId = posting?.UserPostingId ?? posting?.Id;
+
+    if (!userId || !userPostingId) {
+      this.rows.set([]);
+      this.loading.set(false);
+      this.error.set('User or posting details are not available. Please log in again.');
+      return;
+    }
+
+    const tasks$ = this.master.getTaskList({
+      userId,
+      userPostingId,
+      fromDate: TASK_LIST_FROM_DATE,
+      toDate: isoDate(new Date())
+    }).pipe(
+      map(ensureOk),
+      map(res => toTaskRows(res.data))
     );
 
     this.loadSub = forkJoin({ masterChecklists: masterChecklists$, tasks: tasks$ }).pipe(
@@ -247,20 +269,14 @@ export class TaskReport implements OnInit {
   }
 
   private loadTask(task: TaskRow): Observable<TaskReportData> {
-    const taskId = String(task.TaskId);
-    return forkJoin({
-      checklist: this.master.getTaskCheckList(this.deptId, taskId).pipe(
-        map(res => (Array.isArray(res.data) ? res.data : []) as TaskCheckItem[]),
-        catchError(() => of([] as TaskCheckItem[]))
-      ),
-      results: this.master.getTaskReport(this.deptId, taskId).pipe(
-        map(res => ((res.data as { Checklists?: ReportChecklist[] } | null)?.Checklists ?? [])),
-        catchError(() => of([] as ReportChecklist[]))
-      )
-    }).pipe(map(({ checklist, results }) => ({ task, checklist, results })));
+    return this.master.getTaskReport(String(this.auth.user()?.UserId ?? ''), String(task.TaskId)).pipe(
+      map(res => ((res.data as { Checklists?: ReportChecklist[] } | null)?.Checklists ?? [])),
+      catchError(() => of([] as ReportChecklist[])),
+      map(results => ({ task, results }))
+    );
   }
 
-  private build(masterChecklists: any[], data: TaskReportData[]): void {
+  private build(masterChecklists: MasterChecklist[], data: TaskReportData[]): void {
     const columns = new Map<string, ChecklistColumn>();
     const byName = new Map<string, string>();
 
@@ -283,8 +299,10 @@ export class TaskReport implements OnInit {
 
     const now = new Date();
 
-    const rows = data.map(({ task, checklist, results }): ReportRow => {
+    const rows = data.map(({ task, results }): ReportRow => {
       const cells: Record<string, ReportCell> = {};
+      // Which checklist items a task has comes from the task; their names and field types from Master/GetCheckList.
+      const checklist = taskChecklist(task, masterChecklists);
 
       for (const c of checklist) {
         cells[columnFor(c.CheckListName, c.TypeOfField)] = { state: 'pending', responses: [], documents: [] };
@@ -293,13 +311,14 @@ export class TaskReport implements OnInit {
       for (const r of results) {
         const masterItem = masterChecklists.find(m => m.Id === r.CheckListId);
         const taskItem = checklist.find(c => keyOf(c.CheckListName) === keyOf(masterItem?.Name))
-          ?? checklist.find(c => c.TaskCheckListId === r.CheckListId);
+          ?? checklist.find(c => c.CheckListId === r.CheckListId);
         const name = taskItem?.CheckListName ?? masterItem?.Name ?? `Checklist #${r.CheckListId}`;
         const key = columnFor(name, taskItem?.TypeOfField ?? masterItem?.TypeOfField ?? '');
         const cell = cells[key] ??= { state: 'pending', responses: [], documents: [] };
 
-        if (r.Response?.trim()) {
-          cell.responses.push(r.Response.trim());
+        const response = (r.ResponseRemarks ?? r.Response)?.trim();
+        if (response) {
+          cell.responses.push(response);
         }
         cell.documents.push(...(r.Documents ?? []).filter(d => d.Base64Data).map(toViewDoc));
         if (cell.responses.length || cell.documents.length) {
@@ -314,9 +333,9 @@ export class TaskReport implements OnInit {
 
       return {
         task,
-        refNo: task.RefNo ?? '',
+        refNo: task.TaskRefNo ?? '',
         subject: task.Subject ?? '',
-        assignedTo: distinctJoin(task.assignments.map(a => a.AssignedProfileName)),
+        assignedTo: distinctJoin(task.Assignments.map(a => a.AssignedUserName)),
         dueOn,
         total: assigned.length,
         done,
@@ -326,17 +345,17 @@ export class TaskReport implements OnInit {
       };
     });
 
-    rows.sort((a, b) => (b.task.TaskCreatedOn ?? '').localeCompare(a.task.TaskCreatedOn ?? ''));
+    rows.sort((a, b) => (b.task.Created_On ?? '').localeCompare(a.task.Created_On ?? ''));
 
     this.checklistColumns.set([...columns.values()]);
     this.rows.set(rows);
   }
 
   private dueDate(task: TaskRow): Date | null {
-    if (!task.TaskCreatedOn || !task.DurationInDays) {
+    if (!task.Created_On || !task.DurationInDays) {
       return null;
     }
-    const due = new Date(task.TaskCreatedOn);
+    const due = new Date(task.Created_On);
     due.setDate(due.getDate() + task.DurationInDays);
     return due;
   }

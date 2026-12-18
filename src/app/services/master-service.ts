@@ -268,7 +268,7 @@ private encryptValue(value: any): any {
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
 
-        return this.get<any[]>(
+        return this.post<any[]>(
           '/Master/GetWardList',
           payload
         );
@@ -278,7 +278,7 @@ private encryptValue(value: any): any {
         payload: Record<string, any>
       ): Observable<ApiResponse<any[]>> {
 
-        return this.get<any[]>(
+        return this.post<any[]>(
           '/Master/GetThanaList',
           payload
         );
@@ -349,7 +349,6 @@ private encryptValue(value: any): any {
 
         return this.post<any[]>(
           '/Master/GetLocation',
-          {},
           { deptId }
         );
       }
@@ -386,27 +385,30 @@ private encryptValue(value: any): any {
         );
       }
 
-      getTaskList(deptId: string): Observable<ApiResponse<any[]>> {
+      /** Tasks of one officer posting (created by or assigned to them). */
+      getTaskList(payload: {
+        userId: string | number;
+        userPostingId: string | number;
+        fromDate: string;
+        toDate: string;
+      }): Observable<ApiResponse<any[]>> {
 
         return this.post<any[]>(
-          '/Task/GetTask',
-          { deptId }
+          '/Task/GetTaskList',
+          {
+            userId: String(payload.userId),
+            userPostingId: String(payload.userPostingId),
+            fromDate: payload.fromDate,
+            toDate: payload.toDate
+          }
         );
       }
 
-      getTaskCheckList(deptId: string, taskId: string): Observable<ApiResponse<any[]>> {
-
-        return this.post<any[]>(
-          '/Task/GetTaskCheckList',
-          { deptId, taskId }
-        );
-      }
-
-      getTaskReport(deptId: string, taskId: string): Observable<ApiResponse<any>> {
+      getTaskReport(userId: string, taskId: string): Observable<ApiResponse<any>> {
 
         return this.post<any>(
           '/Task/GetTaskDetailsWithDocs',
-          { deptId, taskId }
+          { userId, taskId }
         );
       }
 
@@ -548,18 +550,6 @@ saveRoles(payload: {
     catchError(err =>
       throwError(() => this.auth.decryptError(err))
     )
-  );
-}
-getMyTaskList(payload: {
-  deptId: string | number;
-  profileId: string | number;
-  profilePostingId: string | number;
-  toDate: string;
-}): Observable<ApiResponse<any[]>> {
-
-  return this.post<any[]>(
-    '/Task/GetTaskList',
-    payload
   );
 }
 
