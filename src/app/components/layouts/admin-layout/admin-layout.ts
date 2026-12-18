@@ -240,7 +240,20 @@ export class AdminLayout implements OnInit {
           .map(({ permissionCode: _permissionCode, ...item }) => item)
       : [];
 
-    if (permissions.has('MASTER') && hasPermission('DESIGNATION_VIEW')) {
+    if (hasPermission('ROLE_LIST', 'ROLE_ADD', 'ROLE_EDIT', 'ROLE_DELETE')) {
+      masterItems.push({
+        label: 'Role',
+        icon: 'fa-solid fa-user-shield',
+        route: '/admin/master/role-list'
+      });
+    }
+
+    if (hasPermission(
+      'DESIGNATION_VIEW',
+      'DESIGNATION_ADD',
+      'DESIGNATION_EDIT',
+      'DESIGNATION_DELETE'
+    )) {
       masterItems.push({
         label: 'Designation',
         icon: 'fa-solid fa-id-card-clip',
