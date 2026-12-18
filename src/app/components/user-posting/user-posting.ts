@@ -12,11 +12,13 @@ import { Router } from '@angular/router';
 import {
   FormBuilder,
   FormGroup,
+  Validators,
   ReactiveFormsModule
 } from '@angular/forms';
 
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MasterService } from '../../services/master-service';
+import type { AddProfilePostingRequest } from '../../services/master-service';
 import { AuthService } from '../../services/auth-service';
 import Swal from 'sweetalert2';
 
@@ -27,7 +29,6 @@ interface LookupOption {
 
 interface UserInfo {
   userId: string;
-  profileId: string;
   deptId: string;
   name: string;
   email: string;
@@ -50,6 +51,8 @@ interface PostingRecord {
   block: LookupOption;
   panchayat: LookupOption;
   designation: LookupOption;
+  officeMobileNo: string;
+  officeEmail: string;
 }
 
 interface ExistingPosting {
@@ -61,6 +64,8 @@ interface ExistingPosting {
   panchayatCode: string;
   designation: string;
   designationId: string;
+  officeMobileNo: string;
+  officeEmail: string;
   isActive: boolean;
 }
 
@@ -92,7 +97,6 @@ export class UserPosting implements OnInit {
 
   userInfo: UserInfo = {
     userId: '',
-    profileId: '',
     deptId: '',
     name: '',
     email: '',
@@ -157,7 +161,9 @@ export class UserPosting implements OnInit {
       district: [null],
       block: [null],
       panchayat: [null],
-      designation: [null]
+      designation: [null],
+      officeMobileNo: ['', Validators.required],
+      officeEmail: ['', [Validators.required, Validators.email]]
     });
   }
 
@@ -261,12 +267,12 @@ export class UserPosting implements OnInit {
       return;
     }
 
-    const loggedInUser = this.auth.user() as any;
-    const loggedInDeptId = loggedInUser?.Department?.Id ?? '';
+    const loggedInDeptId = String(
+      user.deptId || this.auth.deptId
+    ).trim();
 
     this.userInfo = {
       userId: String(user.id ?? user.Id ?? ''),
-      profileId: '',
       deptId: String(loggedInDeptId),
       name: '',
       email: '',
@@ -275,11 +281,9 @@ export class UserPosting implements OnInit {
   }
 
   loadUserProfilePosting(): void {
-    const loggedInUser = this.auth.user() as any;
-
     const deptId = String(
-      loggedInUser?.Department?.Id ?? ''
-    );
+      this.userInfo.deptId || this.auth.deptId
+    ).trim();
 
     const selectedUserId = String(
       this.userInfo.userId ?? ''
@@ -307,7 +311,6 @@ export class UserPosting implements OnInit {
           : responseData;
 
         if (!profile) {
-          this.userInfo.profileId = '';
           this.existingAdditionalPostings = [];
           this.profilePostingLoading = false;
           this.cdr.detectChanges();
@@ -317,48 +320,98 @@ export class UserPosting implements OnInit {
         this.userInfo = {
           ...this.userInfo,
           deptId,
-          profileId: String(profile.profileId ?? ''),
-          name: profile.name || '-',
-          email: profile.email || '-',
-          phone: profile.mobileNo || '-'
+          name: profile.Name ?? profile.name ?? '-',
+          email: profile.Email ?? profile.email ?? '-',
+          phone: profile.MobileNo ?? profile.mobileNo ?? '-'
         };
 
-        const postings = Array.isArray(profile.profilePostings)
-          ? profile.profilePostings
+        const postingData =
+          profile.UserPostings ??
+          profile.userPostings ??
+          profile.profilePostings;
+        const postings = Array.isArray(postingData)
+          ? postingData
           : [];
 
         const primary = postings.find(
           (item: any) =>
-            String(item.isPrimaryPosting ?? '').trim().toUpperCase() === 'Y'
+            String(item.IsPrimaryPosting ?? item.isPrimaryPosting ?? '')
+              .trim()
+              .toUpperCase() === 'Y'
         );
 
         this.existingAdditionalPostings = postings
           .filter(
             (item: any) =>
-              String(item.isPrimaryPosting ?? '').trim().toUpperCase() === 'N'
+              String(item.IsPrimaryPosting ?? item.isPrimaryPosting ?? '')
+                .trim()
+                .toUpperCase() === 'N'
           )
-          .map((item: any) => ({
-            districtName: item.districtName || '-',
-            districtCode: String(item.districtCode ?? ''),
-            blockName: item.blockName || '-',
-            blockCode: String(item.blockCode ?? ''),
-            panchayatName: item.panchayatName || '-',
-            panchayatCode: String(item.panchayatCode ?? ''),
-            designation: item.designation || '-',
-            designationId: String(item.designationId ?? ''),
-            isActive: this.getActiveStatus(item)
-          }));
+          .map((item: any) => {
+            const designation = item.Designation ?? item.designation;
+
+            return {
+              districtName:
+                item.DistrictName ?? item.districtName ?? item.District?.Name ?? '-',
+              districtCode: String(
+                item.DistrictCode ?? item.districtCode ?? item.District?.Id ?? ''
+              ),
+              blockName:
+                item.BlockName ?? item.blockName ?? item.Block?.Name ?? '-',
+              blockCode: String(
+                item.BlockCode ?? item.blockCode ?? item.Block?.Id ?? ''
+              ),
+              panchayatName:
+                item.PanchayatName ?? item.panchayatName ?? item.Panchayat?.Name ?? '-',
+              panchayatCode: String(
+                item.PanchayatCode ?? item.panchayatCode ?? item.Panchayat?.Id ?? ''
+              ),
+              designation:
+                (typeof designation === 'string'
+                  ? designation
+                  : designation?.Name) || '-',
+              designationId: String(
+                item.DesignationId ??
+                item.designationId ??
+                designation?.Id ??
+                ''
+              ),
+              officeMobileNo: String(
+                item.OfficeMobileNo ?? item.officeMobileNo ?? ''
+              ),
+              officeEmail: String(
+                item.OfficeEmail ?? item.officeEmail ?? ''
+              ),
+              isActive: this.getActiveStatus(item)
+            };
+          });
 
         if (primary) {
+          const designation = primary.Designation ?? primary.designation;
+
           this.primaryPosting = {
-            districtCode: String(primary.districtCode ?? ''),
-            districtName: primary.districtName || '-',
-            blockCode: String(primary.blockCode ?? ''),
-            blockName: primary.blockName || '-',
-            panchayatCode: String(primary.panchayatCode ?? ''),
-            panchayatName: primary.panchayatName || '-',
-            designationId: String(primary.designationId ?? ''),
-            designationName: primary.designation || '-'
+            districtCode: String(
+              primary.DistrictCode ?? primary.districtCode ?? ''
+            ),
+            districtName:
+              primary.DistrictName ?? primary.districtName ?? '-',
+            blockCode: String(primary.BlockCode ?? primary.blockCode ?? ''),
+            blockName: primary.BlockName ?? primary.blockName ?? '-',
+            panchayatCode: String(
+              primary.PanchayatCode ?? primary.panchayatCode ?? ''
+            ),
+            panchayatName:
+              primary.PanchayatName ?? primary.panchayatName ?? '-',
+            designationId: String(
+              primary.DesignationId ??
+              primary.designationId ??
+              designation?.Id ??
+              ''
+            ),
+            designationName:
+              (typeof designation === 'string'
+                ? designation
+                : designation?.Name) || '-'
           };
         } else {
           this.primaryPosting = {
@@ -714,22 +767,24 @@ toggleExistingPostingStatus(
       'district',
       'block',
       'panchayat',
-      'designation'
+      'designation',
+      'officeMobileNo',
+      'officeEmail'
     ];
 
     let invalid = false;
 
-   requiredFields.forEach(field => {
-  if (!raw[field]) {
-    this.f[field].markAsTouched();
-    invalid = true;
-  }
-});
+    requiredFields.forEach(field => {
+      if (!raw[field] || this.f[field].invalid) {
+        this.f[field].markAsTouched();
+        invalid = true;
+      }
+    });
 
     if (invalid) {
       Swal.fire(
         'Required!',
-        'Please select District, Block, Panchayat and Designation.',
+        'Complete all required posting and official contact fields.',
         'warning'
       );
       return;
@@ -753,7 +808,9 @@ toggleExistingPostingStatus(
       district,
       block,
       panchayat,
-      designation
+      designation,
+      officeMobileNo: String(raw.officeMobileNo ?? '').trim(),
+      officeEmail: String(raw.officeEmail ?? '').trim()
     };
 
     const duplicate = this.isDuplicate(
@@ -827,7 +884,9 @@ toggleExistingPostingStatus(
       district: item.district.id,
       block: null,
       panchayat: null,
-      designation: item.designation.id
+      designation: item.designation.id,
+      officeMobileNo: item.officeMobileNo,
+      officeEmail: item.officeEmail
     });
 
     const districtCode = item.district.id;
@@ -957,7 +1016,9 @@ async removeAssignment(index: number): Promise<void> {
       district: null,
       block: null,
       panchayat: null,
-      designation: null
+      designation: null,
+      officeMobileNo: '',
+      officeEmail: ''
     });
 
     this.blockRequestId++;
@@ -970,31 +1031,34 @@ async removeAssignment(index: number): Promise<void> {
     this.panchayatLoading = false;
   }
 
+  private getBrowserType(): string {
+    const userAgent = navigator.userAgent;
+
+    if (/Edg\//i.test(userAgent)) return 'Edge';
+    if (/OPR\//i.test(userAgent)) return 'Opera';
+    if (/SamsungBrowser\//i.test(userAgent)) return 'Samsung Internet';
+    if (/Firefox\//i.test(userAgent)) return 'Firefox';
+    if (/Chrome\//i.test(userAgent)) return 'Chrome';
+    if (/Safari\//i.test(userAgent)) return 'Safari';
+
+    return 'Unknown';
+  }
+
   submitRoleAssignment(): void {
     if (!this.canEditPosting || this.saving) return;
 
-    const loggedInUser = this.auth.user() as any;
+    const loggedInUser = this.auth.user();
 
-    const deptId = String(
-      loggedInUser?.Department?.Id ?? ''
-    );
-
-    const userId = String(
-      this.userInfo.profileId ?? ''
-    ).trim();
-
-    const profileId = String(
-      this.userInfo.userId ?? ''
-    ).trim();
+    const userId = String(this.userInfo.userId ?? '').trim();
 
     const actionById = String(
-      loggedInUser?.Id ?? ''
-    );
+      loggedInUser?.Id ?? loggedInUser?.UserId ?? ''
+    ).trim();
 
-    if (!deptId || !userId || !profileId || !actionById) {
+    if (!userId || !actionById) {
       Swal.fire(
         'Missing Information!',
-        'Department ID, User ID, Profile ID or Login User ID is missing.',
+        'User ID or Login User ID is missing.',
         'warning'
       );
       return;
@@ -1018,19 +1082,21 @@ async removeAssignment(index: number): Promise<void> {
       return;
     }
 
-    const payload = this.additionalPostings.map(item => ({
-  deptId: String(deptId),
-  userId: String(userId),
-  profileId: String(profileId),
-  designationId: String(item.designation?.id ?? ''),
-  districtId: String(item.district?.id ?? '0'),
-  blockId: String(item.block?.id ?? '0'),
-  panchayatId: String(item.panchayat?.id ?? '0'),
-  action_ById: String(actionById),
-  action_IP: '',
-  action_AppType: 'W',
-  action_BrowserType: String(navigator.userAgent)
-}));
+    const payload: AddProfilePostingRequest[] =
+      this.additionalPostings.map(item => ({
+        userId,
+        designationId: item.designation.id,
+        districtCode: item.district.id,
+        blockCode: item.block.id,
+        panchayatCode: item.panchayat.id,
+        officeMobileNo: item.officeMobileNo,
+        officeEmail: item.officeEmail,
+        isPrimaryPosting: 'N',
+        action_ById: actionById,
+        action_IP: '',
+        action_AppType: 'W',
+        action_BrowserType: this.getBrowserType()
+      }));
 
     Swal.fire({
       title: 'Confirm Submission',
@@ -1088,7 +1154,9 @@ async removeAssignment(index: number): Promise<void> {
 
           Swal.fire(
             'Error!',
-            'Unable to save posting records.',
+            error?.error?.message ??
+              error?.message ??
+              'Unable to save posting records.',
             'error'
           );
         }

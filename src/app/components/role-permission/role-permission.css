@@ -449,6 +449,11 @@
   border-color: #c9dff2;
 }
 
+.permission-item.permission-granted {
+  background: #f3faf6;
+  border-color: #dcefe4;
+}
+
 .permission-name {
   display: flex;
   align-items: center;
@@ -472,8 +477,20 @@
   font-size: 18px;
 }
 
-.module-active .permission-name mat-icon {
+.permission-name mat-icon.granted-icon {
   color: var(--success);
+}
+
+.permission-status {
+  flex-shrink: 0;
+  color: #78889a;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.permission-status.status-granted {
+  color: var(--success);
+  font-weight: 650;
 }
 
 /* Child Switch */

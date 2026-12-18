@@ -6,6 +6,21 @@
     import { environment } from '../../environments/environment';
     import { AuthService, ApiResponse } from './auth-service';
 
+export interface AddProfilePostingRequest {
+  userId: string;
+  designationId: string;
+  districtCode: string;
+  blockCode: string;
+  panchayatCode: string;
+  officeMobileNo: string;
+  officeEmail: string;
+  isPrimaryPosting: string;
+  action_ById: string;
+  action_IP: string;
+  action_AppType: string;
+  action_BrowserType: string;
+}
+
     @Injectable({
       providedIn: 'root'
     })
@@ -423,18 +438,16 @@ private encryptValue(value: any): any {
     userId: string
   ): Observable<ApiResponse<any>> {
 
-    const encryptedUserId = this.auth.encrypt(userId);
-
-    const endpoint =
-      `/UserProfile/GetUserProfileById?UserId=${encodeURIComponent(encryptedUserId)}`;
-
-    return this.get<any>(endpoint);
+    return this.post<any>(
+      '/UserProfile/GetUserProfileById',
+      { userId: String(userId) }
+    );
   }
   updateUserProfile(
     payload: Record<string, any>
   ): Observable<ApiResponse<any>> {
 
-    return this.put<any>(
+    return this.post<any>(
       '/UserProfile/UpdateUserProfile',
       payload
     );
@@ -451,17 +464,20 @@ private encryptValue(value: any): any {
   }
   getUserProfilePosting(
     deptId: number | string,
-    profileId: number | string
+    userId: number | string
   ): Observable<ApiResponse<any>> {
 
-    const endpoint =
-      `/User/GetProfilePosting?deptId=${encodeURIComponent(String(deptId))}&profileId=${encodeURIComponent(String(profileId))}`;
-
-    return this.get<any>(endpoint);
+    return this.get<any>(
+      '/User/GetProfilePosting',
+      {
+        deptId: this.auth.encrypt(String(deptId)),
+        userId: this.auth.encrypt(String(userId))
+      }
+    );
   }
 
 addProfilePosting(
-  payload: Record<string, any>[]
+  payload: AddProfilePostingRequest[]
 ): Observable<ApiResponse<any>> {
 
   return this.http.post<ApiResponse<any>>(
@@ -577,12 +593,22 @@ getRolePermissions(
 
 // Save Role Permissions
 saveRolePermissions(
-  payload: Record<string, any>
+  payload: {
+    roleId: number | string;
+    permissionIds: number[];
+    createdModifiedAppType: string;
+    createdModifiedBrowserType: string;
+  }
 ): Observable<ApiResponse<any>> {
 
   return this.post<any>(
     '/RolePermission/SaveRolePermissions',
-    payload
+    {
+      roleId: String(payload.roleId),
+      permissionIds: JSON.stringify(payload.permissionIds),
+      created_Modified_AppType: payload.createdModifiedAppType,
+      created_Modified_BrowserType: payload.createdModifiedBrowserType
+    }
   );
 }
     }

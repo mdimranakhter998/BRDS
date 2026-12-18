@@ -58,12 +58,12 @@
 
       <div>
         <h3>Module Access</h3>
-        <p>Expand a module to manage individual permissions.</p>
+        <p>Granted permissions are marked below. Expand a module to see each one.</p>
       </div>
 
       <div class="permission-total" *ngIf="selectedRoleId">
         <strong>{{ selectedPermissionCount }}</strong>
-        <span>Permissions Enabled</span>
+        <span>Permissions Granted</span>
       </div>
 
     </div>
@@ -156,7 +156,8 @@
                 <h4>{{ group.name }}</h4>
 
                 <span>
-                  {{ group.permissions.length }} available permissions
+                  {{ getEnabledCount(group) }} of
+                  {{ group.permissions.length }} permissions granted
                 </span>
               </div>
 
@@ -195,10 +196,11 @@
 
               <div
                 class="permission-item"
-                *ngFor="let permission of group.permissions">
+                *ngFor="let permission of group.permissions"
+                [class.permission-granted]="selectedPermissionIds.includes(permission.id)">
 
                 <div class="permission-name">
-                  <mat-icon>
+                  <mat-icon [class.granted-icon]="selectedPermissionIds.includes(permission.id)">
                     {{
                       selectedPermissionIds.includes(permission.id)
                         ? 'check_circle'
@@ -208,6 +210,12 @@
 
                   <span>{{ permission.name }}</span>
                 </div>
+
+                <span
+                  class="permission-status"
+                  [class.status-granted]="selectedPermissionIds.includes(permission.id)">
+                  {{ selectedPermissionIds.includes(permission.id) ? 'Granted' : 'Not granted' }}
+                </span>
 
                 <label class="switch permission-switch">
 
@@ -279,7 +287,7 @@
         <mat-icon>info</mat-icon>
 
         <span>
-          Changes will apply to all selected permissions within each module.
+          Granted items are selected for this role. Save Permissions to apply changes.
         </span>
       </div>
 

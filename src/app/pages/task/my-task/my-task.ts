@@ -42,8 +42,8 @@ export class MyTask implements OnInit {
   }
 
   loadTasks(): void {
-    const user: any = this.auth.user();
-    const posting: any = this.auth.selectedPosting();
+    const user = this.auth.user();
+    const posting = this.auth.selectedPosting();
 
     if (!user || !posting) {
       this.errorMessage = 'User or selected posting details are not available.';
@@ -51,11 +51,19 @@ export class MyTask implements OnInit {
       return;
     }
 
-    const deptId = posting.DeptId;
-    const profileId = user.Profile?.Id;
-    const profilePostingId = posting.Id;
+    const deptId = posting.DeptId ?? this.auth.deptId;
+    const profileId = user.Id ?? user.UserId;
+    const profilePostingId = posting.Id ?? posting.UserPostingId;
+    const hasValue = (value: string | number | null | undefined): boolean =>
+      value !== null &&
+      value !== undefined &&
+      String(value).trim() !== '';
 
-    if (!deptId || !profileId || !profilePostingId) {
+    if (
+      !hasValue(deptId) ||
+      !hasValue(profileId) ||
+      !hasValue(profilePostingId)
+    ) {
       this.errorMessage = 'Department ID, Profile ID or Posting ID is missing.';
       this.cdr.markForCheck();
       return;
@@ -75,6 +83,7 @@ export class MyTask implements OnInit {
 
     this.master.getMyTaskList(payload).subscribe({
       next: (response: any) => {
+        console.log("MY TASK",response)
         const data = response?.data;
 
         if (Array.isArray(data)) {

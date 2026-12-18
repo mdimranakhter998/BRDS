@@ -102,6 +102,19 @@ export class RolePermission implements OnInit, OnDestroy {
     return Array.isArray(value) ? value : [];
   }
 
+  private getBrowserType(): string {
+    const userAgent = navigator.userAgent;
+
+    if (/Edg\//i.test(userAgent)) return 'Edge';
+    if (/OPR\//i.test(userAgent)) return 'Opera';
+    if (/SamsungBrowser\//i.test(userAgent)) return 'Samsung Internet';
+    if (/Firefox\//i.test(userAgent)) return 'Firefox';
+    if (/Chrome\//i.test(userAgent)) return 'Chrome';
+    if (/Safari\//i.test(userAgent)) return 'Safari';
+
+    return 'Unknown';
+  }
+
   private toParentId(value: any): number | null {
 
     if (
@@ -579,9 +592,10 @@ export class RolePermission implements OnInit, OnDestroy {
   ): void {
 
     const payload = {
-      roleId: String(roleId),
+      roleId,
       permissionIds,
-      Created_Modified_AppType: 'W'
+      createdModifiedAppType: 'W',
+      createdModifiedBrowserType: this.getBrowserType()
     };
 
     this.saving = true;
@@ -595,9 +609,14 @@ export class RolePermission implements OnInit, OnDestroy {
 
           this.saving = false;
 
-          const success =
-            response?.success === true ||
-            response?.Success === true;
+          const responseStatus = response?.status ?? response?.Status;
+          const success = typeof responseStatus === 'boolean'
+            ? responseStatus
+            : response?.success === true ||
+              response?.Success === true ||
+              response?.statuscode === '200' ||
+              response?.statusCode === '200' ||
+              response?.statusCode === 200;
 
           this.cdr.markForCheck();
 
