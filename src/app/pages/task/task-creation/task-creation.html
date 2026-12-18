@@ -90,7 +90,7 @@
           </div>
           <div>
             <h3>Task Details</h3>
-            <p>{{ task.RefNo }}</p>
+            <p>{{ task.TaskRefNo }}</p>
           </div>
         </div>
 
@@ -109,15 +109,15 @@
         <div class="row g-3 preview-grid">
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Reference No</div>
-            <div class="preview-value">{{ task.RefNo || '—' }}</div>
+            <div class="preview-value">{{ task.TaskRefNo || '—' }}</div>
           </div>
           <div class="col-12 col-md-6 col-lg-4">
-            <div class="preview-label">Department</div>
-            <div class="preview-value">{{ task.DeptName || '—' }}</div>
+            <div class="preview-label">Assignment No</div>
+            <div class="preview-value">{{ task.AssignmentNo || '—' }}</div>
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Created On</div>
-            <div class="preview-value">{{ task.TaskCreatedOn ? (task.TaskCreatedOn | date: 'dd/MM/yyyy, hh:mm a') : '—' }}</div>
+            <div class="preview-value">{{ task.Created_On ? (task.Created_On | date: 'dd/MM/yyyy, hh:mm a') : '—' }}</div>
           </div>
           <div class="col-12">
             <div class="preview-label">Task Subject</div>
@@ -129,11 +129,11 @@
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Task Category</div>
-            <div class="preview-value">{{ nameById(categories, task.CategoryId) || '—' }}</div>
+            <div class="preview-value">{{ task.CategoryName || nameById(categories, task.CategoryId) || '—' }}</div>
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Task Scheme</div>
-            <div class="preview-value">{{ nameById(schemes, task.SchemeId) || '—' }}</div>
+            <div class="preview-value">{{ task.SchemeName || nameById(schemes, task.SchemeId) || '—' }}</div>
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Task Duration</div>
@@ -154,7 +154,7 @@
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Created By</div>
-            <div class="preview-value">{{ task.TaskCreatedByName || '—' }}</div>
+            <div class="preview-value">{{ task.UserName || '—' }}</div>
           </div>
         </div>
       </section>
@@ -165,27 +165,25 @@
           <span>Task Location</span>
         </div>
 
-        @if (locationItems(task); as items) {
-          @if (items.length) {
-            <div class="row g-3 preview-grid">
-              @for (item of items; track item.label) {
-                <div [class]="item.full ? 'col-12' : 'col-12 col-md-6 col-lg-4'">
-                  <div class="preview-label">{{ item.label }}</div>
-                  <div class="preview-value">{{ item.value }}</div>
-                </div>
-              }
-              @if (mapLink(task); as link) {
-                <div class="col-12 col-md-6 col-lg-4 d-flex align-items-end">
-                  <a class="btn-map" [href]="link" target="_blank" rel="noopener">
-                    <i class="fa-solid fa-map-location-dot"></i>
-                    View on Map
-                  </a>
-                </div>
-              }
-            </div>
-          } @else {
-            <div class="detail-empty">No location saved for this task.</div>
-          }
+        @for (location of task.Locations; track $index) {
+          <div class="row g-3 preview-grid" [class.mt-2]="$index > 0">
+            @for (item of locationItems(location); track item.label) {
+              <div [class]="item.full ? 'col-12' : 'col-12 col-md-6 col-lg-4'">
+                <div class="preview-label">{{ item.label }}</div>
+                <div class="preview-value">{{ item.value }}</div>
+              </div>
+            }
+            @if (mapLink(location); as link) {
+              <div class="col-12 col-md-6 col-lg-4 d-flex align-items-end">
+                <a class="btn-map" [href]="link" target="_blank" rel="noopener">
+                  <i class="fa-solid fa-map-location-dot"></i>
+                  View on Map
+                </a>
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="detail-empty">No location saved for this task.</div>
         }
       </section>
 
@@ -195,26 +193,26 @@
           <span>Assigned Officers</span>
         </div>
 
-        @if (task.assignments.length) {
+        @if (task.Assignments.length) {
           <div class="table-responsive">
             <table class="table table-sm table-bordered align-middle detail-table">
               <thead>
                 <tr>
                   <th>S.No.</th>
                   <th>Officer</th>
+                  <th>Designation</th>
+                  <th>District</th>
                   <th>Status</th>
-                  <th>Delegated To</th>
-                  <th>Delegated On</th>
                 </tr>
               </thead>
               <tbody>
-                @for (a of task.assignments; track a.TaskAssignmentId; let i = $index) {
+                @for (a of task.Assignments; track a.TaskAssignmentId; let i = $index) {
                   <tr>
                     <td>{{ i + 1 }}</td>
-                    <td>{{ a.AssignedProfileName || '—' }}</td>
+                    <td>{{ a.AssignedUserName || '—' }}</td>
+                    <td>{{ a.AssignedDesignationName || '—' }}</td>
+                    <td>{{ a.AssignedDistrictName || '—' }}</td>
                     <td>{{ a.AssignmentStatusName || '—' }}</td>
-                    <td>{{ a.DelegatedByName || '—' }}</td>
-                    <td>{{ a.DelegatedOn ? (a.DelegatedOn | date: 'dd/MM/yyyy') : '—' }}</td>
                   </tr>
                 }
               </tbody>
@@ -231,31 +229,31 @@
           <span>Task Checklist</span>
         </div>
 
-        @if (checkList.loading()) {
-          <div class="detail-empty">Loading checklist...</div>
-        } @else if (checkList.error()) {
-          <div class="detail-empty text-danger">{{ checkList.error() }}</div>
-        } @else if (checkList.rows().length) {
-          <div class="table-responsive">
-            <table class="table table-sm table-bordered align-middle detail-table">
-              <thead>
-                <tr>
-                  <th>S.No.</th>
-                  <th>Checklist Item</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of checkList.rows(); track item.TaskCheckListId; let i = $index) {
+        @if (taskChecklist(task); as items) {
+          @if (items.length) {
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered align-middle detail-table">
+                <thead>
                   <tr>
-                    <td>{{ i + 1 }}</td>
-                    <td>{{ item.CheckListName }}</td>
+                    <th>S.No.</th>
+                    <th>Checklist Item</th>
+                    <th>Type</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <div class="detail-empty">No checklist for this task.</div>
+                </thead>
+                <tbody>
+                  @for (item of items; track item.CheckListId; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+                      <td>{{ item.CheckListName }}</td>
+                      <td>{{ fieldTypes[item.TypeOfField] || item.TypeOfField || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="detail-empty">No checklist for this task.</div>
+          }
         }
       </section>
 

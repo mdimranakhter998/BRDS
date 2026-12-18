@@ -57,6 +57,8 @@ export interface UserPosting {
   OfficeEmail?: string | null;
   DistrictName?: string;
   DistrictNameInHindi?: string;
+  BlockName?: string;
+  BlockNameInHindi?: string;
 }
 
 export interface UserProfile {
@@ -139,6 +141,11 @@ export class AuthService {
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isLoggedIn = computed(() => this.session() !== null);
   readonly selectedPosting = computed(() => this.session()?.selectedPosting ?? null);
+
+  /** The posting the user works under: the one picked on the posting screen, else their first posting. */
+  readonly currentPosting = computed(
+    () => this.selectedPosting() ?? this.user()?.Posting?.[0] ?? null
+  );
 
   hasPermission(...codes: string[]): boolean {
     const grantedPermissions = new Set(
@@ -261,14 +268,33 @@ export class AuthService {
                 ? user.UserPosting
                 : [];
 
+            user.Id ??= user.UserId;
+
+            if (!user.Department && user.DeptId != null) {
+              user.Department = { Id: user.DeptId };
+            }
+
             user.Posting = postings.map((posting, index) => ({
               ...posting,
               Id: posting.Id ?? posting.UserPostingId ?? index + 1,
+              UserPostingId: posting.UserPostingId ?? Number(posting.Id),
+              DeptId: posting.DeptId ?? user.DeptId,
+              Designation: typeof posting.Designation === 'string'
+                ? { Name: posting.Designation }
+                : posting.Designation ?? null,
               District: posting.District ?? (
                 posting.DistrictName
                   ? {
                       Name: posting.DistrictName,
                       NameInHindi: posting.DistrictNameInHindi
+                    }
+                  : null
+              ),
+              Block: posting.Block ?? (
+                posting.BlockName
+                  ? {
+                      Name: posting.BlockName,
+                      NameInHindi: posting.BlockNameInHindi
                     }
                   : null
               )

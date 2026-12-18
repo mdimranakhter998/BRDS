@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { finalize, map, tap } from 'rxjs';
+import { finalize, map } from 'rxjs';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -14,7 +14,9 @@ import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ActivatedRoute } from '@angular/router';
-import { TaskCheckItem, TaskRow, distinctJoin, groupByTask, taskDue } from '../task.model';
+import {
+  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isoDate, taskChecklist, taskDue, toTaskRows
+} from '../task.model';
 
 const countWords = (value: string | null): number =>
   (value ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -55,20 +57,25 @@ interface OfficerPostings {
 }
 
 const postingIdOf = (posting: any): string | null => {
-  const id = posting?.profilePostingId ?? posting?.postingProfileId ?? posting?.postingId ?? posting?.ProfilePostingId ?? posting?.Id ?? posting?.id;
+  const id = posting?.UserPostingId ?? posting?.userPostingId ?? posting?.profilePostingId ?? posting?.postingProfileId
+    ?? posting?.postingId ?? posting?.ProfilePostingId ?? posting?.Id ?? posting?.id;
   return id === null || id === undefined ? null : String(id);
 };
 
 const toPostingOption = (posting: any, index: number): PostingOption => {
-  const place = [posting?.districtName, posting?.blockName, posting?.panchayatName]
+  const place = [
+    posting?.DistrictName ?? posting?.districtName,
+    posting?.BlockName ?? posting?.blockName,
+    posting?.PanchayatName ?? posting?.panchayatName
+  ]
     .map(v => String(v ?? '').trim())
     .filter(Boolean)
     .join(' / ');
   return {
     index,
     id: postingIdOf(posting),
-    label: [String(posting?.designation ?? '').trim() || 'Posting', place || 'State level'].join(' — '),
-    primary: String(posting?.isPrimaryPosting ?? '').toUpperCase() === 'Y'
+    label: [String(posting?.Designation ?? posting?.designation ?? '').trim() || 'Posting', place || 'State level'].join(' — '),
+    primary: String(posting?.IsPrimaryPosting ?? posting?.isPrimaryPosting ?? '').toUpperCase() === 'Y'
   };
 };
 
@@ -133,14 +140,13 @@ export class TaskCreation implements OnInit {
   previewSections: { title: string; icon: string; items: { label: string; value: string; full?: boolean }[] }[] = [];
 
   readonly list = new ListState<TaskRow>();
-  readonly checkList = new ListState<TaskCheckItem>();
   readonly selected = signal<TaskRow | null>(null);
 
   readonly taskColumns: MasterColumn[] = [
-    { key: 'RefNo', label: 'Ref No' },
+    { key: 'TaskRefNo', label: 'Ref No' },
     { key: 'Subject', label: 'Subject' },
-    { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).assignments.map(a => a.AssignedProfileName)) },
-    { key: 'Status', label: 'Status', format: row => distinctJoin((row as TaskRow).assignments.map(a => a.AssignmentStatusName)) },
+    { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).Assignments.map(a => a.AssignedUserName)) },
+    { key: 'Status', label: 'Status', format: row => distinctJoin((row as TaskRow).Assignments.map(a => a.AssignmentStatusName)) },
     { key: 'DurationInDays', label: 'Duration (Days)' },
     {
       key: 'DaysLeft',
@@ -153,7 +159,7 @@ export class TaskCreation implements OnInit {
       }
     },
     { key: 'IsDelegated', label: 'Can be Delegated?', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
-    { key: 'TaskCreatedOn', label: 'Created On', type: 'date' }
+    { key: 'Created_On', label: 'Created On', type: 'date' }
   ];
 
   readonly filters = signal<TaskFilters>(emptyFilters());
@@ -174,10 +180,10 @@ export class TaskCreation implements OnInit {
   ];
 
   readonly statusOptions = computed(() =>
-    [...new Set(this.list.rows().flatMap(t => t.assignments.map(a => a.AssignmentStatusName?.trim())).filter((s): s is string => !!s))].sort());
+    [...new Set(this.list.rows().flatMap(t => t.Assignments.map(a => a.AssignmentStatusName?.trim())).filter((s): s is string => !!s))].sort());
 
   readonly districtOptions = computed(() =>
-    [...new Set(this.list.rows().map(t => t.DistrictName?.trim()).filter((s): s is string => !!s))].sort());
+    [...new Set(this.list.rows().flatMap(t => t.Locations.map(l => l.DistrictName?.trim())).filter((s): s is string => !!s))].sort());
 
   readonly hasFilters = computed(() => {
     const f = this.filters();
@@ -189,19 +195,19 @@ export class TaskCreation implements OnInit {
     const rows = this.list.rows().filter(t =>
       (f.category === null || t.CategoryId === f.category) &&
       (f.scheme === null || t.SchemeId === f.scheme) &&
-      (f.status === null || t.assignments.some(a => a.AssignmentStatusName?.trim() === f.status)) &&
+      (f.status === null || t.Assignments.some(a => a.AssignmentStatusName?.trim() === f.status)) &&
       (f.delegated === null || t.IsDelegated === f.delegated) &&
-      (f.locationType === null || t.LocationId === f.locationType) &&
-      (f.district === null || t.DistrictName?.trim() === f.district) &&
-      (!f.from || (t.TaskCreatedOn ?? '').slice(0, 10) >= f.from) &&
-      (!f.to || (t.TaskCreatedOn ?? '').slice(0, 10) <= f.to)
+      (f.locationType === null || t.Locations.some(l => String(l.LocationType ?? '').trim() === String(f.locationType))) &&
+      (f.district === null || t.Locations.some(l => l.DistrictName?.trim() === f.district)) &&
+      (!f.from || (t.Created_On ?? '').slice(0, 10) >= f.from) &&
+      (!f.to || (t.Created_On ?? '').slice(0, 10) <= f.to)
     );
 
     const text = (v: string | null) => (v ?? '').trim().toLowerCase();
     const compare: Record<TaskSort, (a: TaskRow, b: TaskRow) => number> = {
-      newest: (a, b) => text(b.TaskCreatedOn).localeCompare(text(a.TaskCreatedOn)),
-      oldest: (a, b) => text(a.TaskCreatedOn).localeCompare(text(b.TaskCreatedOn)),
-      refNo: (a, b) => text(a.RefNo).localeCompare(text(b.RefNo), undefined, { numeric: true }),
+      newest: (a, b) => text(b.Created_On).localeCompare(text(a.Created_On)),
+      oldest: (a, b) => text(a.Created_On).localeCompare(text(b.Created_On)),
+      refNo: (a, b) => text(a.TaskRefNo).localeCompare(text(b.TaskRefNo), undefined, { numeric: true }),
       subject: (a, b) => text(a.Subject).localeCompare(text(b.Subject)),
       durationAsc: (a, b) => (a.DurationInDays ?? 0) - (b.DurationInDays ?? 0),
       durationDesc: (a, b) => (b.DurationInDays ?? 0) - (a.DurationInDays ?? 0)
@@ -272,60 +278,68 @@ export class TaskCreation implements OnInit {
   }
 
   loadTasks(): void {
-    this.list.load(this.master.getTaskList(this.deptId).pipe(
-      tap(res => console.log('[TaskList] GetTask raw response:', res)),
-      map(res => ({ ...res, data: groupByTask(Array.isArray(res.data) ? res.data : []) })),
-      tap(res => console.log('[TaskList] Grouped tasks:', res.data))
+    const userId = this.auth.user()?.UserId;
+    const userPostingId = this.userPostingId();
+
+    if (!userId || !userPostingId) {
+      this.list.clear();
+      this.list.error.set('User or posting details are not available. Please log in again.');
+      return;
+    }
+
+    this.list.load(this.master.getTaskList({
+      userId,
+      userPostingId,
+      fromDate: TASK_LIST_FROM_DATE,
+      toDate: isoDate(new Date())
+    }).pipe(
+      map(ensureOk),
+      map(res => ({ ...res, data: toTaskRows(res.data) }))
     ));
   }
 
   openDetails(row: object): void {
     const task = row as TaskRow;
-    console.log('[TaskList] Selected task:', task);
     this.selected.set(task);
-    this.checkList.load(this.master.getTaskCheckList(this.deptId, String(task.TaskId)).pipe(
-      tap(res => console.log(`[TaskList] GetTaskCheckList response for TaskId ${task.TaskId}:`, res)),
-      // The API reports failures such as 403 "Unauthorized Task Access." inside an HTTP 200 body;
-      // surface them instead of showing an empty checklist.
-      tap(res => {
-        if (res.statuscode && res.statuscode !== '200' && res.statuscode !== '404') {
-          throw new Error(`Checklist could not be loaded: ${res.message || 'request failed'} (code ${res.statuscode})`);
-        }
-      })
-    ));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   readonly taskDue = taskDue;
 
-  locationItems(task: TaskRow): { label: string; value: string; full?: boolean }[] {
+  /** The task's checklist items, named from Master/GetCheckList. */
+  taskChecklist(task: TaskRow): TaskCheckItem[] {
+    return taskChecklist(task, this.checklists);
+  }
+
+  readonly fieldTypes: Record<string, string> = { I: 'Image', P: 'PDF', V: 'Video', T: 'Text' };
+
+  locationItems(location: TaskLocation): { label: string; value: string; full?: boolean }[] {
     const items = [
-      { label: 'Location Type', value: this.nameById(this.locationTypes, task.LocationId) },
-      { label: 'District', value: task.DistrictName },
-      { label: 'Block', value: task.BlockName },
-      { label: 'Panchayat', value: task.PanchayatName },
-      { label: 'Village', value: task.VillageName },
-      { label: task.AssetTypeName || 'Asset', value: task.AssetName },
-      { label: 'Address', value: task.AssetAddress, full: true },
-      { label: 'Latitude', value: task.LocationLat },
-      { label: 'Longitude', value: task.LocationLng }
+      { label: 'Location Type', value: this.nameById(this.locationTypes, location.LocationType) },
+      { label: 'District', value: location.DistrictName },
+      { label: 'Block', value: location.BlockName },
+      { label: 'Panchayat', value: location.PanchayatName },
+      { label: 'Village', value: location.VillageName },
+      { label: location.AssetTypeName || 'Asset', value: location.AssetName },
+      { label: 'Address', value: location.AssetAddress, full: true },
+      { label: 'Latitude', value: location.Lat },
+      { label: 'Longitude', value: location.Lng }
     ];
     return items
       .map(item => ({ ...item, value: String(item.value ?? '').trim() }))
       .filter(item => item.value);
   }
 
-  mapLink(task: TaskRow): string | null {
-    const lat = Number(task.LocationLat);
-    const lng = Number(task.LocationLng);
-    return task.LocationLat && task.LocationLng && Number.isFinite(lat) && Number.isFinite(lng)
+  mapLink(location: TaskLocation): string | null {
+    const lat = Number(location.Lat);
+    const lng = Number(location.Lng);
+    return location.Lat && location.Lng && Number.isFinite(lat) && Number.isFinite(lng)
       ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`
       : null;
   }
 
   closeDetails(): void {
     this.selected.set(null);
-    this.checkList.clear();
   }
 
   nameById(list: any[], id: unknown): string {
@@ -657,7 +671,7 @@ export class TaskCreation implements OnInit {
           return;
         }
         const profile = Array.isArray(res.data) ? res.data[0] : res.data;
-        const options = ((profile?.profilePostings ?? []) as any[]).map(toPostingOption);
+        const options = ((profile?.UserPostings ?? profile?.profilePostings ?? []) as any[]).map(toPostingOption);
         state.loading = false;
         state.options = options;
         state.selected = (options.find(o => o.primary) ?? options[0])?.index ?? null;
@@ -683,12 +697,7 @@ export class TaskCreation implements OnInit {
   }
 
   private userPostingId(): string | null {
-    const postings = (this.auth.user() as any)?.Posting;
-    if (!Array.isArray(postings) || !postings.length) {
-      return null;
-    }
-    const primary = postings.find(p => String(p?.IsPrimaryPosting ?? p?.isPrimaryPosting ?? '').toUpperCase() === 'Y') ?? postings[0];
-    return postingIdOf(primary);
+    return postingIdOf(this.auth.currentPosting());
   }
 
   openPreview(): void {
@@ -775,21 +784,21 @@ export class TaskCreation implements OnInit {
     const byBuilding = v.locationType === this.buildingLocationId;
     const toId = (value: unknown) => value === null || value === undefined ? null : String(value).trim();
 
+    // The form's district / block / panchayat controls already hold codes.
     const location = {
-      locationId: String(v.locationType),
-      districtId: byAddress ? toId(v.district) : null,
-      blockId: byAddress ? toId(v.block) : null,
-      panchayatId: byAddress ? toId(v.panchayat) : null,
-      villageId: null,
+      locationType: String(v.locationType),
+      districtCode: byAddress ? toId(v.district) : null,
+      blockCode: byAddress ? toId(v.block) : null,
+      panchayatCode: byAddress ? toId(v.panchayat) : null,
+      villageCode: null,
       assetId: byBuilding ? toId(v.building) : null,
       lat: byGis ? v.latitude : null,
       lng: byGis ? v.longitude : null
     };
 
     return {
-      deptId: this.deptId,
-      profileId: String(user?.Id ?? ''),
-      postingProfileId: this.userPostingId(),
+      userId: String(user?.UserId ?? ''),
+      userPostingId: this.userPostingId(),
       subject: v.subject ?? '',
       description: v.description ?? '',
       schemeId: String(v.scheme ?? ''),
@@ -798,9 +807,9 @@ export class TaskCreation implements OnInit {
       categoryId: String(v.category ?? ''),
       created_AppType: 'W',
       created_BrowserType: this.browserName(),
-      assignmentProfileIds: (v.officers ?? []).map(id => ({
-        profileId: String(id),
-        postingProfileId: this.selectedPosting(id)?.id ?? null
+      assignmentUsers: (v.officers ?? []).map(id => ({
+        userId: String(id),
+        userPostingId: this.selectedPosting(id)?.id ?? null
       })),
       locations: [location],
       checkListIds: (v.checklist ?? []).map(id => ({ checkListId: String(id) }))
@@ -843,7 +852,8 @@ export class TaskCreation implements OnInit {
         this.isSaving = false;
 
         if (res.statuscode === '200') {
-          const refNo = res.data?.RefNo ? ` Reference No: ${res.data.RefNo}` : '';
+          const ref = res.data?.TaskRefNo ?? res.data?.RefNo;
+          const refNo = ref ? ` Reference No: ${ref}` : '';
           Swal.fire({ icon: 'success', title: 'Success!', text: (res.message || 'Task created successfully.') + refNo, confirmButtonColor: '#15803d' });
           this.closeForm();
           this.loadTasks();
