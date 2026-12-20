@@ -1295,3 +1295,46 @@
   }
 
 }
+
+.task-details-page,
+.task-details-page *:not(mat-icon) {
+  font-weight: 600;
+}
+
+.task-details-page,
+.task-details-page *:not(mat-icon) {
+  font-size: 14px;
+}
+
+.task-details-page .details-heading h2 {
+  font-size: 24px;
+}
+
+.task-details-page .banner-title h2 {
+  font-size: 21px;
+}
+
+.task-details-page .card-heading h3,
+.task-details-page .checklist-card .card-heading h3 {
+  font-size: 17px;
+}
+
+@media (max-width: 650px) {
+  .task-details-page,
+  .task-details-page *:not(mat-icon) {
+    font-size: 13px;
+  }
+
+  .task-details-page .details-heading h2 {
+    font-size: 21px;
+  }
+
+  .task-details-page .banner-title h2 {
+    font-size: 18px;
+  }
+
+  .task-details-page .card-heading h3,
+  .task-details-page .checklist-card .card-heading h3 {
+    font-size: 16px;
+  }
+}

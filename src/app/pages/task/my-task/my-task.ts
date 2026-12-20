@@ -21,6 +21,7 @@ import {
   ensureOk,
   isoDate,
   toTaskRows,
+  type TaskDelegation,
   type TaskAssignment,
   type TaskRow
 } from '../task.model';
@@ -185,7 +186,7 @@ export class MyTask implements OnInit {
     this.errorMessage = '';
     this.cdr.markForCheck();
 
-    this.master.getTaskList({
+    this.master.getMyTaskList({
       userId,
       userPostingId,
       fromDate: TASK_LIST_FROM_DATE,
@@ -193,7 +194,6 @@ export class MyTask implements OnInit {
     }, forceRefresh).subscribe({
 
       next: response => {
-
         try {
 
           const validResponse = ensureOk(response);
@@ -207,7 +207,7 @@ export class MyTask implements OnInit {
               ? [data]
               : data;
 
-          const rows = toTaskRows(taskData);
+          const rows = toTaskRows(taskData, { allowJsonStrings: false });
 
           this.tasks = rows.flatMap(task =>
             this.toMyTaskRows(task)
@@ -266,7 +266,7 @@ export class MyTask implements OnInit {
   private toMyTaskRow(
     task: TaskRow,
     type: 'Assigned' | 'Delegated',
-    assignments: TaskAssignment[]
+    assignments: (TaskAssignment | TaskDelegation)[]
   ): MyTaskRow {
 
     const locations: any[] = task.Locations ?? [];
@@ -325,7 +325,9 @@ export class MyTask implements OnInit {
       delegatedTo:
         [...new Set(
           (task.Delegations ?? [])
-            .map(item => String(item.AssignedUserName ?? '').trim())
+            .map(item => String(
+              item.DelegatedToUserName ?? item.AssignedUserName ?? ''
+            ).trim())
             .filter(Boolean)
         )].join(', ') ||
         this.delegatedToByTask.get(String(task.TaskId)) ||
@@ -336,35 +338,32 @@ export class MyTask implements OnInit {
   }
 
   canDelegateTask(task: MyTaskRow): boolean {
+    const assignment = this.getCurrentAssignment(task);
+
     return this.canDelegateTasks &&
       task.type === 'Assigned' &&
-      this.isTaskDelegatable(task.task) &&
-      (task.task.Delegations ?? []).length === 0 &&
+      Boolean(assignment) &&
+      String(assignment?.IsDelegatedToUser ?? 'N').trim().toUpperCase() === 'N' &&
       !this.delegatedToByTask.has(String(task.task.TaskId));
   }
 
-  private isTaskDelegatable(task: TaskRow): boolean {
-    const taskData = task as TaskRow & {
-      isDelegated?: unknown;
-      CanBeDelegated?: unknown;
-      canBeDelegated?: unknown;
-      IsDelegatable?: unknown;
-      isDelegatable?: unknown;
-    };
-    const values = [
-      task.IsDelegated,
-      taskData.isDelegated,
-      taskData.CanBeDelegated,
-      taskData.canBeDelegated,
-      taskData.IsDelegatable,
-      taskData.isDelegatable
-    ];
+  private getCurrentAssignment(task: MyTaskRow): TaskAssignment | undefined {
+    const userId = this.auth.user()?.UserId;
+    const posting = this.auth.currentPosting();
+    const userPostingId = posting?.UserPostingId ?? posting?.Id;
 
-    return values.some(value =>
-      value === true ||
-      ['Y', 'YES', 'TRUE', '1'].includes(
-        String(value ?? '').trim().toUpperCase()
-      )
+    if (
+      userId === null ||
+      userId === undefined ||
+      userPostingId === null ||
+      userPostingId === undefined
+    ) {
+      return undefined;
+    }
+
+    return (task.task.Assignments ?? []).find(assignment =>
+      String(assignment.AssignedUserId ?? '') === String(userId) &&
+      String(assignment.AssignedUserPostingId ?? '') === String(userPostingId)
     );
   }
 
@@ -376,7 +375,7 @@ export class MyTask implements OnInit {
     const userId = this.auth.user()?.UserId;
     const posting = this.auth.currentPosting();
     const userPostingId = posting?.UserPostingId ?? posting?.Id;
-
+  
     if (
       userId === null ||
       userId === undefined ||
@@ -391,10 +390,7 @@ export class MyTask implements OnInit {
       return;
     }
 
-    const assignment = task.task.Assignments.find(item =>
-      String(item.AssignedUserId ?? '') === String(userId) &&
-      String(item.AssignedUserPostingId ?? '') === String(userPostingId)
-    );
+    const assignment = this.getCurrentAssignment(task);
     const assignmentId = Number(assignment?.TaskAssignmentId);
 
     this.delegatingTask = task;
@@ -618,7 +614,7 @@ export class MyTask implements OnInit {
   }
 
   private assignmentStatus(
-    assignments: TaskAssignment[]
+    assignments: (TaskAssignment | TaskDelegation)[]
   ): string {
 
     const statuses = assignments.map(item =>
@@ -770,6 +766,7 @@ export class MyTask implements OnInit {
           taskId: task.id,
           task: task.task,
           taskType: task.type,
+          delegatedTo: task.delegatedTo,
 
           taskListState: {
             activeTab: this.activeTab,

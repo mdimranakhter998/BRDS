@@ -27,6 +27,7 @@ import {
   ensureOk,
   isoDate,
   toTaskRows,
+  type TaskDelegation,
   type TaskAssignment,
   type TaskRow
 } from '../task.model';
@@ -77,6 +78,7 @@ interface TaskDetailsView {
   department: string;
   assignedBy: string;
   assignedTo: string;
+  delegatedTo: string;
   designation: string;
   assignedDate: string;
   dueDate: string;
@@ -109,6 +111,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
   taskType: 'Assigned' | 'Delegated' = 'Assigned';
 
   private taskListState: unknown;
+  private delegatedToFromState = '';
 
   task: TaskDetailsView | null = null;
 
@@ -219,10 +222,12 @@ export class MyTaskDetails implements OnInit, OnDestroy {
       taskId?: string | number;
       task?: unknown;
       taskType?: 'Assigned' | 'Delegated';
+      delegatedTo?: string;
       taskListState?: unknown;
     };
 
     this.taskId = String(state.taskId ?? '').trim();
+    this.delegatedToFromState = String(state.delegatedTo ?? '').trim();
 
     if (!this.taskId.trim()) {
       this.errorMessage = 'Task ID is missing or invalid.';
@@ -247,7 +252,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
     this.taskListState = state.taskListState;
 
     const stateRows = state.task
-      ? toTaskRows([state.task])
+      ? toTaskRows([state.task], { allowJsonStrings: false })
       : [];
 
     const stateTask = stateRows.find(
@@ -303,7 +308,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
     this.cdr.markForCheck();
 
-    this.master.getTaskList({
+    this.master.getMyTaskList({
 
       userId,
 
@@ -331,7 +336,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
               ? [data]
               : data;
 
-          const selectedTask = toTaskRows(taskData).find(
+          const selectedTask = toTaskRows(taskData, { allowJsonStrings: false }).find(
             row => String(row.TaskId) === this.taskId
           );
 
@@ -390,6 +395,11 @@ export class MyTaskDetails implements OnInit, OnDestroy {
     this.taskRecord = task;
 
     const assignments = this.getAssignments(task);
+    const delegatedTo = this.joinLocation(
+      (task.Delegations ?? []).map(item =>
+        item.DelegatedToUserName ?? item.AssignedUserName
+      )
+    );
 
     this.task = {
 
@@ -418,6 +428,10 @@ export class MyTaskDetails implements OnInit, OnDestroy {
         this.joinLocation(
           assignments.map(item => item.AssignedUserName)
         ),
+
+      delegatedTo: delegatedTo === 'Not assigned'
+        ? this.delegatedToFromState
+        : delegatedTo,
 
       designation:
         this.joinLocation(
@@ -454,7 +468,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
   // ASSIGNMENT TYPE
   // =========================================
 
-  private getAssignments(task: TaskRow): TaskAssignment[] {
+  private getAssignments(task: TaskRow): (TaskAssignment | TaskDelegation)[] {
 
     return this.taskType === 'Delegated'
       ? task.Delegations ?? []
@@ -468,7 +482,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
   // =========================================
 
   private assignmentStatus(
-    assignments: TaskAssignment[]
+    assignments: (TaskAssignment | TaskDelegation)[]
   ): string {
 
     const statuses = assignments.map(item =>
