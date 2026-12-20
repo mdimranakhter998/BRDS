@@ -54,6 +54,23 @@ export interface TaskPostingDetail {
   IsPrimaryPosting: 'Y' | 'N' | null;
 }
 
+export interface TaskDelegation {
+  TaskAssignmentId: number;
+  AssignedUserId?: number | null;
+  AssignedUserName?: string | null;
+  AssignedUserPostingId?: number | null;
+  AssignedDesignationName?: string | null;
+  DelegatedToUserId?: number | null;
+  DelegatedToUserName?: string | null;
+  DelegatedUserPostingId?: number | null;
+  DelegatedDesignationName?: string | null;
+  DelegatedRemarks?: string | null;
+  DelegatedOn?: string | null;
+  IsDelegatedToUser?: 'Y' | 'N' | null;
+  AssignmentStatusId?: number | null;
+  AssignmentStatusName?: string | null;
+}
+
 /** A task from Task/GetTaskList: one object per task, with its assignments, locations and checklists nested. */
 export interface TaskRow {
   TaskId: number;
@@ -77,7 +94,7 @@ export interface TaskRow {
   NoOfChecklists: number;
   PostingDetails: TaskPostingDetail[];
   Assignments: TaskAssignment[];
-  Delegations: TaskAssignment[];
+  Delegations: TaskDelegation[];
   Locations: TaskLocation[];
   Checklists: TaskChecklistRef[];
 }
@@ -116,25 +133,113 @@ const distinctBy = <T>(items: T[] | null | undefined): T[] => {
   });
 };
 
+const taskArray = <T>(
+  value: unknown,
+  field: string,
+  allowJsonStrings: boolean
+): T[] => {
+  if (value === null || value === undefined) {
+    return [];
+  }
+
+  if (Array.isArray(value)) {
+    return value as T[];
+  }
+
+  if (allowJsonStrings && typeof value === 'string') {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      throw new Error(`Task response field ${field} contains invalid JSON.`);
+    }
+
+    if (Array.isArray(parsed)) {
+      return parsed as T[];
+    }
+
+    throw new Error(`Task response field ${field} must contain a JSON array.`);
+  }
+
+  throw new Error(`Task response field ${field} must be an array.`);
+};
+
+const parseTaskIdentity = (value: unknown, field: string): number => {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    throw new Error(`Task response is missing ${field}.`);
+  }
+
+  const identity = Number(value);
+  if (!Number.isSafeInteger(identity)) {
+    throw new Error(`Task response field ${field} must be a valid number.`);
+  }
+
+  return identity;
+};
+
 /**
- * Normalises a Task/GetTaskList response: always arrays, and identical duplicate
- * entries removed (the API currently repeats some locations).
+ * Normalises task aliases and nested collections. Legacy task-list responses can opt
+ * into JSON-string collections; My Tasks returns collections as arrays.
  */
-export const toTaskRows = (data: unknown): TaskRow[] => {
+export const toTaskRows = (
+  data: unknown,
+  options: { allowJsonStrings?: boolean } = {}
+): TaskRow[] => {
+  const allowJsonStrings = options.allowJsonStrings ?? true;
   const rows = Array.isArray(data)
     ? data
     : Array.isArray((data as { items?: unknown[] } | null)?.items)
       ? (data as { items: unknown[] }).items
       : [];
 
-  return (rows as TaskRow[]).map(task => ({
-    ...task,
-    PostingDetails: distinctBy(task.PostingDetails),
-    Assignments: distinctBy(task.Assignments),
-    Delegations: distinctBy(task.Delegations),
-    Locations: distinctBy(task.Locations),
-    Checklists: distinctBy(task.Checklists)
-  }));
+  return (rows as TaskRow[]).map(task => {
+    const taskData = task as TaskRow & {
+      TaskCreatedBy?: unknown;
+      TaskCreatedUserPostingId?: unknown;
+      PostingJson?: unknown;
+      AssignmentsJson?: unknown;
+      DelegationsJson?: unknown;
+      LocationsJson?: unknown;
+      ChecklistsJson?: unknown;
+    };
+
+    return {
+      ...taskData,
+      UserID: parseTaskIdentity(
+        taskData.UserID ?? taskData.TaskCreatedBy,
+        'UserID/TaskCreatedBy'
+      ),
+      UserPostingId: parseTaskIdentity(
+        taskData.UserPostingId ?? taskData.TaskCreatedUserPostingId,
+        'UserPostingId/TaskCreatedUserPostingId'
+      ),
+      PostingDetails: distinctBy(taskArray<TaskPostingDetail>(
+        taskData.PostingDetails ?? taskData.PostingJson,
+        'PostingDetails',
+        allowJsonStrings
+      )),
+      Assignments: distinctBy(taskArray<TaskAssignment>(
+        taskData.Assignments ?? taskData.AssignmentsJson,
+        'Assignments',
+        allowJsonStrings
+      )),
+      Delegations: distinctBy(taskArray<TaskDelegation>(
+        taskData.Delegations ?? taskData.DelegationsJson,
+        'Delegations',
+        allowJsonStrings
+      )),
+      Locations: distinctBy(taskArray<TaskLocation>(
+        taskData.Locations ?? taskData.LocationsJson,
+        'Locations',
+        allowJsonStrings
+      )),
+      Checklists: distinctBy(taskArray<TaskChecklistRef>(
+        taskData.Checklists ?? taskData.ChecklistsJson,
+        'Checklists',
+        allowJsonStrings
+      ))
+    };
+  });
 };
 
 /**

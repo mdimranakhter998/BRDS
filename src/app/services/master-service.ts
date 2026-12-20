@@ -31,6 +31,7 @@ export interface AddProfilePostingRequest {
 
       private apiUrl = environment.apiUrl;
       private taskListCache = new Map<string, Observable<ApiResponse<any[]>>>();
+      private myTaskListCache = new Map<string, Observable<ApiResponse<any[]>>>();
 
       private getClientKey(): string {
 
@@ -399,7 +400,39 @@ private encryptValue(value: any): any {
         fromDate: string;
         toDate: string;
       }, forceRefresh = false): Observable<ApiResponse<any[]>> {
+        return this.getCachedTaskList(
+          '/Task/GetTaskList',
+          payload,
+          this.taskListCache,
+          forceRefresh
+        );
+      }
 
+      getMyTaskList(payload: {
+        userId: string | number;
+        userPostingId: string | number;
+        fromDate: string;
+        toDate: string;
+      }, forceRefresh = false): Observable<ApiResponse<any[]>> {
+        return this.getCachedTaskList(
+          '/Task/GetMyTaskList',
+          payload,
+          this.myTaskListCache,
+          forceRefresh
+        );
+      }
+
+      private getCachedTaskList(
+        endpoint: string,
+        payload: {
+          userId: string | number;
+          userPostingId: string | number;
+          fromDate: string;
+          toDate: string;
+        },
+        cache: Map<string, Observable<ApiResponse<any[]>>>,
+        forceRefresh: boolean
+      ): Observable<ApiResponse<any[]>> {
         const cacheKey = [
           payload.userId,
           payload.userPostingId,
@@ -408,16 +441,16 @@ private encryptValue(value: any): any {
         ].join(':');
 
         if (forceRefresh) {
-          this.taskListCache.delete(cacheKey);
+          cache.delete(cacheKey);
         }
 
-        const cachedRequest = this.taskListCache.get(cacheKey);
+        const cachedRequest = cache.get(cacheKey);
         if (cachedRequest) {
           return cachedRequest;
         }
 
         const request = this.post<any[]>(
-          '/Task/GetTaskList',
+          endpoint,
           {
             userId: String(payload.userId),
             userPostingId: String(payload.userPostingId),
@@ -427,12 +460,12 @@ private encryptValue(value: any): any {
         ).pipe(
           shareReplay({ bufferSize: 1, refCount: false }),
           catchError(error => {
-            this.taskListCache.delete(cacheKey);
+            cache.delete(cacheKey);
             return throwError(() => error);
           })
         );
 
-        this.taskListCache.set(cacheKey, request);
+        cache.set(cacheKey, request);
         return request;
       }
 
