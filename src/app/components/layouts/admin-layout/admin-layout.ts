@@ -107,7 +107,7 @@ export class AdminLayout implements OnInit {
     const permissions = new Set(
       (this.user()?.RolesPermissions ?? [])
         .flatMap(role => role.Permissions ?? [])
-        .map(permission => permission.PermissionCode.trim().toUpperCase())
+          .map(permission => String(permission.PermissionCode ?? '').trim().toUpperCase())
     );
     const hasPermission = (...codes: string[]): boolean =>
       codes.some(code => permissions.has(code));
@@ -121,10 +121,10 @@ export class AdminLayout implements OnInit {
       });
     }
     if (hasPermission(
-      'TASK_MANAGEMENT',
       'TASK_VIEW',
       'TASK_EDIT',
-      'TASK_DELETE'
+      'TASK_DELETE',
+      'TASK_DELEGATE'
     )) {
       taskItems.push({
         label: 'Task List',
@@ -234,11 +234,9 @@ export class AdminLayout implements OnInit {
         permissionCode: 'THANA_VIEW'
       }
     ];
-    const masterItems: MenuItem[] = permissions.has('MASTER')
-      ? masterDefinitions
-          .filter(item => hasPermission(item.permissionCode))
-          .map(({ permissionCode: _permissionCode, ...item }) => item)
-      : [];
+    const masterItems: MenuItem[] = masterDefinitions
+      .filter(item => hasPermission(item.permissionCode))
+      .map(({ permissionCode: _permissionCode, ...item }) => item);
 
     if (hasPermission('ROLE_LIST', 'ROLE_ADD', 'ROLE_EDIT', 'ROLE_DELETE')) {
       masterItems.push({
@@ -249,7 +247,6 @@ export class AdminLayout implements OnInit {
     }
 
     if (hasPermission(
-      'DESIGNATION_VIEW',
       'DESIGNATION_ADD',
       'DESIGNATION_EDIT',
       'DESIGNATION_DELETE'
@@ -271,18 +268,19 @@ export class AdminLayout implements OnInit {
 
     const role = this.currentRole;
     if (role.endsWith('_Profile')) {
-      menu.push(
-        {
-          label: 'Profile Details',
-          icon: 'fa-solid fa-user',
-          route: '/admin/profile'
-        },
-        ...(hasPermission('TASK_VIEW') ? [{
-          label: 'My Tasks',
-          icon: 'fa-solid fa-list-check',
-          route: '/admin/my-tasks'
-        }] : [])
-      );
+      menu.push({
+        label: 'Profile Details',
+        icon: 'fa-solid fa-user',
+        route: '/admin/profile'
+      });
+    }
+
+    if (hasPermission('MY_TASK_VIEW', 'TASK_DELEGATE_VIEW')) {
+      menu.push({
+        label: 'My Tasks',
+        icon: 'fa-solid fa-list-check',
+        route: '/admin/my-tasks'
+      });
     }
 
     if (permissions.size > 0) {

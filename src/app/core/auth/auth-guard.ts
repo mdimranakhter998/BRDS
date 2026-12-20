@@ -11,6 +11,21 @@ export const authGuard: CanActivateFn = () => {
     : router.createUrlTree(['/login']);
 };
 
+export const permissionGuard: CanActivateFn = route => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const required = route.data['permission'] as string | string[] | undefined;
+
+  if (!required) {
+    return true;
+  }
+
+  const permissions = Array.isArray(required) ? required : [required];
+  return auth.hasPermission(...permissions)
+    ? true
+    : router.createUrlTree(['/admin/dashboard']);
+};
+
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);

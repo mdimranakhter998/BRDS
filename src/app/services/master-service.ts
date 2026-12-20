@@ -1,7 +1,7 @@
 
     import { Injectable, inject } from '@angular/core';
     import { HttpClient, HttpHeaders } from '@angular/common/http';
-    import { Observable, catchError, map, throwError } from 'rxjs';
+    import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
 
     import { environment } from '../../environments/environment';
     import { AuthService, ApiResponse } from './auth-service';
@@ -30,6 +30,7 @@ export interface AddProfilePostingRequest {
       private auth = inject(AuthService);
 
       private apiUrl = environment.apiUrl;
+      private taskListCache = new Map<string, Observable<ApiResponse<any[]>>>();
 
       private getClientKey(): string {
 
@@ -219,6 +220,12 @@ private encryptValue(value: any): any {
         );
       }
 
+      getUserDistrictList(): Observable<ApiResponse<any[]>> {
+        return this.post<any[]>(
+          '/User/GetDistrictList'
+        );
+      }
+
       getSubDivisionList(
         districtCode: string
       ): Observable<ApiResponse<any[]>> {
@@ -391,9 +398,25 @@ private encryptValue(value: any): any {
         userPostingId: string | number;
         fromDate: string;
         toDate: string;
-      }): Observable<ApiResponse<any[]>> {
+      }, forceRefresh = false): Observable<ApiResponse<any[]>> {
 
-        return this.post<any[]>(
+        const cacheKey = [
+          payload.userId,
+          payload.userPostingId,
+          payload.fromDate,
+          payload.toDate
+        ].join(':');
+
+        if (forceRefresh) {
+          this.taskListCache.delete(cacheKey);
+        }
+
+        const cachedRequest = this.taskListCache.get(cacheKey);
+        if (cachedRequest) {
+          return cachedRequest;
+        }
+
+        const request = this.post<any[]>(
           '/Task/GetTaskList',
           {
             userId: String(payload.userId),
@@ -401,7 +424,16 @@ private encryptValue(value: any): any {
             fromDate: payload.fromDate,
             toDate: payload.toDate
           }
+        ).pipe(
+          shareReplay({ bufferSize: 1, refCount: false }),
+          catchError(error => {
+            this.taskListCache.delete(cacheKey);
+            return throwError(() => error);
+          })
         );
+
+        this.taskListCache.set(cacheKey, request);
+        return request;
       }
 
       getTaskReport(userId: string, taskId: string): Observable<ApiResponse<any>> {
@@ -409,6 +441,36 @@ private encryptValue(value: any): any {
         return this.post<any>(
           '/Task/GetTaskDetailsWithDocs',
           { userId, taskId }
+        );
+      }
+
+      getDelegationUsers(payload: {
+        userId: string | number;
+        userPostingId: string | number;
+      }): Observable<ApiResponse<any[]>> {
+        return this.post<any[]>(
+          '/TaskDelegation/GetDelegationUsers',
+          {
+            userId: String(payload.userId),
+            userPostingId: String(payload.userPostingId)
+          }
+        );
+      }
+
+      delegateTask(payload: {
+        assignmentId: string | number;
+        delegatedUserId: string | number;
+        delegationReason: string;
+        delegatedUserPostingId: string | number;
+      }): Observable<ApiResponse<any>> {
+        return this.post<any>(
+          '/TaskDelegation/DelegateTask',
+          {
+            assignmentId: String(payload.assignmentId),
+            delegatedUserId: String(payload.delegatedUserId),
+            delegationReason: payload.delegationReason,
+            delegatedUserPostingId: String(payload.delegatedUserPostingId)
+          }
         );
       }
 
@@ -494,14 +556,28 @@ addProfilePosting(
     )
   );
 }
- updateProfilePostingStatus(payload: {
-  id: number;
+ updateUserPostingStatus(payload: {
+  postingId: string;
   isActive: string;
-  actionById: number;
-}) {
-  return this.http.post<any>(
-    'YOUR_API_ENDPOINT',
-    payload
+}): Observable<ApiResponse<any>> {
+  const requestPayload = {
+    postingId: this.auth.encrypt(String(payload.postingId)),
+    isActive: this.auth.encrypt(payload.isActive)
+  };
+
+  return this.http.post<ApiResponse<any>>(
+    `${this.apiUrl}/Master/UpdateUserPostingStatus`,
+    requestPayload,
+    {
+      headers: this.getHeaders()
+    }
+  ).pipe(
+    map(response =>
+      this.decryptResponse<any>(response)
+    ),
+    catchError(err =>
+      throwError(() => this.auth.decryptError(err))
+    )
   );
 }
 getUsers(): Observable<ApiResponse<any[]>> {

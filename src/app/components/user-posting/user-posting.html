@@ -105,6 +105,8 @@
               <th>Block</th>
               <th>Panchayat</th>
               <th>Designation</th>
+              <th>Official Mobile</th>
+              <th>Official Email</th>
             </tr>
           </thead>
 
@@ -119,6 +121,8 @@
                   {{ primaryPosting.designationName || '-' }}
                 </span>
               </td>
+              <td>{{ primaryPosting.officeMobileNo || '-' }}</td>
+              <td>{{ primaryPosting.officeEmail || '-' }}</td>
             </tr>
           </tbody>
 
@@ -179,7 +183,8 @@
               placeholder="Select District"
               [searchable]="true"
               [clearable]="true"
-              [loading]="districtLoading"
+              [readonly]="isPrimaryDistrictLocked"
+              [class.locked-select]="isPrimaryDistrictLocked"
               (change)="onDistrictChange()"
               notFoundText="No district found">
             </ng-select>
@@ -196,7 +201,6 @@
               placeholder="Select Block"
               [searchable]="true"
               [clearable]="true"
-              [loading]="blockLoading"
               [disabled]="!f['district'].value || blockLoading"
               (change)="onBlockChange()"
               notFoundText="No block found">
@@ -214,7 +218,6 @@
               placeholder="Select Panchayat"
               [searchable]="true"
               [clearable]="true"
-              [loading]="panchayatLoading"
               [disabled]="!f['block'].value || panchayatLoading"
               notFoundText="No panchayat found">
             </ng-select>
@@ -231,7 +234,6 @@
               placeholder="Select Designation"
               [searchable]="true"
               [clearable]="true"
-              [loading]="designationLoading"
               notFoundText="No designation found">
             </ng-select>
           </div>
@@ -374,6 +376,12 @@
       <input
         type="checkbox"
         [checked]="item.isActive"
+        [disabled]="!item.postingId || updatingPostingIds.has(item.postingId)"
+        [attr.aria-label]="
+          (item.isActive ? 'Deactivate' : 'Activate') +
+          ' posting ' +
+          item.postingId
+        "
         (change)="toggleExistingPostingStatus(
           item,
           $any($event.target).checked

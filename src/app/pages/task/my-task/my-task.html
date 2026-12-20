@@ -1,229 +1,405 @@
+
 <div class="my-task-page">
+
+  <!-- Page Heading -->
   <header class="page-heading">
-    <div>
-      <div class="heading-eyebrow"><mat-icon>dashboard</mat-icon> TASK MANAGEMENT</div>
-      <h1>My Tasks</h1>
-      <p>Monitor assigned tasks, field locations and delegated responsibilities.</p>
+    <div class="heading-left">
+      <div class="heading-icon">
+        <mat-icon>assignment</mat-icon>
+      </div>
+
+      <div>
+        <h1>My Tasks</h1>
+        <p>Monitor assigned tasks, field locations and delegated responsibilities.</p>
+      </div>
     </div>
-    <button class="btn-refresh" type="button" (click)="loadTasks()" [disabled]="loading">
+
+    <button
+      class="btn-refresh"
+      type="button"
+      (click)="refreshTasks()"
+      [disabled]="loading">
+
       <mat-icon [class.spin]="loading">refresh</mat-icon>
       <span>Refresh</span>
     </button>
   </header>
 
+  <!-- Summary Cards -->
   <section class="summary-grid">
+
     <article class="summary-card card-blue">
-      <div class="summary-icon"><mat-icon>assignment</mat-icon></div>
-      <div><span>Total Tasks</span><strong>{{ totalTasks }}</strong><small>Task records</small></div>
+      <div class="summary-icon">
+        <mat-icon>assignment</mat-icon>
+      </div>
+      <div class="summary-info">
+        <strong>{{ totalTasks }}</strong>
+        <span>Total Tasks</span>
+      </div>
     </article>
-    <article class="summary-card card-cyan">
-      <div class="summary-icon"><mat-icon>assignment_ind</mat-icon></div>
-      <div><span>Assigned</span><strong>{{ totalAssignments }}</strong><small>Assignment entries</small></div>
+
+    <article class="summary-card card-cyan" *ngIf="canViewAssignedTasks">
+      <div class="summary-icon">
+        <mat-icon>assignment_ind</mat-icon>
+      </div>
+      <div class="summary-info">
+        <strong>{{ assignedTasks }}</strong>
+        <span>Assigned</span>
+      </div>
     </article>
-    <article class="summary-card card-purple">
-      <div class="summary-icon"><mat-icon>share</mat-icon></div>
-      <div><span>Delegated</span><strong>{{ totalDelegations }}</strong><small>Delegation entries</small></div>
+
+    <article class="summary-card card-purple" *ngIf="canViewDelegatedTasks">
+      <div class="summary-icon">
+        <mat-icon>forward_to_inbox</mat-icon>
+      </div>
+      <div class="summary-info">
+        <strong>{{ delegatedTasks }}</strong>
+        <span>Delegated</span>
+      </div>
     </article>
+
     <article class="summary-card card-orange">
-      <div class="summary-icon"><mat-icon>pending_actions</mat-icon></div>
-      <div><span>Pending</span><strong>{{ pendingTasks }}</strong><small>Not started</small></div>
+      <div class="summary-icon">
+        <mat-icon>pending_actions</mat-icon>
+      </div>
+      <div class="summary-info">
+        <strong>{{ pendingTasks }}</strong>
+        <span>Pending</span>
+      </div>
     </article>
+
     <article class="summary-card card-green">
-      <div class="summary-icon"><mat-icon>task_alt</mat-icon></div>
-      <div><span>Completed</span><strong>{{ completedTasks }}</strong><small>Completed assignments</small></div>
+      <div class="summary-icon">
+        <mat-icon>task_alt</mat-icon>
+      </div>
+      <div class="summary-info">
+        <strong>{{ completedTasks }}</strong>
+        <span>Completed</span>
+      </div>
     </article>
+
   </section>
 
   @if (errorMessage) {
-    <div class="error-message"><mat-icon>error_outline</mat-icon>{{ errorMessage }}</div>
+    <div class="error-message">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ errorMessage }}</span>
+    </div>
   }
 
+  <!-- Task Panel -->
   <section class="task-panel">
+
     <div class="panel-heading">
       <div>
-        <span class="section-kicker">TASK WORKSPACE</span>
+        <span class="section-kicker">TASK MANAGEMENT</span>
         <h2>Task Overview</h2>
-        <p>Review task details and field activity.</p>
+        <p>Manage your assigned and delegated responsibilities.</p>
       </div>
-      <span class="record-count">{{ displayedTasks.length }} Records</span>
+
+      <div class="record-count">
+        {{ filteredTasks.length }} Records
+      </div>
     </div>
 
+    <!-- Tabs and Filters -->
     <div class="task-toolbar">
+
       <div class="task-tabs">
-        <button type="button" [class.active]="activeTab === 'assigned'" (click)="setTab('assigned')">
-          <mat-icon>assignment_ind</mat-icon> Assigned <span>{{ assignedTasks.length }}</span>
+
+        <button
+          *ngIf="canViewAssignedTasks"
+          type="button"
+          [class.active]="activeTab === 'Assigned'"
+          (click)="setTab('Assigned')">
+
+          <mat-icon>assignment_ind</mat-icon>
+          <span>Assigned</span>
+          <b>{{ assignedTasks }}</b>
         </button>
-        <button type="button" [class.active]="activeTab === 'delegated'" (click)="setTab('delegated')">
-          <mat-icon>forward_to_inbox</mat-icon> Delegated <span>{{ delegatedTasks.length }}</span>
+
+        <button
+          *ngIf="canViewDelegatedTasks"
+          type="button"
+          [class.active]="activeTab === 'Delegated'"
+          (click)="setTab('Delegated')">
+
+          <mat-icon>forward_to_inbox</mat-icon>
+          <span>Delegated</span>
+          <b>{{ delegatedTasks }}</b>
         </button>
+
       </div>
 
       <div class="task-filters">
+
         <label class="search-box">
           <mat-icon>search</mat-icon>
-          <input type="text" [(ngModel)]="searchText" placeholder="Search task or reference..." />
+
+          <input
+            type="text"
+            [(ngModel)]="searchText"
+            (ngModelChange)="onFilterChange()"
+            placeholder="Search task or reference number..." />
         </label>
+
         <label class="status-filter">
           <mat-icon>filter_list</mat-icon>
-          <select [(ngModel)]="selectedStatus">
-            <option value="All">All Status</option>
-            <option value="Not Started">Not Started</option>
+
+          <select
+            [(ngModel)]="selectedStatus"
+            (ngModelChange)="onFilterChange()">
+
+            <option value="All Status">All Status</option>
+            <option value="Assigned">Assigned</option>
+            <option value="Pending">Pending</option>
             <option value="In Progress">In Progress</option>
             <option value="Completed">Completed</option>
+
           </select>
         </label>
+
       </div>
     </div>
 
+    <!-- Loading -->
     @if (loading) {
-      <div class="state-box"><span class="loader"></span><strong>Loading tasks...</strong></div>
-    } @else if (displayedTasks.length === 0) {
+
+      <div class="state-box">
+        <span class="loader"></span>
+        <strong>Loading tasks...</strong>
+      </div>
+
+    } @else if (filteredTasks.length === 0) {
+
+      <!-- Empty State -->
       <div class="state-box empty-state">
         <mat-icon>inventory_2</mat-icon>
         <strong>No Tasks Found</strong>
         <span>No task records are available for this selection.</span>
       </div>
+
     } @else {
-      <div class="task-grid">
-        @for (task of displayedTasks; track trackByTask($index, task)) {
-          <article class="task-card">
-            <div class="task-card-header">
-              <div class="task-ref">
-                <div class="task-icon"><mat-icon>assignment</mat-icon></div>
-                <div class="task-ref-text">
-                  <small>TASK REFERENCE</small>
-                  <strong>{{ task.TaskRefNo || ('TASK-' + task.TaskId) }}</strong>
+
+      <!-- Task List -->
+      <div class="task-list">
+
+        @for (task of pagedTasks; track task.type + '-' + task.id) {
+
+          <article class="task-row">
+
+            <!-- Task Information -->
+            <div class="task-main">
+
+              <div class="task-icon">
+                <mat-icon>{{ task.icon }}</mat-icon>
+              </div>
+
+              <div class="task-content">
+
+                <h3>{{ task.title }}</h3>
+
+                <div class="task-sub-info">
+                  <span>{{ task.refNo }}</span>
+                  <i></i>
+                  <span>{{ task.module }}</span>
+                  <i></i>
+                  <span>{{ task.location }}</span>
                 </div>
-              </div>
-              <span class="task-status" [ngClass]="getTaskStatusClass(task)">{{ getTaskStatus(task) }}</span>
-            </div>
 
-            <div class="task-card-body">
-              <div class="task-title-area">
-                <span class="scheme-badge"><mat-icon>bookmark</mat-icon>{{ task.SchemeName || 'General Task' }}</span>
-                <h3>{{ task.Subject || 'Untitled Task' }}</h3>
-                @if (task.Description) {
-                  <p class="task-description">{{ task.Description }}</p>
+                @if (task.delegatedTo) {
+                  <div class="delegated-info">
+                    <mat-icon>forward_to_inbox</mat-icon>
+                    <span>Delegated to: {{ task.delegatedTo }}</span>
+                  </div>
                 }
+
+              </div>
+            </div>
+
+            <!-- Assigned By -->
+            <div class="task-column">
+              <small>Assigned By</small>
+              <strong>{{ task.assignedBy }}</strong>
+            </div>
+
+            <!-- Created Date -->
+            <div class="task-column">
+              <small>Created Date</small>
+              <strong>{{ task.assignedDate }}</strong>
+            </div>
+
+            <!-- Due Date -->
+            <div class="task-column due-date">
+              <small>Due Date</small>
+              <strong>{{ task.dueDate }}</strong>
+            </div>
+
+            <!-- Status -->
+            <div class="task-status-column">
+              <span
+                class="task-status"
+                [ngClass]="getStatusClass(task.status)">
+                {{ task.status }}
+              </span>
+            </div>
+
+            <!-- Action -->
+            <div class="task-action">
+              <button
+                class="view-task-btn"
+                type="button"
+                (click)="viewDetails(task)">
+
+                <span>View Details</span>
+                <mat-icon>arrow_forward</mat-icon>
+
+              </button>
+              <button
+                *ngIf="canDelegateTask(task)"
+                class="delegate-task-btn"
+                type="button"
+                (click)="openDelegationModal(task)">
+
+                <mat-icon>forward_to_inbox</mat-icon>
+                <span>Delegate</span>
+
+              </button>
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+      @if (showDelegationModal) {
+        <div
+          class="delegation-overlay"
+          (click)="closeDelegationModal()">
+
+          <section
+            class="delegation-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delegation-title"
+            (click)="$event.stopPropagation()">
+
+            <header class="delegation-header">
+              <div class="delegation-heading">
+                <mat-icon>group_add</mat-icon>
+                <h2 id="delegation-title">Delegate Task</h2>
+              </div>
+              <button
+                type="button"
+                class="delegation-close"
+                aria-label="Close dialog"
+                [disabled]="submittingDelegation"
+                (click)="closeDelegationModal()">
+                <mat-icon>close</mat-icon>
+              </button>
+            </header>
+
+            <div class="delegation-body">
+              @if (delegatingTask; as task) {
+                <div class="delegation-task-summary">
+                  <mat-icon>description</mat-icon>
+                  <div>
+                    <strong>Task Reference No.: {{ task.refNo }}</strong>
+                    <span>Subject: {{ task.title }}</span>
+                    <span>Scheme: {{ task.module }}</span>
+                  </div>
+                </div>
+              }
+
+              <label for="delegation-user">Select user to delegate <span>*</span></label>
+              <select
+                id="delegation-user"
+                name="delegationUser"
+                [(ngModel)]="selectedDelegationUserKey"
+                [disabled]="loadingDelegationUsers || submittingDelegation || !delegationUsers.length">
+                <option value="" disabled>Select a user</option>
+                @for (user of delegationUsers; track user.key) {
+                  <option [value]="user.key">
+                    {{ user.name }}{{ user.designation ? ' (' + user.designation + ')' : '' }}
+                  </option>
+                }
+              </select>
+
+              @if (loadingDelegationUsers) {
+                <div class="delegation-loading">
+                  <span class="loader"></span>
+                  Loading eligible users...
+                </div>
+              }
+
+              <label for="delegation-reason">Remarks <span class="optional">(Optional)</span></label>
+              <textarea
+                id="delegation-reason"
+                name="delegationReason"
+                [(ngModel)]="delegationReason"
+                maxlength="500"
+                rows="4"
+                [disabled]="submittingDelegation"
+                placeholder="Enter delegation remarks..."></textarea>
+              <div class="delegation-character-count">
+                {{ delegationReason.length }} / 500
               </div>
 
-              <div class="task-meta">
-                <div><mat-icon>calendar_month</mat-icon><span><small>Created</small><strong>{{ task.Created_On | date:'dd MMM yyyy' }}</strong></span></div>
-                <div><mat-icon>schedule</mat-icon><span><small>Duration</small><strong>{{ task.DurationInDays || 0 }} Day(s)</strong></span></div>
-                <div><mat-icon>groups</mat-icon><span><small>Assignments</small><strong>{{ getAssignmentCount(task) }}</strong></span></div>
-                <div><mat-icon>share</mat-icon><span><small>Delegations</small><strong>{{ getDelegationCount(task) }}</strong></span></div>
-                <div><mat-icon>location_on</mat-icon><span><small>Locations</small><strong>{{ getLocationCount(task) }}</strong></span></div>
-                <div><mat-icon>fact_check</mat-icon><span><small>Checklists</small><strong>{{ getChecklistCount(task) }}</strong></span></div>
-              </div>
-
-              @if (task.Locations?.length) {
-                <section class="detail-section">
-                  <div class="section-heading"><span><mat-icon>place</mat-icon> Field Locations</span><b>{{ task.Locations.length }}</b></div>
-                  <div class="location-list">
-                    @for (location of task.Locations; track trackByItem($index, location)) {
-                      <div class="location-card">
-                        <div class="location-top">
-                          <span class="location-title"><mat-icon>{{ getLocationIcon(location) }}</mat-icon>{{ getLocationTitle(location) }}</span>
-                          @if (isGISLocation(location)) {
-                            <button class="map-button" type="button" (click)="openMap(location)"><mat-icon>map</mat-icon> View Map</button>
-                          }
-                        </div>
-                        @if (isLocationType(location, 1)) {
-                          <div class="location-chips">
-                            <span><small>District</small><strong>{{ getDistrict(location) }}</strong></span>
-                            <span><small>Block</small><strong>{{ getBlock(location) }}</strong></span>
-                            <span><small>Panchayat</small><strong>{{ getPanchayat(location) }}</strong></span>
-                          </div>
-                        } @else if (isLocationType(location, 2)) {
-                          <div class="gis-details"><mat-icon>my_location</mat-icon>{{ getCoordinateText(location) }}</div>
-                        } @else if (isLocationType(location, 3)) {
-                          <div class="location-value">{{ getBuilding(location) }}</div>
-                          <div class="location-chips">
-                            <span><small>District</small><strong>{{ getDistrict(location) }}</strong></span>
-                            <span><small>Block</small><strong>{{ getBlock(location) }}</strong></span>
-                          </div>
-                        } @else if (isLocationType(location, 4)) {
-                          <div class="location-value">{{ getRange(location) }}</div>
-                          <div class="location-chips">
-                            <span><small>District</small><strong>{{ getDistrict(location) }}</strong></span>
-                            <span><small>Block</small><strong>{{ getBlock(location) }}</strong></span>
-                          </div>
-                        } @else {
-                          <div class="location-value">{{ getDistrict(location) }} / {{ getBlock(location) }} / {{ getPanchayat(location) }}</div>
-                        }
-                      </div>
-                    }
-                  </div>
-                </section>
-              }
-
-              @if (activeTab === 'assigned' && task.Assignments?.length) {
-                <section class="detail-section">
-                  <div class="section-heading"><span><mat-icon>groups</mat-icon> Assigned Officers</span><b>{{ task.Assignments.length }}</b></div>
-                  <div class="people-list">
-                    @for (person of task.Assignments; track trackByItem($index, person)) {
-                      <div class="person-row">
-                        <div class="person-avatar">{{ (person.AssignedUserName || person.AssignedProfileName || 'U').charAt(0) }}</div>
-                        <div class="person-info"><strong>{{ person.AssignedUserName || person.AssignedProfileName || 'Officer' }}</strong><small>{{ person.AssignedDesignationName || 'Officer' }}</small></div>
-                        <span class="status-badge" [ngClass]="getStatusClass(person.AssignmentStatusName)">{{ person.AssignmentStatusName || 'N/A' }}</span>
-                      </div>
-                    }
-                  </div>
-                </section>
-              }
-
-              @if (activeTab === 'delegated' && task.Delegations?.length) {
-                <section class="detail-section">
-                  <div class="section-heading"><span><mat-icon>forward_to_inbox</mat-icon> Delegation Details</span><b>{{ task.Delegations.length }}</b></div>
-                  <div class="people-list">
-                    @for (person of task.Delegations; track trackByItem($index, person)) {
-                      <div class="person-row delegated-row">
-                        <div class="person-avatar delegated-avatar">{{ (person.DelegatedByName || 'U').charAt(0) }}</div>
-                        <div class="person-info"><strong>{{ person.DelegatedByName || 'Not Available' }}</strong><small>{{ person.DelegatedDesignationName || 'Officer' }}</small></div>
-                        <span class="status-badge" [ngClass]="getStatusClass(person.AssignmentStatusName)">{{ person.AssignmentStatusName || 'N/A' }}</span>
-                      </div>
-                    }
-                  </div>
-                </section>
-              }
-
-              @if (task.Checklists?.length) {
-                <section class="detail-section">
-                  <div class="section-heading"><span><mat-icon>fact_check</mat-icon> Checklists</span><b>{{ task.Checklists.length }}</b></div>
-                  <div class="checklist-list">
-                    @for (item of task.Checklists; track trackByItem($index, item)) {
-                      <span class="checklist-chip"><mat-icon>check_circle</mat-icon>{{ item.CheckListName }}</span>
-                    }
-                  </div>
-                </section>
+              @if (delegationError) {
+                <div class="delegation-error" role="alert">
+                  <mat-icon>error_outline</mat-icon>
+                  <span>{{ delegationError }}</span>
+                </div>
               }
             </div>
 
-            <footer class="task-card-footer">
-              <span><mat-icon>verified_user</mat-icon> BRDS Inspection Portal</span>
-              <span>{{ activeTab === 'assigned' ? 'Assigned Task' : 'Delegated Task' }}</span>
+            <footer class="delegation-footer">
+              <button
+                type="button"
+                class="delegation-cancel"
+                [disabled]="submittingDelegation"
+                (click)="closeDelegationModal()">
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="delegation-submit"
+                [disabled]="loadingDelegationUsers || submittingDelegation || !selectedDelegationUser"
+                (click)="submitDelegation()">
+                <mat-icon [class.spin]="submittingDelegation">
+                  {{ submittingDelegation ? 'sync' : 'send' }}
+                </mat-icon>
+                {{ submittingDelegation ? 'Delegating...' : 'Delegate Now' }}
+              </button>
             </footer>
-          </article>
-        }
-      </div>
-    }
-  </section>
-</div>
 
-@if (selectedMapLocation) {
-  <div class="map-modal-backdrop" (click)="closeMap()">
-    <section class="map-modal" (click)="$event.stopPropagation()">
-      <header class="map-modal-header">
-        <div><small>GIS LOCATION</small><h2><mat-icon>location_on</mat-icon> Field Location Map</h2><p>{{ selectedMapLocation.Lat }}, {{ selectedMapLocation.Lng }}</p></div>
-        <button type="button" class="map-close" (click)="closeMap()"><mat-icon>close</mat-icon></button>
-      </header>
-      <div class="map-frame">
-        <iframe [src]="mapUrl" title="GIS Field Location Map" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
-      </div>
-      <footer class="map-modal-footer">
-        <span><mat-icon>my_location</mat-icon> Latitude: <strong>{{ selectedMapLocation.Lat }}</strong> &nbsp; | &nbsp; Longitude: <strong>{{ selectedMapLocation.Lng }}</strong></span>
-        <button type="button" class="map-close-button" (click)="closeMap()">Close</button>
+          </section>
+        </div>
+      }
+
+      <!-- Pagination -->
+      <footer class="task-footer">
+
+        <span class="showing-text">
+          Showing {{ showingFrom }} to {{ showingTo }}
+          of {{ filteredTasks.length }} tasks
+        </span>
+
+        <mat-paginator
+          [length]="filteredTasks.length"
+          [pageIndex]="pageIndex"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          (page)="onPageChange($event)"
+          showFirstLastButtons
+          aria-label="Select task page">
+        </mat-paginator>
+
       </footer>
-    </section>
-  </div>
-}
+
+    }
+
+  </section>
+
+</div>

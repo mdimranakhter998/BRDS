@@ -44,6 +44,8 @@ interface PrimaryPosting {
   panchayatName: string;
   designationId: string;
   designationName: string;
+  officeMobileNo: string;
+  officeEmail: string;
 }
 
 interface PostingRecord {
@@ -56,6 +58,7 @@ interface PostingRecord {
 }
 
 interface ExistingPosting {
+  postingId: string;
   districtName: string;
   districtCode: string;
   blockName: string;
@@ -111,7 +114,9 @@ export class UserPosting implements OnInit {
     panchayatCode: '',
     panchayatName: '',
     designationId: '',
-    designationName: ''
+    designationName: '',
+    officeMobileNo: '-',
+    officeEmail: '-'
   };
 
   postingForm!: FormGroup;
@@ -123,8 +128,10 @@ export class UserPosting implements OnInit {
 
   additionalPostings: PostingRecord[] = [];
   existingAdditionalPostings: ExistingPosting[] = [];
+  updatingPostingIds = new Set<string>();
 
   showAdditionalDetails = false;
+  isPrimaryDistrictLocked = false;
   editingIndex: number | null = null;
   saving = false;
 
@@ -351,6 +358,13 @@ export class UserPosting implements OnInit {
             const designation = item.Designation ?? item.designation;
 
             return {
+              postingId: String(
+                item.UserPostingId ??
+                item.userPostingId ??
+                item.PostingId ??
+                item.postingId ??
+                ''
+              ),
               districtName:
                 item.DistrictName ?? item.districtName ?? item.District?.Name ?? '-',
               districtCode: String(
@@ -411,9 +425,17 @@ export class UserPosting implements OnInit {
             designationName:
               (typeof designation === 'string'
                 ? designation
-                : designation?.Name) || '-'
+                : designation?.Name) || '-',
+            officeMobileNo: String(
+              primary.OfficeMobileNo ?? primary.officeMobileNo ?? ''
+            ).trim() || this.userInfo.phone.trim() || '-',
+            officeEmail: String(
+              primary.OfficeEmail ?? primary.officeEmail ?? ''
+            ).trim() || this.userInfo.email.trim() || '-'
           };
+          this.applyPrimaryDistrictLock();
         } else {
+          this.isPrimaryDistrictLocked = false;
           this.primaryPosting = {
             districtCode: '',
             districtName: '-',
@@ -422,7 +444,9 @@ export class UserPosting implements OnInit {
             panchayatCode: '',
             panchayatName: '-',
             designationId: '',
-            designationName: '-'
+            designationName: '-',
+            officeMobileNo: '-',
+            officeEmail: '-'
           };
         }
 
@@ -468,7 +492,7 @@ export class UserPosting implements OnInit {
   loadDistricts(): void {
     this.districtLoading = true;
 
-    this.masterService.getDistrictList().subscribe({
+    this.masterService.getUserDistrictList().subscribe({
       next: response => {
         const list = this.normalizeList(
           response,
@@ -477,6 +501,7 @@ export class UserPosting implements OnInit {
         );
 
         this.districts = this.addAllOption(list);
+        this.applyPrimaryDistrictLock();
         this.districtLoading = false;
         this.cdr.detectChanges();
       },
@@ -487,6 +512,30 @@ export class UserPosting implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private applyPrimaryDistrictLock(): void {
+    const districtCode = this.primaryPosting.districtCode.trim();
+    const primaryDistrict = this.districts.find(
+      district =>
+        district.id !== '0' &&
+        Number(district.id) === Number(districtCode)
+    );
+
+    this.isPrimaryDistrictLocked = Boolean(
+      districtCode &&
+      Number(districtCode) > 0 &&
+      primaryDistrict
+    );
+
+    if (!this.isPrimaryDistrictLocked || !primaryDistrict) {
+      return;
+    }
+
+    this.postingForm.patchValue({
+      district: primaryDistrict.id
+    });
+    this.onDistrictChange();
   }
 
   onDistrictChange(): void {
@@ -616,6 +665,23 @@ toggleExistingPostingStatus(
     return;
   }
 
+  const postingId = item.postingId.trim();
+
+  if (!postingId) {
+    Swal.fire(
+      'Missing Information!',
+      'Posting ID is missing. Unable to update its status.',
+      'warning'
+    );
+    this.cdr.detectChanges();
+    return;
+  }
+
+  if (this.updatingPostingIds.has(postingId)) {
+    this.cdr.detectChanges();
+    return;
+  }
+
   const action = isActive ? 'activate' : 'deactivate';
 
   Swal.fire({
@@ -630,24 +696,63 @@ toggleExistingPostingStatus(
     reverseButtons: true
   }).then(result => {
     this.ngZone.run(() => {
-      if (result.isConfirmed) {
-        this.existingAdditionalPostings =
-          this.existingAdditionalPostings.map(posting =>
-            posting === item
-              ? { ...posting, isActive }
-              : posting
-          );
-
-        Swal.fire({
-          icon: 'success',
-          title: isActive ? 'Activated!' : 'Deactivated!',
-          text: `Posting ${isActive ? 'activated' : 'deactivated'} successfully.`,
-          timer: 1400,
-          showConfirmButton: false
-        });
+      if (!result.isConfirmed) {
+        this.cdr.detectChanges();
+        return;
       }
 
+      this.updatingPostingIds.add(postingId);
       this.cdr.detectChanges();
+
+      this.masterService.updateUserPostingStatus({
+        postingId,
+        isActive: isActive ? 'Y' : 'N'
+      }).subscribe({
+        next: (response: any) => {
+          this.updatingPostingIds.delete(postingId);
+
+          const responseStatus = response?.status ?? response?.Status;
+          const success = typeof responseStatus === 'boolean'
+            ? responseStatus
+            : Number(response?.statuscode ?? response?.statusCode) === 200 ||
+              response?.success === true ||
+              response?.Success === true;
+
+          if (success) {
+            item.isActive = isActive;
+            Swal.fire({
+              icon: 'success',
+              title: isActive ? 'Activated!' : 'Deactivated!',
+              text: response?.message ??
+                response?.Message ??
+                `Posting ${isActive ? 'activated' : 'deactivated'} successfully.`,
+              timer: 1600,
+              showConfirmButton: false
+            });
+          } else {
+            Swal.fire(
+              'Update Failed!',
+              response?.message ??
+                response?.Message ??
+                'Unable to update posting status.',
+              'error'
+            );
+          }
+
+          this.cdr.detectChanges();
+        },
+        error: error => {
+          this.updatingPostingIds.delete(postingId);
+          this.cdr.detectChanges();
+          Swal.fire(
+            'Update Failed!',
+            error?.error?.message ??
+              error?.message ??
+              'Unable to update posting status.',
+            'error'
+          );
+        }
+      });
     });
   });
 }
@@ -1013,7 +1118,9 @@ async removeAssignment(index: number): Promise<void> {
 
   private resetLocationFields(): void {
     this.postingForm.reset({
-      district: null,
+      district: this.isPrimaryDistrictLocked
+        ? this.primaryPosting.districtCode
+        : null,
       block: null,
       panchayat: null,
       designation: null,
@@ -1165,6 +1272,6 @@ async removeAssignment(index: number): Promise<void> {
   }
 
   goBack(): void {
-    this.router.navigate(['/admin/users']);
+    this.router.navigate(['/admin/user/list']);
   }
 }

@@ -49,12 +49,15 @@ export interface UserPosting {
   Id: number | string;
   UserPostingId?: number;
   DeptId?: number | string;
+  DistrictCode?: number | string | null;
   Designation?: NamedReference | string | null;
   District?: NamedReference | null;
   Block?: NamedReference | null;
   Panchayat?: NamedReference | null;
   OfficeMobileNo?: string | null;
   OfficeEmail?: string | null;
+  officeMobileNo?: string | null;
+  officeEmail?: string | null;
   DistrictName?: string;
   DistrictNameInHindi?: string;
   BlockName?: string;
@@ -76,6 +79,9 @@ export interface UserProfile {
 export interface LoggedInUser {
   Id?: number | string;
   UserId: number | string;
+  LoginUserName?: string;
+  UserName?: string;
+  Username?: string;
   Name?: string;
   Gender?: string;
   DeptId?: number | string;
@@ -89,6 +95,7 @@ export interface LoggedInUser {
   RolesPermissions?: UserRolePermission[];
   Role?: NamedReference | null;
   Department?: NamedReference | null;
+  Departments?: NamedReference[];
   State?: NamedReference | null;
   District?: NamedReference | null;
   Block?: NamedReference | null;
@@ -220,6 +227,7 @@ export class AuthService {
 
             if (typeof loginRes.data === 'string') {
               decryptedData = aesDecrypt(loginRes.data, sessionKey);
+              console.log(decryptedData)
             } else {
               decryptedData = loginRes.data;
             }
@@ -262,7 +270,8 @@ export class AuthService {
               ...(userCandidate as LoggedInUser & { Password?: string })
             };
             delete user.Password;
-            const postings = Array.isArray(user.Posting)
+            user.LoginUserName = userId.trim();
+            const postings = Array.isArray(user.Posting) && user.Posting.length > 0
               ? user.Posting
               : Array.isArray(user.UserPosting)
                 ? user.UserPosting
@@ -270,15 +279,28 @@ export class AuthService {
 
             user.Id ??= user.UserId;
 
-            if (!user.Department && user.DeptId != null) {
-              user.Department = { Id: user.DeptId };
-            }
+            const departmentFromList = user.Departments?.find(
+              department =>
+                String(department.Id ?? '') === String(user.DeptId ?? '')
+            ) ?? user.Departments?.[0];
+
+            user.Department = {
+              ...(departmentFromList ?? {}),
+              ...(user.Department ?? {}),
+              Id: user.Department?.Id ??
+                departmentFromList?.Id ??
+                user.DeptId,
+              Name: user.Department?.Name ??
+                departmentFromList?.Name
+            };
 
             user.Posting = postings.map((posting, index) => ({
               ...posting,
               Id: posting.Id ?? posting.UserPostingId ?? index + 1,
               UserPostingId: posting.UserPostingId ?? Number(posting.Id),
               DeptId: posting.DeptId ?? user.DeptId,
+              OfficeMobileNo: (posting.OfficeMobileNo ?? posting.officeMobileNo ?? '').trim() || null,
+              OfficeEmail: (posting.OfficeEmail ?? posting.officeEmail ?? '').trim() || null,
               Designation: typeof posting.Designation === 'string'
                 ? { Name: posting.Designation }
                 : posting.Designation ?? null,

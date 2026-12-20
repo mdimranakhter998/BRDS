@@ -1,7 +1,7 @@
 
 import { Routes } from '@angular/router';
 import { AdminLayout } from './components/layouts/admin-layout/admin-layout';
-import { authGuard, guestGuard } from './core/auth/auth-guard';
+import { authGuard, guestGuard, permissionGuard } from './core/auth/auth-guard';
 import { PublicLayoutComponent } from './pages/public/public-layout/public-layout.component';
 
 export const routes: Routes = [
@@ -14,7 +14,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./pages/district/dashboard/dashboard')
+          import('./pages/dashboard/dashboard')
             .then(m => m.Dashboard)
       },
 
@@ -30,7 +30,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
             .then(m => m.TaskCreation),
-        data: { mode: 'list', scope: 'current-user' }
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'list',
+          scope: 'current-user',
+          permission: ['TASK_VIEW', 'TASK_EDIT', 'TASK_DELETE', 'TASK_DELEGATE']
+        }
       },
 
       // USER MANAGEMENT
@@ -43,7 +48,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./components/user/user')
                 .then(m => m.User),
-            data: { mode: 'list' }
+            canActivate: [permissionGuard],
+            data: {
+              mode: 'list',
+              permission: ['USER_VIEW', 'USER_EDIT', 'USER_DELETE', 'USER_POSTING']
+            }
           },
 
           {
@@ -51,7 +60,8 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./components/user/user')
                 .then(m => m.User),
-            data: { mode: 'create' }
+            canActivate: [permissionGuard],
+            data: { mode: 'create', permission: 'USER_ADD' }
           },
 
           {
@@ -59,7 +69,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./components/user/user')
                 .then(m => m.User),
-            data: { mode: 'list' }
+            canActivate: [permissionGuard],
+            data: {
+              mode: 'list',
+              permission: ['USER_VIEW', 'USER_EDIT', 'USER_DELETE', 'USER_POSTING']
+            }
           },
 
           {
@@ -74,7 +88,9 @@ export const routes: Routes = [
         path: 'user-posting',
         loadComponent: () =>
           import('./components/user-posting/user-posting')
-            .then(m => m.UserPosting)
+            .then(m => m.UserPosting),
+        canActivate: [permissionGuard],
+        data: { permission: 'USER_POSTING' }
       },
 
       {
@@ -85,56 +101,72 @@ export const routes: Routes = [
             path: 'division',
             loadComponent: () =>
               import('./pages/master/division-list/division-list')
-                .then(m => m.DivisionList)
+                .then(m => m.DivisionList),
+            canActivate: [permissionGuard],
+            data: { permission: 'DIVISION_VIEW' }
           },
 
           {
             path: 'district',
             loadComponent: () =>
               import('./pages/master/district-list/district-list')
-                .then(m => m.DistrictList)
+                .then(m => m.DistrictList),
+            canActivate: [permissionGuard],
+            data: { permission: 'DISTRICT_VIEW' }
           },
 
           {
             path: 'subdivision',
             loadComponent: () =>
               import('./pages/master/subdivision-list/subdivision-list')
-                .then(m => m.SubdivisionList)
+                .then(m => m.SubdivisionList),
+            canActivate: [permissionGuard],
+            data: { permission: 'SUBDIVISION_VIEW' }
           },
 
           {
             path: 'block',
             loadComponent: () =>
               import('./pages/master/block-list/block-list')
-                .then(m => m.BlockList)
+                .then(m => m.BlockList),
+            canActivate: [permissionGuard],
+            data: { permission: 'BLOCK_VIEW' }
           },
 
           {
             path: 'panchayat',
             loadComponent: () =>
               import('./pages/master/panchayat-list/panchayat-list')
-                .then(m => m.PanchayatList)
+                .then(m => m.PanchayatList),
+            canActivate: [permissionGuard],
+            data: { permission: 'PANCHAYAT_VIEW' }
           },
 
           {
             path: 'ward',
             loadComponent: () =>
               import('./pages/master/ward-list/ward-list')
-                .then(m => m.WardList)
+                .then(m => m.WardList),
+            canActivate: [permissionGuard],
+            data: { permission: 'WARD_VIEW' }
           },
 
           {
             path: 'thana',
             loadComponent: () =>
               import('./pages/master/thana-list/thana-list')
-                .then(m => m.ThanaList)
+                .then(m => m.ThanaList),
+            canActivate: [permissionGuard],
+            data: { permission: 'THANA_VIEW' }
           },
 
           {
             path: 'scheme',
             loadComponent: () =>
               import('./pages/master/scheme-list/scheme-list')
-                .then(m => m.SchemeList)
+                .then(m => m.SchemeList),
+            canActivate: [permissionGuard],
+            data: { permission: 'MASTER' }
           },
 
           {
@@ -142,7 +174,8 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/master/role-list/role-list')
                 .then(m => m.RoleList),
-            data: { mode: 'create' }
+            canActivate: [permissionGuard],
+            data: { mode: 'create', permission: 'ROLE_ADD' }
           },
 
           {
@@ -150,7 +183,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/master/role-list/role-list')
                 .then(m => m.RoleList),
-            data: { mode: 'list' }
+            canActivate: [permissionGuard],
+            data: {
+              mode: 'list',
+              permission: ['ROLE_LIST', 'ROLE_ADD', 'ROLE_EDIT', 'ROLE_DELETE']
+            }
           },
 
           {
@@ -158,7 +195,8 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/master/designation-list/designation-list')
                 .then(m => m.DesignationList),
-            data: { mode: 'create' }
+            canActivate: [permissionGuard],
+            data: { mode: 'create', permission: 'DESIGNATION_ADD' }
           },
 
           {
@@ -166,14 +204,20 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/master/designation-list/designation-list')
                 .then(m => m.DesignationList),
-            data: { mode: 'list' }
+            canActivate: [permissionGuard],
+            data: {
+              mode: 'list',
+              permission: ['DESIGNATION_ADD', 'DESIGNATION_EDIT', 'DESIGNATION_DELETE']
+            }
           },
 
           {
             path: 'role-assignment',
             loadComponent: () =>
               import('./components/user-role/user-role')
-                .then(m => m.UserRole)
+                .then(m => m.UserRole),
+            canActivate: [permissionGuard],
+            data: { permission: 'USER_ROLE' }
           },
 
           {
@@ -189,14 +233,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
             .then(m => m.TaskCreation),
-        data: { mode: 'create' }
+        canActivate: [permissionGuard],
+        data: { mode: 'create', permission: 'TASK_ADD' }
       },
 
       {
         path: 'tasks/report',
         loadComponent: () =>
           import('./pages/task/task-report/task-report')
-            .then(m => m.TaskReport)
+            .then(m => m.TaskReport),
+        canActivate: [permissionGuard],
+        data: { permission: 'TASK_VIEW' }
       },
 
       {
@@ -204,7 +251,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/task/task-creation/task-creation')
             .then(m => m.TaskCreation),
-        data: { mode: 'list' }
+        canActivate: [permissionGuard],
+        data: {
+          mode: 'list',
+          permission: ['TASK_VIEW', 'TASK_EDIT', 'TASK_DELETE', 'TASK_DELEGATE']
+        }
       },
 
       {
@@ -217,14 +268,26 @@ export const routes: Routes = [
           path:"role-permission",
           loadComponent: () =>
                 import('./components/role-permission/role-permission')
-                  .then(m => m.RolePermission)
+                  .then(m => m.RolePermission),
+          canActivate: [permissionGuard],
+          data: { permission: 'ROLE_PERMISSION_EDIT' }
         },
        
       {
         path: 'my-tasks',
         loadComponent: () =>
           import('./pages/task/my-task/my-task')
-            .then(m => m.MyTask)
+            .then(m => m.MyTask),
+        canActivate: [permissionGuard],
+        data: { permission: ['MY_TASK_VIEW', 'TASK_DELEGATE_VIEW'] }
+      },
+      {
+        path: 'my-task-details',
+        loadComponent: () =>
+          import('./pages/task/my-task-details/my-task-details')
+            .then(m => m.MyTaskDetails),
+        canActivate: [permissionGuard],
+        data: { permission: ['MY_TASK_VIEW', 'TASK_DELEGATE_VIEW'] }
       },
 
       {

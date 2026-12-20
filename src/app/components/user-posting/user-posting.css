@@ -687,6 +687,8 @@
   cursor: not-allowed;
 }
 
+
+
 .assignment-table tbody tr td {
   transition: background .2s ease;
 }
