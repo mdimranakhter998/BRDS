@@ -1,0 +1,1057 @@
+
+<div class="task-details-page">
+
+  <!-- =====================================
+       PAGE HEADING
+  ====================================== -->
+
+  <div class="details-heading">
+
+    <div>
+
+      <div class="breadcrumb">
+
+        <span (click)="backToList()">My Tasks</span>
+
+        <mat-icon>chevron_right</mat-icon>
+
+        <span>Task Details</span>
+
+      </div>
+
+      <h2>Task Details</h2>
+
+      <p>
+        Review task assignment, checklist, location and submitted documents.
+      </p>
+
+    </div>
+
+    <button
+      class="back-btn"
+      type="button"
+      (click)="backToList()">
+
+      <mat-icon>arrow_back</mat-icon>
+
+      Back to My Tasks
+
+    </button>
+
+  </div>
+
+
+  <!-- =====================================
+       LOADING
+  ====================================== -->
+
+  <div
+    class="detail-card loading-card"
+    *ngIf="loading">
+
+    <mat-icon>sync</mat-icon>
+
+    Loading task details...
+
+  </div>
+
+
+  <!-- =====================================
+       ERROR
+  ====================================== -->
+
+  <div
+    class="detail-card error-card"
+    *ngIf="!loading && errorMessage">
+
+    <mat-icon>error_outline</mat-icon>
+
+    <span>{{ errorMessage }}</span>
+
+    <button
+      type="button"
+      (click)="backToList()">
+
+      Back to My Tasks
+
+    </button>
+
+  </div>
+
+
+  <!-- =====================================
+       MAIN TASK DETAILS
+  ====================================== -->
+
+  <ng-container *ngIf="!loading && task as task">
+
+
+    <!-- =====================================
+         TASK BANNER
+    ====================================== -->
+
+    <div class="task-banner">
+
+      <div class="banner-icon">
+
+        <mat-icon>assignment</mat-icon>
+
+      </div>
+
+
+      <div class="banner-content">
+
+        <div class="banner-title">
+
+          <h2>{{ task.title }}</h2>
+
+          <span
+            class="status-badge"
+            [ngClass]="task.status.toLowerCase().replace(' ', '-')">
+
+            {{ task.status }}
+
+          </span>
+
+        </div>
+
+
+        <p>
+          {{ task.description }}
+        </p>
+
+
+        <div class="banner-reference">
+
+          <span>
+
+            <mat-icon>confirmation_number</mat-icon>
+
+            {{ task.refNo }}
+
+          </span>
+
+
+          <span>
+
+            <mat-icon>category</mat-icon>
+
+            {{ task.category }}
+
+          </span>
+
+
+          <span>
+
+            <mat-icon>business</mat-icon>
+
+            {{ task.scheme }}
+
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- =====================================
+         SUMMARY CARDS
+    ====================================== -->
+
+    <div class="task-meta-grid">
+
+
+      <!-- Assigned By -->
+
+      <div class="meta-card">
+
+        <mat-icon>person_outline</mat-icon>
+
+        <div>
+
+          <small>Assigned By</small>
+
+          <strong>
+            {{ task.assignedBy }}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <!-- Assigned To -->
+
+      <div class="meta-card">
+
+        <mat-icon>groups</mat-icon>
+
+        <div>
+
+          <small>Assigned To</small>
+
+          <strong>
+            {{ task.assignedTo }}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <!-- Created Date -->
+
+      <div class="meta-card">
+
+        <mat-icon>calendar_month</mat-icon>
+
+        <div>
+
+          <small>Created Date</small>
+
+          <strong>
+            {{ task.assignedDate }}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <!-- Due Date -->
+
+      <div class="meta-card due">
+
+        <mat-icon>event</mat-icon>
+
+        <div>
+
+          <small>Due Date</small>
+
+          <strong>
+            {{ task.dueDate }}
+          </strong>
+
+        </div>
+
+      </div>
+
+
+      <!-- Duration -->
+
+      <div class="meta-card">
+
+        <mat-icon>hourglass_bottom</mat-icon>
+
+        <div>
+
+          <small>Duration</small>
+
+          <strong>
+            {{ task.duration }} Days
+          </strong>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- =====================================
+         MAIN DETAILS GRID
+    ====================================== -->
+
+    <div class="details-grid">
+
+
+      <!-- =====================================
+           LEFT COLUMN
+      ====================================== -->
+
+      <div class="left-column">
+
+
+        <!-- =====================================
+             TASK INFORMATION
+        ====================================== -->
+
+        <div class="detail-card">
+
+          <div class="card-heading">
+
+            <mat-icon>info</mat-icon>
+
+            <h3>Task Information</h3>
+
+          </div>
+
+
+          <div class="information-list">
+
+
+            <div>
+
+              <span>Task Reference No.</span>
+
+              <strong>
+                {{ task.refNo }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Task Title</span>
+
+              <strong>
+                {{ task.title }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Scheme</span>
+
+              <strong>
+                {{ task.scheme }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Category</span>
+
+              <strong>
+                {{ task.category }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Department</span>
+
+              <strong>
+                {{ task.department }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Assigned By</span>
+
+              <strong>
+                {{ task.assignedBy }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Assigned To</span>
+
+              <strong>
+                {{ task.assignedTo }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Designation</span>
+
+              <strong>
+                {{ task.designation }}
+              </strong>
+
+            </div>
+
+
+            <div>
+
+              <span>Task Status</span>
+
+              <strong>
+                {{ task.status }}
+              </strong>
+
+            </div>
+
+
+          </div>
+
+        </div>
+
+
+        <!-- =====================================
+             REQUIRED CHECKLISTS
+        ====================================== -->
+
+        <div class="detail-card checklist-card">
+
+          <div class="card-heading">
+
+            <mat-icon>fact_check</mat-icon>
+
+            <h3>Required Checklists</h3>
+
+            <span class="heading-count">
+              {{ totalChecklists }}
+            </span>
+
+          </div>
+
+
+          <!-- Checklist Items -->
+
+          <div
+            class="checklist-list"
+            *ngIf="checklistItems.length > 0">
+
+
+            <div
+              class="checklist-item"
+              *ngFor="let item of checklistItems"
+              [ngClass]="item.cssClass">
+
+
+              <div class="checklist-icon">
+
+                <mat-icon>
+                  {{ item.icon }}
+                </mat-icon>
+
+              </div>
+
+
+              <span>
+                {{ item.name }}
+              </span>
+
+
+            </div>
+
+          </div>
+
+
+          <!-- No Checklist -->
+
+          <div
+            class="checklist-empty"
+            *ngIf="checklistItems.length === 0">
+
+            <mat-icon>checklist</mat-icon>
+
+            <span>
+              No checklist items available.
+            </span>
+
+          </div>
+
+        </div>
+
+
+      </div>
+
+
+      <!-- =====================================
+           RIGHT COLUMN
+      ====================================== -->
+
+      <div class="right-column">
+
+
+        <!-- =====================================
+             TASK LOCATION
+        ====================================== -->
+
+        <div class="detail-card">
+
+          <div class="card-heading">
+
+            <mat-icon>location_on</mat-icon>
+
+            <h3>Task Location</h3>
+
+            <span class="heading-count">
+              {{ locations.length }}
+            </span>
+
+          </div>
+
+
+          <!-- Location Loop -->
+
+          <div
+            class="location-block"
+            *ngFor="let location of locations">
+
+
+            <!-- Location Heading -->
+
+            <div class="location-title">
+
+              <strong>
+                Task Location
+              </strong>
+
+
+              <span
+                [ngClass]="{
+                  'gps-tag': location.isGps
+                }">
+
+                {{ location.isGps ? 'GPS Location' : 'Address Location' }}
+
+              </span>
+
+            </div>
+
+
+            <!-- =================================
+                 GEO LOCATION
+            ================================== -->
+
+            <ng-container *ngIf="location.isGps">
+
+              <div class="location-information">
+
+                <div class="full-width coordinates">
+
+                  <small>GPS Coordinates</small>
+
+                  <strong>
+
+                    {{ location.lat | number:'1.6-6' }},
+
+                    {{ location.lng | number:'1.6-6' }}
+
+                  </strong>
+
+                </div>
+
+              </div>
+
+            </ng-container>
+
+
+            <!-- =================================
+                 NON-GEO LOCATION
+            ================================== -->
+
+            <ng-container *ngIf="!location.isGps">
+
+              <div class="location-information">
+
+
+                <div>
+
+                  <small>District</small>
+
+                  <strong>
+                    {{ location.district }}
+                  </strong>
+
+                </div>
+
+
+                <div>
+
+                  <small>Block</small>
+
+                  <strong>
+                    {{ location.block }}
+                  </strong>
+
+                </div>
+
+
+                <div>
+
+                  <small>Panchayat</small>
+
+                  <strong>
+                    {{ location.panchayat }}
+                  </strong>
+
+                </div>
+
+
+                <div>
+
+                  <small>Village</small>
+
+                  <strong>
+                    {{ location.village }}
+                  </strong>
+
+                </div>
+
+
+                <div class="full-width">
+
+                  <small>Complete Address</small>
+
+                  <strong>
+                    {{ location.address }}
+                  </strong>
+
+                </div>
+
+
+              </div>
+
+            </ng-container>
+
+
+            <!-- =================================
+                 GOOGLE MAP
+            ================================== -->
+
+            <div
+              class="map-container"
+              *ngIf="location.mapUrl">
+
+              <iframe
+                [src]="location.mapUrl"
+                title="Task Location Map"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade">
+              </iframe>
+
+            </div>
+
+
+            <!-- Directions -->
+
+            <div
+              class="map-actions"
+              *ngIf="location.directionUrl">
+
+              <a
+                [href]="location.directionUrl"
+                target="_blank"
+                rel="noopener noreferrer">
+
+                <mat-icon>directions</mat-icon>
+
+                Get Directions
+
+              </a>
+
+            </div>
+
+
+          </div>
+
+
+          <!-- No Location -->
+
+          <div
+            class="no-documents"
+            *ngIf="locations.length === 0">
+
+            <mat-icon>location_off</mat-icon>
+
+            <strong>
+              No Location Available
+            </strong>
+
+            <p>
+              Location details are not available for this task.
+            </p>
+
+          </div>
+
+
+        </div>
+
+
+        <!-- =====================================
+             SUBMITTED DOCUMENTS
+        ====================================== -->
+
+        <div class="detail-card">
+
+
+          <!-- Documents Heading -->
+
+          <div class="card-heading attachment-heading">
+
+
+            <div class="heading-left">
+
+              <mat-icon>folder_open</mat-icon>
+
+              <h3>Submitted Documents</h3>
+
+              <span class="heading-count">
+                {{ totalDocuments }}
+              </span>
+
+            </div>
+
+
+            <!-- Download All -->
+
+            <button
+              type="button"
+              *ngIf="attachments.length > 0"
+              (click)="downloadAll()">
+
+              <mat-icon>download</mat-icon>
+
+              Download All
+
+            </button>
+
+
+          </div>
+
+
+          <!-- =================================
+               DOCUMENT LOADING
+          ================================== -->
+
+          <div
+            class="document-loading"
+            *ngIf="documentsLoading">
+
+            <mat-icon>sync</mat-icon>
+
+            Loading submitted documents...
+
+          </div>
+
+
+          <!-- =================================
+               DOCUMENT ERROR
+          ================================== -->
+
+          <div
+            class="document-error"
+            *ngIf="detailsError">
+
+            {{ detailsError }}
+
+          </div>
+
+
+          <!-- =================================
+               DOCUMENT GROUPS
+          ================================== -->
+
+          <ng-container
+            *ngIf="!documentsLoading && checklists.length > 0">
+
+
+            <div
+              class="checklist-document-group"
+              *ngFor="let checklist of checklists">
+
+
+              <!-- Checklist Name -->
+
+              <div class="document-group-heading">
+
+                <mat-icon>folder</mat-icon>
+
+                <strong>
+                  {{ checklist.name }}
+                </strong>
+
+                <span>
+                  {{ checklist.documents.length }} File(s)
+                </span>
+
+              </div>
+
+
+              <!-- Response Remarks -->
+
+              <div
+                class="response-remarks"
+                *ngIf="checklist.response">
+
+                {{ checklist.response }}
+
+              </div>
+
+
+              <!-- Documents -->
+
+              <ng-container
+                *ngIf="checklist.documents.length > 0">
+
+
+                <div
+                  *ngFor="let file of checklist.documents">
+
+
+                  <!-- Document Item -->
+
+                  <div class="document-item">
+
+
+                    <div class="document-file-info">
+
+
+                      <div
+                        class="file-icon"
+                        [ngClass]="file.kind">
+
+                        <mat-icon>
+
+                          {{
+                            file.kind === 'pdf'
+                              ? 'picture_as_pdf'
+                              : file.kind === 'image'
+                                ? 'image'
+                                : file.kind === 'video'
+                                  ? 'videocam'
+                                  : 'insert_drive_file'
+                          }}
+
+                        </mat-icon>
+
+                      </div>
+
+
+                      <div>
+
+                        <strong>
+                          {{ file.name }}
+                        </strong>
+
+                        <small>
+                          {{ file.extension.toUpperCase() || 'FILE' }}
+                        </small>
+
+                      </div>
+
+
+                    </div>
+
+
+                    <!-- Document Actions -->
+
+                    <div class="document-actions">
+
+
+                      <!-- View -->
+
+                      <button
+                        type="button"
+                        class="view-btn"
+                        title="View Document"
+                        (click)="viewAttachment(file)">
+
+                        <mat-icon>visibility</mat-icon>
+
+                      </button>
+
+
+                      <!-- Download -->
+
+                      <button
+                        type="button"
+                        class="download-btn"
+                        title="Download Document"
+                        (click)="downloadAttachment(file)">
+
+                        <mat-icon>download</mat-icon>
+
+                      </button>
+
+
+                    </div>
+
+
+                  </div>
+
+
+                  <!-- =================================
+                       IMAGE PREVIEW
+                  ================================== -->
+
+                  <div
+                    class="inline-preview"
+                    *ngIf="file.kind === 'image' && file.url">
+
+                    <div>
+
+                      <div class="preview-label">
+
+                        <mat-icon>image</mat-icon>
+
+                        Image Preview
+
+                      </div>
+
+
+                      <img
+                        [src]="file.url"
+                        [alt]="file.name"
+                        loading="lazy">
+
+                    </div>
+
+                  </div>
+
+
+                  <!-- =================================
+                       PDF PREVIEW
+                  ================================== -->
+
+                  <div
+                    class="inline-preview"
+                    *ngIf="file.kind === 'pdf' && file.url">
+
+                    <div>
+
+                      <div class="preview-label">
+
+                        <mat-icon>picture_as_pdf</mat-icon>
+
+                        PDF Preview
+
+                      </div>
+
+
+                      <iframe
+                        [src]="file.url"
+                        width="100%"
+                        height="350"
+                        title="PDF Document Preview">
+
+                      </iframe>
+
+                    </div>
+
+                  </div>
+
+
+                  <!-- =================================
+                       VIDEO PREVIEW
+                  ================================== -->
+
+                  <div
+                    class="inline-preview"
+                    *ngIf="file.kind === 'video' && file.url">
+
+                    <div>
+
+                      <div class="preview-label">
+
+                        <mat-icon>videocam</mat-icon>
+
+                        Video Preview
+
+                      </div>
+
+
+                      <video
+                        [src]="file.url"
+                        controls
+                        preload="metadata">
+
+                        Your browser does not support video playback.
+
+                      </video>
+
+                    </div>
+
+                  </div>
+
+
+                </div>
+
+
+              </ng-container>
+
+
+              <!-- No Document In This Checklist -->
+
+              <p
+                class="muted-text"
+                *ngIf="checklist.documents.length === 0">
+
+                No document submitted for this checklist.
+
+              </p>
+
+
+            </div>
+
+
+          </ng-container>
+
+
+          <!-- =================================
+               NO DOCUMENTS
+          ================================== -->
+
+          <div
+            class="no-documents"
+            *ngIf="
+              !documentsLoading &&
+              checklists.length === 0
+            ">
+
+            <mat-icon>folder_off</mat-icon>
+
+            <strong>
+              No Submitted Documents
+            </strong>
+
+            <p>
+              No documents have been submitted for this task.
+            </p>
+
+          </div>
+
+
+        </div>
+
+
+      </div>
+
+    </div>
+
+
+    <!-- =====================================
+         BOTTOM ACTION
+    ====================================== -->
+
+    <div class="bottom-actions">
+
+      <button
+        class="back-btn"
+        type="button"
+        (click)="backToList()">
+
+        <mat-icon>arrow_back</mat-icon>
+
+        Back to My Tasks
+
+      </button>
+
+    </div>
+
+
+  </ng-container>
+
+</div>

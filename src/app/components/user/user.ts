@@ -161,6 +161,7 @@ export class User implements OnInit {
   blockList: MasterOption[] = [];
   panchayatList: MasterOption[] = [];
 
+  isDepartmentAssigned = false;
   isDistrictAssigned = false;
 
   private blockRequestId = 0;
@@ -329,34 +330,61 @@ export class User implements OnInit {
 }
 
   loadDepartments(): void {
+    const userDepartmentId = this.getLoggedInDepartmentId();
+    this.isDepartmentAssigned = false;
+
     this.masterService.getDepartmentList().subscribe({
       next: response => {
-        this.departments = this.normalizeList(
+        const departments = this.normalizeList(
           response,
           ['DepartmentId'],
           ['DepartmentName']
         );
-        const user = this.loggedInUser();
-        const deptId = String(
-          user?.DeptId ?? user?.Department?.Id ?? this.auth.deptId ?? ''
-        ).trim();
-        const matchingDepartment = deptId
-          ? this.departments.find(
-              department =>
-                department.code.trim() === deptId ||
-                Number(department.code) === Number(deptId)
-            )
-          : undefined;
+        this.departments = departments;
 
+        if (!userDepartmentId) {
+          this.isDepartmentAssigned = false;
+          this.userForm.patchValue({ department: null });
+          return;
+        }
+
+        const matchingDepartment = departments.find(
+          department =>
+            department.code === userDepartmentId ||
+            Number(department.code) === Number(userDepartmentId)
+        );
+
+        this.isDepartmentAssigned = Boolean(matchingDepartment);
         this.userForm.patchValue({
-          department: matchingDepartment?.code ?? (deptId || null)
+          department: matchingDepartment?.code ?? null
         });
+
+        if (!matchingDepartment) {
+          console.error(
+            'Logged-in department not found in department master:',
+            userDepartmentId
+          );
+        }
 
       },
       error: error => {
         console.error('Department API Error:', error);
       }
     });
+  }
+
+  private getLoggedInDepartmentId(): string | null {
+    const user = this.loggedInUser();
+    const departmentId =
+      user?.Department?.Id ??
+      user?.DeptId ??
+      user?.Departments?.[0]?.Id ??
+      this.auth.deptId;
+    const normalizedId = String(departmentId ?? '').trim();
+
+    return normalizedId && Number(normalizedId) > 0
+      ? normalizedId
+      : null;
   }
 
   loadDesignations(): void {
@@ -377,16 +405,13 @@ export class User implements OnInit {
   }
 
 loadDistricts(): void {
-  const userDistrictId = this.loggedInUser()?.District?.Id ?? null;
+  const userDistrictId = this.getLoggedInDistrictCode();
 
-  this.isDistrictAssigned =
-    userDistrictId !== null &&
-    userDistrictId !== undefined &&
-    Number(userDistrictId) !== 0;
+  this.isDistrictAssigned = userDistrictId !== null;
 
   
 
-  this.masterService.getDistrictList().subscribe({
+  this.masterService.getUserDistrictList().subscribe({
     next: (response) => {
 
       const list = this.normalizeList(
@@ -451,6 +476,20 @@ loadDistricts(): void {
     }
   });
 }
+
+private getLoggedInDistrictCode(): string | null {
+  const currentPosting = this.auth.currentPosting();
+  const districtId =
+    currentPosting?.District?.Id ??
+    currentPosting?.DistrictCode ??
+    this.loggedInUser()?.District?.Id;
+  const districtCode = String(districtId ?? '').trim();
+
+  return districtCode && Number(districtCode) > 0
+    ? districtCode
+    : null;
+}
+
   onDistrictChange(): void {
 
     const districtCode = this.userForm.get('district')?.value;
@@ -791,8 +830,7 @@ loadDistricts(): void {
 
   private defaultFormValues(): any {
 
-  const loggedInUser = this.loggedInUser();
-  const userDistrictId = loggedInUser?.District?.Id ?? null;
+  const userDistrictId = this.getLoggedInDistrictCode();
 
   return {
     name: '',
@@ -804,17 +842,12 @@ loadDistricts(): void {
     altPhone: '',
     aadhaar: '',
 
-    department: String(
-      loggedInUser?.DeptId ??
-      loggedInUser?.Department?.Id ??
-      this.auth.deptId ??
-      ''
-    ).trim(),
+    department: this.getLoggedInDepartmentId(),
 
     designation: null,
 
-    district: this.isDistrictAssigned
-  ? String(userDistrictId)
+    district: this.isDistrictAssigned && userDistrictId
+  ? userDistrictId
   : '0',
 
 block: '0',

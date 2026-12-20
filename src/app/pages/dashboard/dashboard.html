@@ -1,0 +1,289 @@
+<main class="dashboard-page">
+  <header class="dashboard-header">
+   
+
+    <div class="header-actions">
+      <button
+        class="refresh-button"
+        type="button"
+        [disabled]="loading"
+        (click)="loadDashboard(true)">
+        <i class="bi bi-arrow-clockwise" [class.spinning]="loading"></i>
+        <span>{{ loading ? 'Refreshing' : 'Refresh' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="dashboard-error" *ngIf="errorMessage" role="alert">
+    <i class="bi bi-exclamation-circle"></i>
+    <span>{{ errorMessage }}</span>
+    <button type="button" (click)="loadDashboard(true)">Try again</button>
+  </div>
+
+  <section class="metrics-grid" aria-label="Task overview">
+    <article
+      class="metric-card"
+      *ngFor="let item of stats"
+      [ngClass]="item.tone">
+      <div class="metric-icon">
+        <i class="bi" [ngClass]="item.icon"></i>
+      </div>
+      <div class="metric-copy">
+        <span class="metric-title">{{ item.title }}</span>
+        <strong class="metric-value">{{ item.value | number }}</strong>
+        <span class="metric-detail">{{ item.detail }}</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="dashboard-grid chart-grid">
+    <article class="dashboard-card progress-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">CATEGORY COMPLETION</span>
+          <h2>Task Progress Overview</h2>
+        </div>
+        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+          View all <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="progress-list" *ngIf="categories.length">
+        <div class="progress-row" *ngFor="let item of categories">
+          <div class="progress-label">
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.completed }} of {{ item.count }} completed</span>
+          </div>
+          <div class="progress-track">
+            <span [style.width.%]="item.completionPercent"></span>
+          </div>
+          <strong class="progress-percent">
+            {{ item.completionPercent | number:'1.0-0' }}%
+          </strong>
+        </div>
+      </div>
+
+      <div class="compact-empty" *ngIf="!loading && !categories.length && !errorMessage">
+        Category progress will appear when tasks are available.
+      </div>
+      <div class="loading-state" *ngIf="loading && !tasks.length">
+        <span class="loading-spinner"></span>
+        <span>Loading task data…</span>
+      </div>
+    </article>
+
+    <article class="dashboard-card status-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">CURRENT WORKLOAD</span>
+          <h2>Task Status Distribution</h2>
+        </div>
+      </div>
+
+      <div class="status-content" *ngIf="tasks.length">
+        <div class="donut-chart" [style.background]="statusGradient">
+          <div class="donut-center">
+            <strong>{{ tasks.length | number }}</strong>
+            <span>Total tasks</span>
+          </div>
+        </div>
+        <div class="status-list">
+          <div class="status-row" *ngFor="let item of taskStatus">
+            <div class="status-label">
+              <span class="status-dot" [style.background]="item.color"></span>
+              <span>{{ item.name }}</span>
+            </div>
+            <div class="status-amount">
+              <strong>{{ item.count | number }}</strong>
+              <span>{{ item.percent | number:'1.0-0' }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="compact-empty" *ngIf="!loading && !tasks.length && !errorMessage">
+        No task status data available.
+      </div>
+      <div class="loading-state compact-loading" *ngIf="loading && !tasks.length">
+        <span class="loading-spinner"></span>
+      </div>
+    </article>
+
+    <article class="dashboard-card performance-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">PERFORMANCE</span>
+          <h2>Overall Task Performance</h2>
+        </div>
+        <span class="performance-icon"><i class="bi bi-trophy"></i></span>
+      </div>
+
+      <div class="performance-score">
+        <strong>{{ completionRate }}%</strong>
+        <span>Completion rate</span>
+      </div>
+      <div
+        class="performance-track"
+        role="progressbar"
+        aria-label="Task completion rate"
+        [attr.aria-valuenow]="completionRate"
+        aria-valuemin="0"
+        aria-valuemax="100">
+        <span [style.width.%]="completionRate"></span>
+      </div>
+      <div class="performance-summary">
+        <div>
+          <i class="bi bi-check-circle-fill"></i>
+          <span><strong>{{ completedTaskCount | number }}</strong> Completed</span>
+        </div>
+        <div>
+          <i class="bi bi-layers-fill"></i>
+          <span><strong>{{ tasks.length | number }}</strong> Total tasks</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="dashboard-grid detail-grid">
+    <article class="dashboard-card summary-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">MY WORK</span>
+          <h2>My Task Summary</h2>
+        </div>
+        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+          View all <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="summary-list">
+        <div class="summary-row" *ngFor="let item of taskSummary">
+          <span class="summary-label">
+            <i class="bi" [ngClass]="[item.icon, item.tone]"></i>
+            {{ item.label }}
+          </span>
+          <strong [ngClass]="item.tone">{{ item.count | number }}</strong>
+        </div>
+      </div>
+    </article>
+
+    <article class="dashboard-card category-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">INSPECTION AREAS</span>
+          <h2>Tasks by Type</h2>
+        </div>
+        <i class="bi bi-grid-1x2 heading-symbol"></i>
+      </div>
+
+      <div class="type-list" *ngIf="categories.length">
+        <div class="type-row" *ngFor="let item of categories">
+          <span class="type-icon"><i class="bi bi-clipboard2-check"></i></span>
+          <span class="type-name">{{ item.name }}</span>
+          <strong>{{ item.count | number }}</strong>
+        </div>
+      </div>
+      <div class="compact-empty" *ngIf="!loading && !categories.length && !errorMessage">
+        Task types will appear here.
+      </div>
+    </article>
+
+    <article class="dashboard-card recent-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">LATEST UPDATES</span>
+          <h2>Recent Tasks</h2>
+        </div>
+        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+          View all <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="recent-list" *ngIf="recentTasks.length">
+        <div class="recent-row" *ngFor="let task of recentTasks">
+          <span class="recent-icon"><i class="bi bi-clipboard2-check"></i></span>
+          <div class="recent-main">
+            <div class="recent-title-line">
+              <strong>{{ task.title }}</strong>
+              <span class="task-status" [ngClass]="statusClass(task.status)">
+                {{ task.status }}
+              </span>
+            </div>
+            <div class="recent-meta">
+              <span>{{ task.refNo }}</span>
+              <span>{{ task.category }}</span>
+              <span>{{ task.createdOn }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="compact-empty" *ngIf="!loading && !recentTasks.length && !errorMessage">
+        Recent tasks will be listed here.
+      </div>
+    </article>
+  </section>
+
+  <section class="dashboard-grid utility-grid">
+    <article class="dashboard-card deadline-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">UPCOMING</span>
+          <h2>Task Deadlines</h2>
+        </div>
+        <span class="heading-icon"><i class="bi bi-calendar2-week"></i></span>
+      </div>
+
+      <div class="deadline-list" *ngIf="upcomingTasks.length">
+        <div class="deadline-row" *ngFor="let task of upcomingTasks">
+          <span class="deadline-date">
+            <i class="bi bi-calendar-event"></i>
+            {{ task.dueDate }}
+          </span>
+          <div class="deadline-main">
+            <strong>{{ task.title }}</strong>
+            <small>{{ task.refNo }}</small>
+          </div>
+          <span
+            class="deadline-badge"
+            [ngClass]="task.daysRemaining === 0 ? 'today' : task.daysRemaining < 0 ? 'overdue' : ''">
+            {{ task.daysRemaining < 0
+              ? 'Overdue'
+              : task.daysRemaining === 0
+                ? 'Due today'
+                : 'In ' + task.daysRemaining + 'd' }}
+          </span>
+        </div>
+      </div>
+      <div class="compact-empty" *ngIf="!loading && !upcomingTasks.length && !errorMessage">
+        No upcoming deadlines in the next 7 days.
+      </div>
+    </article>
+
+    <article class="dashboard-card quick-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">SHORTCUTS</span>
+          <h2>Quick Actions</h2>
+        </div>
+      </div>
+
+      <div class="quick-actions" *ngIf="quickActions.length">
+        <a
+          class="quick-action"
+          *ngFor="let action of quickActions"
+          [ngClass]="action.tone"
+          [routerLink]="action.route">
+          <span class="quick-icon"><i class="bi" [ngClass]="action.icon"></i></span>
+          <span class="quick-copy">
+            <strong>{{ action.label }}</strong>
+            <small>{{ action.description }}</small>
+          </span>
+          <i class="bi bi-arrow-up-right quick-arrow"></i>
+        </a>
+      </div>
+      <div class="compact-empty" *ngIf="!quickActions.length">
+        No task actions are available for your current permissions.
+      </div>
+    </article>
+  </section>
+</main>

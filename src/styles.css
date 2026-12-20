@@ -28,3 +28,20 @@ body {
 .master-filter .ng-select {
   font-size: 13px;
 }
+
+ng-select.locked-select .ng-select-container,
+ng-select.locked-select.ng-select-focused .ng-select-container,
+ng-select.locked-select .ng-select-container:hover {
+  background-color: #e9ecef !important;
+  border-color: #b7c3d0 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+ng-select.locked-select .ng-value {
+  color: #64748b;
+}
+
+ng-select.locked-select .ng-arrow-wrapper {
+  opacity: .55;
+}

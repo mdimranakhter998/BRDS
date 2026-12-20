@@ -31,6 +31,18 @@ export class UserProfile {
 
   isEditMode = false;
 
+  get loginUserName(): string {
+    const user = this.user();
+
+    return String(
+      user?.LoginUserName ??
+      user?.UserName ??
+      user?.Username ??
+      user?.UserId ??
+      ''
+    );
+  }
+
   get canEditProfile(): boolean {
     return this.auth.hasPermission('USER_EDIT');
   }
@@ -53,7 +65,7 @@ export class UserProfile {
 
   getPersonalDetails(): PersonalDetails {
     const profile = this.user()?.Profile;
-
+    console.log("profile",this.user())
     return {
       Name: profile?.Name || '',
       Gender: profile?.Gender || '',

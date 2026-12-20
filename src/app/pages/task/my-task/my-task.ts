@@ -1,56 +1,182 @@
+
+import { CommonModule } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   OnInit,
-  inject,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef
+  inject
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import Swal from 'sweetalert2';
+
 import { MasterService } from '../../../services/master-service';
 import { AuthService } from '../../../services/auth-service';
-import { map } from 'rxjs';
-import { TASK_LIST_FROM_DATE, ensureOk, isoDate, toTaskRows } from '../task.model';
+
+import {
+  TASK_LIST_FROM_DATE,
+  ensureOk,
+  isoDate,
+  toTaskRows,
+  type TaskAssignment,
+  type TaskRow
+} from '../task.model';
+
+interface MyTaskRow {
+  id: number;
+  refNo: string;
+  title: string;
+  module: string;
+  location: string;
+  assignedBy: string;
+  assignedDate: string;
+  dueDate: string;
+  status: string;
+  type: 'Assigned' | 'Delegated';
+  icon: string;
+  delegatedTo: string;
+  task: TaskRow;
+}
+
+interface DelegationUserOption {
+  key: string;
+  userId: string;
+  userPostingId: string;
+  name: string;
+  designation: string;
+}
+
+interface MyTaskListState {
+  activeTab: 'Assigned' | 'Delegated';
+  searchText: string;
+  selectedStatus: string;
+  pageIndex: number;
+  pageSize: number;
+}
 
 @Component({
-  selector: 'app-my-task',
+  selector: 'app-my-tasks',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatIconModule,
+    MatPaginatorModule
+  ],
   templateUrl: './my-task.html',
-  styleUrl: './my-task.css',
+  styleUrls: ['./my-task.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MyTask implements OnInit {
-  private master = inject(MasterService);
-  private auth = inject(AuthService);
-  private cdr = inject(ChangeDetectorRef);
-  private sanitizer = inject(DomSanitizer);
 
-  tasks: any[] = [];
+  private readonly master = inject(MasterService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  activeTab: 'Assigned' | 'Delegated' = 'Assigned';
+
+  searchText = '';
+  selectedStatus = 'All Status';
+
   loading = false;
   errorMessage = '';
 
-  searchText = '';
-  selectedStatus = 'All';
-  activeTab: 'assigned' | 'delegated' = 'assigned';
+  pageIndex = 0;
+  pageSize = 5;
+  pageSizeOptions = [5, 10, 25, 50];
 
-  selectedMapLocation: any = null;
-  mapUrl: SafeResourceUrl | null = null;
+  tasks: MyTaskRow[] = [];
+  showDelegationModal = false;
+  loadingDelegationUsers = false;
+  submittingDelegation = false;
+  delegationUsers: DelegationUserOption[] = [];
+  selectedDelegationUserKey = '';
+  delegationReason = '';
+  delegationError = '';
+  delegatingTask: MyTaskRow | null = null;
+  private delegationAssignmentId: number | null = null;
+  private readonly delegatedToByTask = new Map<string, string>();
+
+  get canViewAssignedTasks(): boolean {
+    return this.auth.hasPermission('MY_TASK_VIEW');
+  }
+
+  get canViewDelegatedTasks(): boolean {
+    return this.auth.hasPermission('TASK_DELEGATE_VIEW');
+  }
+
+  get canDelegateTasks(): boolean {
+    return this.auth.hasPermission('TASK_DELEGATE');
+  }
+
+  get selectedDelegationUser(): DelegationUserOption | undefined {
+    return this.delegationUsers.find(
+      user => user.key === this.selectedDelegationUserKey
+    );
+  }
 
   ngOnInit(): void {
+
+    const restoredState = (history.state ?? {}) as {
+      taskListState?: Partial<MyTaskListState>;
+    };
+
+    const taskListState = restoredState.taskListState;
+    if (
+      taskListState &&
+      (taskListState.activeTab === 'Assigned' ||
+        taskListState.activeTab === 'Delegated')
+    ) {
+      this.activeTab = taskListState.activeTab;
+      this.searchText = taskListState.searchText ?? '';
+      this.selectedStatus = taskListState.selectedStatus ?? 'All Status';
+
+      this.pageIndex = Math.max(0, taskListState.pageIndex ?? 0);
+
+      this.pageSize = [5, 10, 25, 50].includes(
+        taskListState.pageSize ?? 0
+      )
+        ? taskListState.pageSize!
+        : this.pageSize;
+    }
+
+    if (
+      this.activeTab === 'Assigned'
+        ? !this.canViewAssignedTasks
+        : !this.canViewDelegatedTasks
+    ) {
+      this.activeTab = this.canViewAssignedTasks ? 'Assigned' : 'Delegated';
+    }
+
     this.loadTasks();
   }
 
-  loadTasks(): void {
-    const user = this.auth.user();
-    const posting = this.auth.currentPosting();
-    const userId = user?.UserId;
-    const userPostingId = posting?.UserPostingId ?? posting?.Id;
+  loadTasks(forceRefresh = false): void {
 
-    if (!userId || !userPostingId) {
-      this.errorMessage = 'User or posting details are not available. Please log in again.';
+    const userId = this.auth.user()?.UserId;
+    const posting = this.auth.currentPosting();
+
+    const userPostingId =
+      posting?.UserPostingId ?? posting?.Id;
+
+    if (
+      userId === null ||
+      userId === undefined ||
+      String(userId).trim() === '' ||
+      userPostingId === null ||
+      userPostingId === undefined ||
+      String(userPostingId).trim() === ''
+    ) {
+      this.tasks = [];
+
+      this.errorMessage =
+        'User or posting details are not available. Please login again.';
+
+      this.loading = false;
       this.cdr.markForCheck();
       return;
     }
@@ -64,228 +190,641 @@ export class MyTask implements OnInit {
       userPostingId,
       fromDate: TASK_LIST_FROM_DATE,
       toDate: isoDate(new Date())
-    }).pipe(map(ensureOk)).subscribe({
+    }, forceRefresh).subscribe({
+
       next: response => {
-        const data: any = response.data;
-        this.tasks = data && !Array.isArray(data) && data.TaskId ? toTaskRows([data]) : toTaskRows(data);
+
+        try {
+
+          const validResponse = ensureOk(response);
+          const data: any = validResponse.data;
+
+          const taskData =
+            data &&
+            typeof data === 'object' &&
+            !Array.isArray(data) &&
+            'TaskId' in data
+              ? [data]
+              : data;
+
+          const rows = toTaskRows(taskData);
+
+          this.tasks = rows.flatMap(task =>
+            this.toMyTaskRows(task)
+          );
+
+          this.pageIndex = 0;
+
+        } catch (error) {
+
+          this.tasks = [];
+
+          this.errorMessage =
+            error instanceof Error
+              ? error.message
+              : 'Unable to load tasks.';
+        }
+
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: (error: any) => {
+
+      error: error => {
+
         this.tasks = [];
         this.loading = false;
+
         this.errorMessage =
-          error?.error?.message || error?.message || 'Unable to load task list. Please try again.';
+          error?.error?.message ||
+          error?.message ||
+          'Unable to load tasks.';
+
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private toMyTaskRows(task: TaskRow): MyTaskRow[] {
+
+    const rows: MyTaskRow[] = [];
+
+    if (this.canViewAssignedTasks && (task.Assignments ?? []).length > 0) {
+      rows.push(
+        this.toMyTaskRow(task, 'Assigned', task.Assignments)
+      );
+    }
+
+    if (this.canViewDelegatedTasks && (task.Delegations ?? []).length > 0) {
+      rows.push(
+        this.toMyTaskRow(task, 'Delegated', task.Delegations)
+      );
+    }
+
+    return rows;
+  }
+
+  private toMyTaskRow(
+    task: TaskRow,
+    type: 'Assigned' | 'Delegated',
+    assignments: TaskAssignment[]
+  ): MyTaskRow {
+
+    const locations: any[] = task.Locations ?? [];
+
+    const locationParts = locations.flatMap(location => [
+      location.DistrictName,
+      location.BlockName,
+      location.PanchayatName,
+      location.VillageName,
+      location.AssetName,
+      location.AssetAddress
+    ]).filter((value: any) =>
+      typeof value === 'string' && value.trim()
+    );
+
+    const uniqueLocationParts = [...new Set(locationParts)];
+
+    const hasGps = this.hasGpsLocation(locations);
+
+    const locationText = uniqueLocationParts.length
+      ? uniqueLocationParts.join(', ')
+      : hasGps
+        ? 'GPS Location'
+        : 'Not specified';
+
+    return {
+      id: task.TaskId,
+      refNo: task.TaskRefNo || `TASK-${task.TaskId}`,
+      title: task.Subject || 'Untitled Task',
+
+      module:
+        task.SchemeName ||
+        task.CategoryName ||
+        'General',
+
+      location: locationText,
+
+      assignedBy: task.UserName || 'Super Admin',
+
+      assignedDate: this.formatDate(task.Created_On),
+
+      dueDate: this.calculateDueDate(
+        task.Created_On,
+        task.DurationInDays
+      ),
+
+      status: this.assignmentStatus(assignments),
+
+      type,
+
+      icon:
+        type === 'Delegated'
+          ? 'forward_to_inbox'
+          : 'assignment_ind',
+
+      delegatedTo:
+        [...new Set(
+          (task.Delegations ?? [])
+            .map(item => String(item.AssignedUserName ?? '').trim())
+            .filter(Boolean)
+        )].join(', ') ||
+        this.delegatedToByTask.get(String(task.TaskId)) ||
+        '',
+
+      task
+    };
+  }
+
+  canDelegateTask(task: MyTaskRow): boolean {
+    return this.canDelegateTasks &&
+      task.type === 'Assigned' &&
+      this.isTaskDelegatable(task.task) &&
+      (task.task.Delegations ?? []).length === 0 &&
+      !this.delegatedToByTask.has(String(task.task.TaskId));
+  }
+
+  private isTaskDelegatable(task: TaskRow): boolean {
+    const taskData = task as TaskRow & {
+      isDelegated?: unknown;
+      CanBeDelegated?: unknown;
+      canBeDelegated?: unknown;
+      IsDelegatable?: unknown;
+      isDelegatable?: unknown;
+    };
+    const values = [
+      task.IsDelegated,
+      taskData.isDelegated,
+      taskData.CanBeDelegated,
+      taskData.canBeDelegated,
+      taskData.IsDelegatable,
+      taskData.isDelegatable
+    ];
+
+    return values.some(value =>
+      value === true ||
+      ['Y', 'YES', 'TRUE', '1'].includes(
+        String(value ?? '').trim().toUpperCase()
+      )
+    );
+  }
+
+  openDelegationModal(task: MyTaskRow): void {
+    if (!this.canDelegateTask(task)) {
+      return;
+    }
+
+    const userId = this.auth.user()?.UserId;
+    const posting = this.auth.currentPosting();
+    const userPostingId = posting?.UserPostingId ?? posting?.Id;
+
+    if (
+      userId === null ||
+      userId === undefined ||
+      String(userId).trim() === '' ||
+      userPostingId === null ||
+      userPostingId === undefined ||
+      String(userPostingId).trim() === ''
+    ) {
+      this.delegationError =
+        'Your user or posting details are not available. Please login again.';
+      this.showDelegationModal = true;
+      return;
+    }
+
+    const assignment = task.task.Assignments.find(item =>
+      String(item.AssignedUserId ?? '') === String(userId) &&
+      String(item.AssignedUserPostingId ?? '') === String(userPostingId)
+    );
+    const assignmentId = Number(assignment?.TaskAssignmentId);
+
+    this.delegatingTask = task;
+    this.delegationAssignmentId =
+      Number.isSafeInteger(assignmentId) && assignmentId > 0
+        ? assignmentId
+        : null;
+    this.delegationUsers = [];
+    this.selectedDelegationUserKey = '';
+    this.delegationReason = '';
+    this.delegationError = '';
+    this.showDelegationModal = true;
+
+    if (!this.delegationAssignmentId) {
+      this.delegationError =
+        'Could not identify your task assignment. Refresh the task list and try again.';
+      return;
+    }
+
+    this.loadingDelegationUsers = true;
+    this.master.getDelegationUsers({
+      userId,
+      userPostingId
+    }).subscribe({
+      next: response => {
+        try {
+          const validResponse = ensureOk(response);
+          const data: any = validResponse.data;
+          const candidates = Array.isArray(data)
+            ? data
+            : data?.Users ??
+              data?.users ??
+              data?.UserList ??
+              data?.userList ??
+              data?.Items ??
+              data?.items ??
+              [];
+
+          this.delegationUsers = Array.isArray(candidates)
+            ? candidates
+                .map(item => this.toDelegationUser(item))
+                .filter((user): user is DelegationUserOption => user !== null)
+            : [];
+
+          if (!this.delegationUsers.length) {
+            this.delegationError =
+              'No eligible users are available for delegation.';
+          }
+        } catch (error) {
+          this.delegationError = error instanceof Error
+            ? error.message
+            : 'Unable to load users for delegation.';
+        }
+
+        this.loadingDelegationUsers = false;
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.loadingDelegationUsers = false;
+        this.delegationError =
+          error?.error?.message ||
+          error?.message ||
+          'Unable to load users for delegation.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private toDelegationUser(item: any): DelegationUserOption | null {
+    const userId = String(
+      item?.userId ??
+      item?.UserId ??
+      item?.UserID ??
+      item?.delegatedUserId ??
+      item?.DelegatedUserId ??
+      ''
+    ).trim();
+    const userPostingId = String(
+      item?.userPostingId ??
+      item?.UserPostingId ??
+      item?.UserPostingID ??
+      item?.delegatedUserPostingId ??
+      item?.DelegatedUserPostingId ??
+      ''
+    ).trim();
+    const name = String(
+      item?.userName ??
+      item?.UserName ??
+      item?.FullName ??
+      item?.name ??
+      item?.Name ??
+      ''
+    ).trim();
+    const designationValue =
+      item?.designationName ??
+      item?.DesignationName ??
+      item?.designation ??
+      item?.Designation;
+    const designation = String(
+      typeof designationValue === 'object'
+        ? designationValue?.Name ?? designationValue?.name ?? ''
+        : designationValue ?? ''
+    ).trim();
+
+    if (!userId || !userPostingId || !name) {
+      return null;
+    }
+
+    return {
+      key: `${userId}:${userPostingId}`,
+      userId,
+      userPostingId,
+      name,
+      designation
+    };
+  }
+
+  closeDelegationModal(): void {
+    if (this.submittingDelegation) {
+      return;
+    }
+
+    this.showDelegationModal = false;
+    this.delegatingTask = null;
+    this.delegationAssignmentId = null;
+    this.delegationUsers = [];
+    this.selectedDelegationUserKey = '';
+    this.delegationReason = '';
+    this.delegationError = '';
+  }
+
+  submitDelegation(): void {
+    const task = this.delegatingTask;
+    const recipient = this.selectedDelegationUser;
+
+    if (
+      !task ||
+      !this.canDelegateTask(task) ||
+      !recipient ||
+      !this.delegationAssignmentId ||
+      this.submittingDelegation
+    ) {
+      return;
+    }
+
+    this.submittingDelegation = true;
+    this.delegationError = '';
+
+    this.master.delegateTask({
+      assignmentId: this.delegationAssignmentId,
+      delegatedUserId: recipient.userId,
+      delegationReason: this.delegationReason.trim(),
+      delegatedUserPostingId: recipient.userPostingId
+    }).subscribe({
+      next: response => {
+        this.submittingDelegation = false;
+
+        try {
+          const validResponse = ensureOk(response);
+          if (validResponse.statuscode !== '200') {
+            this.delegationError =
+              validResponse.message || 'Unable to delegate this task.';
+            this.cdr.markForCheck();
+            return;
+          }
+        } catch (error) {
+          this.delegationError = error instanceof Error
+            ? error.message
+            : 'Unable to delegate this task.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        const recipientName = recipient.designation
+          ? `${recipient.name} (${recipient.designation})`
+          : recipient.name;
+        this.delegatedToByTask.set(
+          String(task.task.TaskId),
+          recipientName
+        );
+        this.closeDelegationModal();
+        this.loadTasks(true);
+        this.cdr.markForCheck();
+
+        void Swal.fire({
+          icon: 'success',
+          title: 'Task Delegated',
+          text: `Task delegated to ${recipientName}.`
+        });
+      },
+      error: error => {
+        this.submittingDelegation = false;
+        this.delegationError =
+          error?.error?.message ||
+          error?.message ||
+          'Unable to delegate this task.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private hasGpsLocation(locations: any[]): boolean {
+
+    return locations.some(location =>
+      location.LocationType?.toUpperCase() === 'GEO' &&
+      this.isValidCoordinate(location.Lat, location.Lng)
+    );
+  }
+
+  private isValidCoordinate(lat: any, lng: any): boolean {
+
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+
+    return Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180;
+  }
+
+  private assignmentStatus(
+    assignments: TaskAssignment[]
+  ): string {
+
+    const statuses = assignments.map(item =>
+      String(item.AssignmentStatusName ?? '')
+        .trim()
+        .toLowerCase()
+    );
+
+    if (
+      statuses.length &&
+      statuses.every(status => status.includes('complet'))
+    ) {
+      return 'Completed';
+    }
+
+    if (statuses.some(status => status.includes('progress'))) {
+      return 'In Progress';
+    }
+
+    if (
+      statuses.some(status =>
+        status.includes('pending') ||
+        status.includes('not started')
+      )
+    ) {
+      return 'Pending';
+    }
+
+    return 'Assigned';
+  }
+
+  get filteredTasks(): MyTaskRow[] {
+
+    const search = this.searchText.trim().toLowerCase();
+
+    return this.tasks.filter(task => {
+
+      const matchesTab = task.type === this.activeTab;
+
+      const matchesSearch =
+        !search ||
+        task.title.toLowerCase().includes(search) ||
+        task.refNo.toLowerCase().includes(search) ||
+        task.module.toLowerCase().includes(search) ||
+        task.location.toLowerCase().includes(search);
+
+      const matchesStatus =
+        this.selectedStatus === 'All Status' ||
+        task.status === this.selectedStatus;
+
+      return matchesTab && matchesSearch && matchesStatus;
+    });
+  }
+
+  get pagedTasks(): MyTaskRow[] {
+
+    const start = this.pageIndex * this.pageSize;
+
+    return this.filteredTasks.slice(
+      start,
+      start + this.pageSize
+    );
   }
 
   get totalTasks(): number {
     return this.tasks.length;
   }
 
-  get totalAssignments(): number {
-    return this.tasks.reduce(
-      (total, task) => total + (task.Assignments?.length ?? task.NoOfAssignments ?? 0),
-      0
-    );
+  get assignedTasks(): number {
+    return this.tasks.filter(t => t.type === 'Assigned').length;
   }
 
-  get totalDelegations(): number {
-    return this.tasks.reduce(
-      (total, task) => total + (task.Delegations?.length ?? 0),
-      0
-    );
+  get delegatedTasks(): number {
+    return this.tasks.filter(t => t.type === 'Delegated').length;
   }
 
   get pendingTasks(): number {
-    return this.tasks.reduce((total, task) => total + (task.Assignments ?? []).filter(
-      (item: any) => (item.AssignmentStatusName ?? '').toLowerCase() === 'not started'
-    ).length, 0);
+    return this.tasks.filter(t =>
+      t.status === 'Pending' ||
+      t.status === 'Assigned'
+    ).length;
   }
 
   get completedTasks(): number {
-    return this.tasks.reduce((total, task) => total + (task.Assignments ?? []).filter(
-      (item: any) => (item.AssignmentStatusName ?? '').toLowerCase() === 'completed'
-    ).length, 0);
+    return this.tasks.filter(t =>
+      t.status === 'Completed'
+    ).length;
   }
 
-  get assignedTasks(): any[] {
-    return this.tasks.filter(task => (task.Assignments?.length ?? 0) > 0);
+  get inProgressTasks(): number {
+    return this.tasks.filter(t =>
+      t.status === 'In Progress'
+    ).length;
   }
 
-  get delegatedTasks(): any[] {
-    return this.tasks.filter(task => (task.Delegations?.length ?? 0) > 0);
+  get showingFrom(): number {
+
+    return this.filteredTasks.length
+      ? this.pageIndex * this.pageSize + 1
+      : 0;
   }
 
-  get displayedTasks(): any[] {
-    const source = this.activeTab === 'assigned' ? this.assignedTasks : this.delegatedTasks;
-    const search = this.searchText.trim().toLowerCase();
+  get showingTo(): number {
 
-    return source.filter(task => {
-      const matchesSearch =
-        !search ||
-        (task.Subject ?? '').toLowerCase().includes(search) ||
-        (task.TaskRefNo ?? '').toLowerCase().includes(search) ||
-        (task.SchemeName ?? '').toLowerCase().includes(search) ||
-        (task.Description ?? '').toLowerCase().includes(search);
-
-      const records = this.activeTab === 'assigned'
-        ? (task.Assignments ?? [])
-        : (task.Delegations ?? []);
-
-      const matchesStatus = this.selectedStatus === 'All' ||
-        records.some((item: any) =>
-          (item.AssignmentStatusName ?? '').toLowerCase() === this.selectedStatus.toLowerCase()
-        );
-
-      return matchesSearch && matchesStatus;
-    });
-  }
-
-  setTab(tab: 'assigned' | 'delegated'): void {
-    this.activeTab = tab;
-    this.selectedStatus = 'All';
-    this.searchText = '';
-    this.cdr.markForCheck();
-  }
-
-  getAssignmentCount(task: any): number {
-    return task.Assignments?.length ?? task.NoOfAssignments ?? 0;
-  }
-
-  getDelegationCount(task: any): number {
-    return task.Delegations?.length ?? 0;
-  }
-
-  getLocationCount(task: any): number {
-    return task.Locations?.length ?? task.NoOfLocations ?? 0;
-  }
-
-  getChecklistCount(task: any): number {
-    return task.Checklists?.length ?? task.NoOfChecklists ?? 0;
-  }
-
-  /** Location type Id: the API sends it as LocationType (a string); older data used LocationId. */
-  private locationTypeId(location: any): number {
-    return Number(location?.LocationType ?? location?.LocationId);
-  }
-
-  isLocationType(location: any, id: number): boolean {
-    return this.locationTypeId(location) === id;
-  }
-
-  getLocationTitle(location: any): string {
-    switch (this.locationTypeId(location)) {
-      case 1: return 'Address';
-      case 2: return 'GIS Location';
-      case 3: return 'Building';
-      case 4: return 'Range';
-      default: return location?.LocationName || 'Location';
-    }
-  }
-
-  getLocationIcon(location: any): string {
-    switch (this.locationTypeId(location)) {
-      case 1: return 'location_on';
-      case 2: return 'map';
-      case 3: return 'apartment';
-      case 4: return 'grid_view';
-      default: return 'place';
-    }
-  }
-
-  hasCoordinates(location: any): boolean {
-    const lat = Number(location?.Lat);
-    const lng = Number(location?.Lng);
-    return location?.Lat !== null && location?.Lat !== undefined && location?.Lat !== '' &&
-      location?.Lng !== null && location?.Lng !== undefined && location?.Lng !== '' &&
-      Number.isFinite(lat) && Number.isFinite(lng) &&
-      lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
-  }
-
-  isGISLocation(location: any): boolean {
-    return this.isLocationType(location, 2) && this.hasCoordinates(location);
-  }
-
-  getCoordinateText(location: any): string {
-    return this.hasCoordinates(location)
-      ? `${location.Lat}, ${location.Lng}`
-      : 'Coordinates not available';
-  }
-
-  getDistrict(location: any): string {
-    return location?.DistrictName || location?.District?.Name || 'Not Assigned';
-  }
-
-  getBlock(location: any): string {
-    return location?.BlockName || location?.Block?.Name || 'Not Assigned';
-  }
-
-  getPanchayat(location: any): string {
-    return location?.PanchayatName || location?.Panchayat?.Name || 'Not Assigned';
-  }
-
-  getBuilding(location: any): string {
-    return location?.BuildingName || location?.Building || location?.AssetName ||
-      (location?.AssetId ? `Asset ID: ${location.AssetId}` : 'Not Provided');
-  }
-
-  getRange(location: any): string {
-    return location?.RangeName || location?.Range || location?.RangeDetails || 'Not Provided';
-  }
-
-  openMap(location: any): void {
-    if (!this.isGISLocation(location)) return;
-    const url = `https://www.google.com/maps?q=${location.Lat},${location.Lng}&z=16&output=embed`;
-    this.selectedMapLocation = location;
-    this.mapUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
-    this.cdr.markForCheck();
-  }
-
-  closeMap(): void {
-    this.selectedMapLocation = null;
-    this.mapUrl = null;
-    this.cdr.markForCheck();
-  }
-
-  getTaskStatus(task: any): string {
-    const records = this.activeTab === 'assigned'
-      ? (task.Assignments ?? [])
-      : (task.Delegations ?? []);
-
-    if (!records.length) return 'Not Available';
-
-    const statuses = records.map((item: any) =>
-      (item.AssignmentStatusName ?? '').toLowerCase()
+    return Math.min(
+      (this.pageIndex + 1) * this.pageSize,
+      this.filteredTasks.length
     );
-
-    if (statuses.every((status: string) => status === 'completed')) return 'Completed';
-    if (statuses.some((status: string) => status === 'in progress')) return 'In Progress';
-    if (statuses.some((status: string) => status === 'not started')) return 'Not Started';
-
-    return records[0].AssignmentStatusName || 'Not Available';
   }
 
-  getTaskStatusClass(task: any): string {
-    return this.getStatusClass(this.getTaskStatus(task));
-  }
-
-  getStatusClass(status: string | null | undefined): string {
-    switch ((status ?? '').toLowerCase()) {
-      case 'completed': return 'status-completed';
-      case 'in progress': return 'status-progress';
-      case 'not started': return 'status-pending';
-      default: return 'status-default';
+  setTab(tab: 'Assigned' | 'Delegated'): void {
+    if (
+      tab === 'Assigned'
+        ? !this.canViewAssignedTasks
+        : !this.canViewDelegatedTasks
+    ) {
+      return;
     }
+
+    this.activeTab = tab;
+    this.searchText = '';
+    this.selectedStatus = 'All Status';
+    this.pageIndex = 0;
   }
 
-  trackByTask(index: number, task: any): number {
-    return task.TaskId ?? index;
+  onFilterChange(): void {
+    this.pageIndex = 0;
   }
 
-  trackByItem(index: number, item: any): number {
-    return item.TaskAssignmentId ?? item.TaskLocationId ?? item.TaskChecklistId ?? index;
+  onPageChange(event: PageEvent): void {
+
+    this.pageIndex = event.pageIndex;
+    this.pageSize = event.pageSize;
+  }
+
+  viewDetails(task: MyTaskRow): void {
+    if (
+      task.type === 'Assigned'
+        ? !this.canViewAssignedTasks
+        : !this.canViewDelegatedTasks
+    ) {
+      return;
+    }
+
+    void this.router.navigate(
+      ['/admin/my-task-details'],
+      {
+        state: {
+          taskId: task.id,
+          task: task.task,
+          taskType: task.type,
+
+          taskListState: {
+            activeTab: this.activeTab,
+            searchText: this.searchText,
+            selectedStatus: this.selectedStatus,
+            pageIndex: this.pageIndex,
+            pageSize: this.pageSize
+          } satisfies MyTaskListState
+        }
+      }
+    );
+  }
+
+  refreshTasks(): void {
+    this.loadTasks(true);
+  }
+
+  getStatusClass(status: string): string {
+    return status.toLowerCase().replace(/\s+/g, '-');
+  }
+
+  formatDate(value: string | Date | null): string {
+
+    if (!value) {
+      return 'Not available';
+    }
+
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+      ? 'Not available'
+      : new Intl.DateTimeFormat('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        }).format(date);
+  }
+
+  private calculateDueDate(
+    createdOn: string | Date | null,
+    durationInDays: number | null
+  ): string {
+
+    if (!createdOn || !durationInDays || durationInDays < 1) {
+      return 'Not set';
+    }
+
+    const dueDate = new Date(createdOn);
+
+    if (Number.isNaN(dueDate.getTime())) {
+      return 'Not set';
+    }
+
+    dueDate.setDate(dueDate.getDate() + durationInDays - 1);
+
+    return this.formatDate(dueDate);
   }
 }

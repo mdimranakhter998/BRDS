@@ -566,15 +566,12 @@ export class UserRole implements OnInit {
     }
 
 
-    if (
-      this.selectedUserIds.length === 0 ||
-      this.selectedRoleIds.length === 0
-    ) {
+    if (this.selectedUserIds.length === 0) {
 
       Swal.fire({
         icon: 'warning',
         title: 'Required!',
-        text: 'Please select at least one user and one role.'
+        text: 'Please select at least one user.'
       });
 
       return;

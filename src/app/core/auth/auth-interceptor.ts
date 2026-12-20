@@ -15,7 +15,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req.clone({ setHeaders: { authToken: token } })).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 401) {
+      const isLookupRequest =
+        (req.method === 'GET' && req.url.includes('/Master/Get')) ||
+        (req.method === 'POST' && req.url.includes('/User/GetDistrictList'));
+
+      if (
+        err instanceof HttpErrorResponse &&
+        err.status === 401 &&
+        !isLookupRequest
+      ) {
         auth.logout();
       }
       return throwError(() => err);

@@ -29,6 +29,19 @@ export class PostSelection {
     return this.user()?.Posting ?? [];
   }
 
+  get departmentName(): string {
+    const user = this.user();
+    const departmentId = user?.Department?.Id ?? user?.DeptId;
+    const departments = user?.Departments ?? [];
+
+    return user?.Department?.Name ??
+      departments.find(department =>
+        String(department.Id ?? '') === String(departmentId ?? '')
+      )?.Name ??
+      departments[0]?.Name ??
+      'Department Not Available';
+  }
+
   get selectedPosting(): UserPosting | undefined {
     return this.postings.find(
       p => p.Id === this.selectedPostingId
@@ -57,6 +70,10 @@ export class PostSelection {
     return value && value.trim() !== ''
       ? value
       : 'Not Assigned';
+  }
+
+  getOfficeContact(value: string | null | undefined): string {
+    return value?.trim() || 'Not Available';
   }
 
 proceedToDashboard(): void {

@@ -112,7 +112,7 @@
 
               <div class="department-name">
                 <span class="material-symbols-outlined">account_balance</span>
-                {{ userData?.Department?.Name || 'Department Not Available' }}
+                {{ departmentName }}
               </div>
 
               <div class="posting-divider"></div>
@@ -146,16 +146,16 @@
                 <div class="meta-item">
                   <span class="material-symbols-outlined">call</span>
                   <div>
-                    <small>Office Mobile</small>
-                    <span>{{ post.OfficeMobileNo || 'Not Available' }}</span>
+                    <small>Official Phone</small>
+                    <span>{{ getOfficeContact(post.OfficeMobileNo) }}</span>
                   </div>
                 </div>
 
                 <div class="meta-item email-item">
                   <span class="material-symbols-outlined">mail</span>
                   <div>
-                    <small>Office Email</small>
-                    <span>{{ post.OfficeEmail || 'Not Available' }}</span>
+                    <small>Official Email</small>
+                    <span>{{ getOfficeContact(post.OfficeEmail) }}</span>
                   </div>
                 </div>
 
