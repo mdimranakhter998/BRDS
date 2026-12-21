@@ -854,7 +854,7 @@ export class TaskCreation implements OnInit {
         if (res.statuscode === '200') {
           const ref = res.data?.TaskRefNo ?? res.data?.RefNo;
           const refNo = ref ? ` Reference No: ${ref}` : '';
-          Swal.fire({ icon: 'success', title: 'Success!', text: (res.message || 'Task created successfully.') + refNo, confirmButtonColor: '#15803d' });
+          Swal.fire({ icon: 'success', title: 'Success!', text: 'Task created successfully.' + refNo, confirmButtonColor: '#15803d' });
           this.closeForm();
           this.loadTasks();
           return;

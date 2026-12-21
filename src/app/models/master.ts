@@ -77,6 +77,7 @@ export interface Role {
   Id: number;
   DeptId: number;
   Name: string;
+  Description?: string | null;
   ProfileTypeId?: number | null;
   Created_On: string;
   IsActive: string;
@@ -93,6 +94,8 @@ export interface Division {
 export interface Designation {
   Id: number;
   Name: string;
+  /** Profile type (level) the designation belongs to: State, District, Block or Panchayat. */
+  UserTypeId?: number | null;
   Created_On: string;
   IsActive: string;
 }
