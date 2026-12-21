@@ -50,13 +50,22 @@ export class AdminLayout implements OnInit {
   private cachedAccessKey = '';
   private cachedMenuItems: MenuItem[] = [];
 
+  // ==============================
+  // USER DETAILS
+  // ==============================
+
   get currentRole(): string {
     return this.user()?.Role?.Name ?? '';
   }
 
   get displayName(): string {
     const user = this.user();
-    return user?.Name || user?.Profile?.Name || String(user?.UserId ?? 'User');
+
+    return user?.Name ||
+      user?.Profile?.Name ||
+      user?.UserName ||
+      user?.Username ||
+      String(user?.UserId ?? 'User');
   }
 
   get initials(): string {
@@ -71,19 +80,136 @@ export class AdminLayout implements OnInit {
       .toUpperCase();
   }
 
-  get menuItems(): MenuItem[] {
+  // ==============================
+  // POSTING DETAILS
+  // ==============================
+
+  get currentPosting(): any {
+    return this.auth.currentPosting();
+  }
+
+  get currentDesignation(): string {
+    const designation = this.currentPosting?.Designation;
+
+    if (typeof designation === 'string') {
+      return designation || 'Not Assigned';
+    }
+
+    return designation?.Name || 'Not Assigned';
+  }
+
+  get currentDepartment(): string {
+    return this.user()?.Department?.Name || 'Not Assigned';
+  }
+
+  get currentDistrict(): string {
+    const posting = this.currentPosting;
+
+    if (!posting) {
+      return 'Not Assigned';
+    }
+
+    const code = posting.DistrictCode;
+
+    if (
+      code !== null &&
+      code !== undefined &&
+      String(code).trim() !== ''
+    ) {
+      if (Number(code) === 0) {
+        return 'All Districts';
+      }
+    }
+
+    return posting.District?.Name ||
+      posting.DistrictName ||
+      'Not Assigned';
+  }
+
+  get currentBlock(): string {
+    const posting = this.currentPosting;
+
+    if (!posting) {
+      return 'Not Assigned';
+    }
+
+    const code = posting.BlockCode ?? posting.Block?.Id;
+
+    if (
+      code !== null &&
+      code !== undefined &&
+      String(code).trim() !== ''
+    ) {
+      if (Number(code) === 0) {
+        return 'All Blocks';
+      }
+    }
+
+    return posting.Block?.Name ||
+      posting.BlockName ||
+      'All Blocks';
+  }
+
+  get currentPanchayat(): string {
+    const posting = this.currentPosting;
+
+    if (!posting) {
+      return 'Not Assigned';
+    }
+
+    const code = posting.PanchayatCode ?? posting.Panchayat?.Id;
+
+    if (
+      code !== null &&
+      code !== undefined &&
+      String(code).trim() !== ''
+    ) {
+      if (Number(code) === 0) {
+        return 'All Panchayats';
+      }
+    }
+
+    return posting.Panchayat?.Name || 'All Panchayats';
+  }
+
+  // ==============================
+  // POSTING COUNT
+  // ==============================
+
+  get postingCount(): number {
     const user = this.user();
+
+    const postings = user?.Posting?.length
+      ? user.Posting
+      : user?.UserPosting ?? [];
+
+    return postings.length;
+  }
+
+  // ==============================
+  // PERMISSION BASED MENU
+  // ==============================
+
+  get menuItems(): MenuItem[] {
+
+    const user = this.user();
+
     const accessKey = [
       this.currentRole,
       ...(user?.RolesPermissions ?? [])
         .flatMap(role => role.Permissions ?? [])
-        .map(permission => String(permission.PermissionCode ?? '').toUpperCase())
+        .map(permission =>
+          String(permission.PermissionCode ?? '').toUpperCase()
+        )
         .sort()
     ].join('|');
 
     if (accessKey !== this.cachedAccessKey) {
+
       this.cachedAccessKey = accessKey;
+
       this.cachedMenuItems = this.buildMenu();
+
       this.initializeMenu(this.cachedMenuItems);
     }
 
@@ -95,24 +221,39 @@ export class AdminLayout implements OnInit {
     this.sidebarOpen = window.innerWidth > 768;
 
     this.cachedAccessKey = '';
+
     this.cachedMenuItems = this.menuItems;
   }
 
   private buildMenu(): MenuItem[] {
-    const menu: MenuItem[] = [{
-      label: 'Dashboard',
-      icon: 'fa-solid fa-gauge-high',
-      route: '/admin/dashboard'
-    }];
+
+    const menu: MenuItem[] = [
+      {
+        label: 'Dashboard',
+        icon: 'fa-solid fa-gauge-high',
+        route: '/admin/dashboard'
+      }
+    ];
+
     const permissions = new Set(
       (this.user()?.RolesPermissions ?? [])
         .flatMap(role => role.Permissions ?? [])
-          .map(permission => String(permission.PermissionCode ?? '').trim().toUpperCase())
+        .map(permission =>
+          String(permission.PermissionCode ?? '')
+            .trim()
+            .toUpperCase()
+        )
     );
+
     const hasPermission = (...codes: string[]): boolean =>
       codes.some(code => permissions.has(code));
 
+    // ==============================
+    // TASK MENU
+    // ==============================
+
     const taskItems: MenuItem[] = [];
+
     if (hasPermission('TASK_ADD')) {
       taskItems.push({
         label: 'New Task',
@@ -120,6 +261,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/tasks/new'
       });
     }
+
     if (hasPermission(
       'TASK_VIEW',
       'TASK_EDIT',
@@ -132,6 +274,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/tasks'
       });
     }
+
     if (hasPermission('TASK_VIEW')) {
       taskItems.push({
         label: 'Task Report',
@@ -139,6 +282,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/tasks/report'
       });
     }
+
     if (taskItems.length) {
       menu.push({
         label: 'Task',
@@ -147,7 +291,12 @@ export class AdminLayout implements OnInit {
       });
     }
 
+    // ==============================
+    // USER MANAGEMENT
+    // ==============================
+
     const userItems: MenuItem[] = [];
+
     if (hasPermission('USER_ADD')) {
       userItems.push({
         label: 'New User',
@@ -155,8 +304,8 @@ export class AdminLayout implements OnInit {
         route: '/admin/user/new'
       });
     }
+
     if (hasPermission(
-    
       'USER_VIEW',
       'USER_EDIT',
       'USER_DELETE',
@@ -168,6 +317,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/user/list'
       });
     }
+
     if (hasPermission('USER_ROLE')) {
       userItems.push({
         label: 'User Role Assignment',
@@ -175,6 +325,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/master/role-assignment'
       });
     }
+
     if (hasPermission('ROLE_PERMISSION_EDIT')) {
       userItems.push({
         label: 'Role Permissions',
@@ -182,6 +333,7 @@ export class AdminLayout implements OnInit {
         route: '/admin/role-permission'
       });
     }
+
     if (userItems.length) {
       menu.push({
         label: 'User Management',
@@ -190,7 +342,14 @@ export class AdminLayout implements OnInit {
       });
     }
 
-    const masterDefinitions: Array<MenuItem & { permissionCode: string }> = [
+    // ==============================
+    // MASTER MENU
+    // ==============================
+
+    const masterDefinitions: Array<
+      MenuItem & { permissionCode: string }
+    > = [
+
       {
         label: 'Division',
         icon: 'fa-solid fa-sitemap',
@@ -234,11 +393,17 @@ export class AdminLayout implements OnInit {
         permissionCode: 'THANA_VIEW'
       }
     ];
+
     const masterItems: MenuItem[] = masterDefinitions
       .filter(item => hasPermission(item.permissionCode))
       .map(({ permissionCode: _permissionCode, ...item }) => item);
 
-    if (hasPermission('ROLE_LIST', 'ROLE_ADD', 'ROLE_EDIT', 'ROLE_DELETE')) {
+    if (hasPermission(
+      'ROLE_LIST',
+      'ROLE_ADD',
+      'ROLE_EDIT',
+      'ROLE_DELETE'
+    )) {
       masterItems.push({
         label: 'Role',
         icon: 'fa-solid fa-user-shield',
@@ -266,7 +431,12 @@ export class AdminLayout implements OnInit {
       });
     }
 
+    // ==============================
+    // PROFILE DETAILS
+    // ==============================
+
     const role = this.currentRole;
+
     if (role.endsWith('_Profile')) {
       menu.push({
         label: 'Profile Details',
@@ -275,6 +445,10 @@ export class AdminLayout implements OnInit {
       });
     }
 
+    // ==============================
+    // MY TASKS
+    // ==============================
+
     if (hasPermission('MY_TASK_VIEW', 'TASK_DELEGATE_VIEW')) {
       menu.push({
         label: 'My Tasks',
@@ -282,6 +456,10 @@ export class AdminLayout implements OnInit {
         route: '/admin/my-tasks'
       });
     }
+
+    // ==============================
+    // SETTINGS
+    // ==============================
 
     if (permissions.size > 0) {
       menu.push({
@@ -292,6 +470,10 @@ export class AdminLayout implements OnInit {
 
     return menu;
   }
+
+  // ==============================
+  // MENU INITIALIZATION
+  // ==============================
 
   initializeMenu(items: MenuItem[]): void {
 
@@ -327,6 +509,10 @@ export class AdminLayout implements OnInit {
     item.open = !item.open;
   }
 
+  // ==============================
+  // SIDEBAR
+  // ==============================
+
   @HostListener('window:resize')
   onResize(): void {
     this.sidebarOpen = window.innerWidth > 768;
@@ -352,8 +538,23 @@ export class AdminLayout implements OnInit {
     }
   }
 
+  // ==============================
+  // LOGOUT
+  // ==============================
+
   logout(): void {
+
     this.auth.logout();
+
     this.router.navigate(['/']);
+  }
+
+  // ==============================
+  // SWITCH POSTING
+  // ==============================
+
+  switchPosting(): void {
+
+    void this.router.navigate(['/select-posting']);
   }
 }

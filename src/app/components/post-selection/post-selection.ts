@@ -57,9 +57,12 @@ export class PostSelection {
   }
 
   constructor() {
-    if (this.postings.length > 0) {
-      this.selectedPostingId = this.postings[0].Id;
-    }
+    const currentPosting = this.auth.selectedPosting();
+
+  this.selectedPostingId =
+    currentPosting?.Id ??
+    this.postings[0]?.Id ??
+    null;
   }
 
   selectPosting(postingId: number | string): void {
@@ -69,7 +72,7 @@ export class PostSelection {
   getLocation(value: string | null | undefined): string {
     return value && value.trim() !== ''
       ? value
-      : 'Not Assigned';
+      : 'All';
   }
 
   getOfficeContact(value: string | null | undefined): string {
