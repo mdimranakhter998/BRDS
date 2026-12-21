@@ -155,7 +155,7 @@
   );
 }
 
-/* MOBILE CLOSE BUTTON */
+/* SIDEBAR CLOSE BUTTON */
 
 .sidebar-close {
   display: none;
@@ -199,7 +199,7 @@
 }
 
 /* =========================================
-   NAVIGATION
+   SIDEBAR NAVIGATION
 ========================================= */
 
 .sidebar-nav {
@@ -259,9 +259,7 @@
   color: #fff;
 }
 
-/* =========================================
-   ACTIVE MENU
-========================================= */
+/* ACTIVE MENU */
 
 .nav-item.active,
 .submenu .nav-item.active {
@@ -285,9 +283,7 @@
   display: none;
 }
 
-/* =========================================
-   PARENT MENU
-========================================= */
+/* PARENT MENU */
 
 .menu-toggle {
   font-family: inherit;
@@ -315,9 +311,7 @@
   transform: rotate(180deg);
 }
 
-/* =========================================
-   SUBMENU
-========================================= */
+/* SUBMENU */
 
 .submenu {
   max-height: 0;
@@ -369,9 +363,7 @@
   border-left-color: #55B5FF;
 }
 
-/* =========================================
-   NESTED SUBMENU
-========================================= */
+/* NESTED SUBMENU */
 
 .submenu .submenu {
   margin-left: 9px;
@@ -389,9 +381,7 @@
   color: #8FB9DF;
 }
 
-/* =========================================
-   SETTINGS / REPORTS ACTION BUTTON
-========================================= */
+/* MENU ACTION */
 
 .menu-action {
   appearance: none;
@@ -438,14 +428,14 @@
   flex-shrink: 0;
 }
 
-.sidebar-footer strong {
+.footer-info strong {
   display: block;
   font-size: 11px;
   color: #fff;
   font-weight: 600;
 }
 
-.sidebar-footer small {
+.footer-info small {
   display: block;
   font-size: 9px;
   color: #9EB4CA;
@@ -453,7 +443,7 @@
 }
 
 /* =========================================
-   MAIN CONTENT
+   MAIN WRAPPER
 ========================================= */
 
 .main-wrapper {
@@ -527,10 +517,7 @@
   cursor: pointer;
   flex-shrink: 0;
 
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .toggle-btn:hover {
@@ -558,82 +545,418 @@
 }
 
 /* =========================================
-   USER PROFILE
+   USER PROFILE BUTTON
 ========================================= */
+
+.user-profile-dropdown {
+  position: relative;
+  flex-shrink: 0;
+}
 
 .admin-profile {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  padding: 5px 9px;
 
-  padding: 5px;
-
-  color: #183550;
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
 
-  text-align: left;
+  color: #163B59;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-profile:hover,
+.admin-profile[aria-expanded="true"] {
+  background: #F1F6FA;
+  border-color: #E1EAF2;
 }
 
 .admin-avatar {
-  width: 37px;
-  height: 37px;
-  min-width: 37px;
-
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  background: var(--brds-blue);
-  color: var(--brds-white);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1F5077, #163B59);
+  color: #FFFFFF;
 
-  border: 2px solid rgba(223, 135, 22, 0.45);
+  border: 2px solid #DF9A3C;
 
   font-size: 13px;
   font-weight: 700;
 }
 
+.profile-info {
+  min-width: 0;
+  text-align: left;
+}
+
 .profile-info h4 {
-  font-size: 12px;
-  font-weight: 600;
+  max-width: 165px;
   margin: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: #163B59;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .profile-info p {
-  font-size: 10px;
   margin: 3px 0 0;
-  color: #7B8797;
+  color: #8190A0;
+  font-size: 10px;
 }
 
-.admin-profile > i {
-  font-size: 11px;
-  margin-left: 4px;
+.profile-arrow {
+  margin-left: 3px;
+  color: #718096;
+  font-size: 10px;
+  transition: transform 0.2s ease;
+}
+
+.admin-profile[aria-expanded="true"] .profile-arrow {
+  transform: rotate(180deg);
 }
 
 /* =========================================
    PROFILE DROPDOWN
 ========================================= */
 
-.dropdown-menu {
-  border: 1px solid #E4EAF1;
+.profile-dropdown-menu {
+  width: 290px;
+  min-width: 290px;
+
+  margin-top: 10px !important;
+  padding: 8px;
+
+  background: #FFFFFF;
+  border: 1px solid #E1E9F1;
+  border-radius: 12px;
+
+  box-shadow: 0 10px 30px rgba(22, 59, 89, 0.15);
+
+  overflow: hidden;
+  animation: profileDropdownShow 0.18s ease;
+}
+
+@keyframes profileDropdownShow {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* USER HEADER */
+
+.profile-user-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 9px;
+
+  background: #F3F7FB;
   border-radius: 8px;
-
-  box-shadow: 0 8px 25px rgba(15, 40, 70, 0.12);
-  padding: 6px;
 }
 
-.dropdown-item {
-  padding: 9px 12px;
+.dropdown-user-avatar {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  background: #1F5077;
+  color: #FFFFFF;
+
+  border: 2px solid #E5A44E;
+
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dropdown-user-details {
+  min-width: 0;
+}
+
+.dropdown-user-details h5 {
+  margin: 0 0 5px;
+
+  color: #163B59;
   font-size: 12px;
-  border-radius: 5px;
+  font-weight: 700;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.dropdown-item:hover {
+.dropdown-user-details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 3px 7px;
+
+  border-radius: 20px;
+  background: #E7F5ED;
+  color: #258451;
+
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.dropdown-user-details span i {
+  font-size: 7px;
+}
+
+/* =========================================
+   CURRENT POSTING CARD
+========================================= */
+
+.current-posting-card {
+  margin-top: 8px;
+  padding: 10px;
+
+  background: #F5F8FC;
+  border: 1px solid #E5EDF5;
+  border-radius: 9px;
+}
+
+.posting-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.posting-card-heading > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: #1F5077;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.posting-card-heading > span:first-child i {
+  color: #39769F;
+}
+
+.posting-active-badge {
+  padding: 3px 7px;
+
+  background: #E5F5EC;
+  color: #23814D;
+
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.posting-designation {
+  margin-top: 8px;
+
+  color: #183F60;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.posting-department {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  margin-top: 5px;
+
+  color: #73869A;
+  font-size: 10px;
+}
+
+.posting-department i {
+  color: #39769F;
+  font-size: 10px;
+}
+
+.posting-location {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+
+  margin-top: 7px;
+  padding-top: 7px;
+
+  border-top: 1px solid #E4EBF2;
+
+  color: #536A80;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.posting-location > i {
+  margin-top: 2px;
+  color: #39769F;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.posting-location > span {
+  overflow-wrap: anywhere;
+}
+
+.location-separator {
+  padding: 0 3px;
+  color: #A4AFBB;
+}
+
+/* =========================================
+   DROPDOWN DIVIDER
+========================================= */
+
+.profile-divider {
+  margin: 7px 3px;
+  border: 0;
+  border-top: 1px solid #EAF0F5;
+  opacity: 1;
+}
+
+/* =========================================
+   PROFILE MENU ITEMS
+========================================= */
+
+.profile-menu-item {
+  width: 100%;
+  min-height: 39px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 7px 8px;
+  margin: 2px 0;
+
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+
+  color: #29465F;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.profile-menu-item:hover {
   background: #F0F5FA;
-  color: var(--brds-blue);
+  color: #1F5077;
+}
+
+.profile-menu-item:focus-visible {
+  outline: 2px solid #6BA7D0;
+  outline-offset: 2px;
+}
+
+/* MENU ICONS */
+
+.profile-menu-icon {
+  width: 29px;
+  height: 29px;
+  min-width: 29px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 7px;
+  background: #EAF2F9;
+  color: #1F6493;
+
+  font-size: 12px;
+}
+
+.profile-menu-icon.switch-icon {
+  background: #EAF6F0;
+  color: #278456;
+}
+
+.profile-menu-icon.logout-icon {
+  background: #FFF0EF;
+  color: #D34D45;
+}
+
+.profile-menu-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* RIGHT ARROW */
+
+.menu-end-arrow {
+  margin-left: auto;
+  color: #A6B2BF;
+  font-size: 9px;
+  transition: transform 0.2s ease;
+}
+
+.profile-menu-item:hover .menu-end-arrow {
+  transform: translateX(2px);
+  color: #1F5077;
+}
+
+/* LOGOUT */
+
+.logout-menu-item:hover {
+  background: #FFF1F0;
+  color: #C43830;
+}
+
+.logout-menu-item:hover .menu-end-arrow {
+  color: #C43830;
+}
+
+/* FOOTER */
+
+.profile-dropdown-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  margin-top: 5px;
+  padding: 8px 4px 3px;
+
+  border-top: 1px solid #EAF0F5;
+
+  color: #8A99A8;
+  font-size: 9px;
+}
+
+.profile-dropdown-footer i {
+  color: #D18A29;
 }
 
 /* =========================================
@@ -649,19 +972,11 @@
 }
 
 /* =========================================
-   MOBILE OVERLAY
+   MOBILE SIDEBAR OVERLAY
 ========================================= */
 
 .sidebar-overlay {
   display: none;
-}
-
-/* =========================================
-   ACCESSIBILITY WIDGET
-========================================= */
-
-:host ::ng-deep #accessibility-btn {
-  display: none !important;
 }
 
 /* =========================================
@@ -725,6 +1040,7 @@
 
   .admin-profile {
     gap: 5px;
+    padding: 4px;
   }
 
   .admin-avatar {
@@ -734,14 +1050,16 @@
   }
 
   .profile-info,
-  .admin-profile > i {
+  .profile-arrow {
     display: none;
   }
-}
 
-/* =========================================
-   SMALL MOBILE
-========================================= */
+  .profile-dropdown-menu {
+    width: min(290px, calc(100vw - 20px));
+    min-width: 0;
+  }
+
+}
 
 @media (max-width: 480px) {
 
