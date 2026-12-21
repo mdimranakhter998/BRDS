@@ -169,7 +169,13 @@ export class UserPosting implements OnInit {
       block: [null],
       panchayat: [null],
       designation: [null],
-      officeMobileNo: ['', Validators.required],
+      officeMobileNo: [
+  '',
+  [
+    Validators.required,
+    Validators.pattern(/^[0-9]{10}$/)
+  ]
+],
       officeEmail: ['', [Validators.required, Validators.email]]
     });
   }
@@ -177,6 +183,32 @@ export class UserPosting implements OnInit {
   get f() {
     return this.postingForm.controls;
   }
+
+   
+allowOnlyNumbers(event: Event): void {
+  const input = event.target as HTMLInputElement;
+
+  // Remove alphabets and special characters.
+  // Allow maximum 10 digits only.
+  const value = input.value
+    .replace(/[^0-9]/g, '')
+    .slice(0, 10);
+
+  input.value = value;
+
+  // Update the correct Reactive Form control.
+  this.postingForm
+    .get('officeMobileNo')
+    ?.setValue(value, { emitEvent: false });
+
+  this.postingForm
+    .get('officeMobileNo')
+    ?.markAsTouched();
+
+  this.postingForm
+    .get('officeMobileNo')
+    ?.updateValueAndValidity({ emitEvent: false });
+}
 
   private getValue(item: any, keys: string[]): any {
     for (const key of keys) {
@@ -312,6 +344,7 @@ export class UserPosting implements OnInit {
       selectedUserId
     ).subscribe({
       next: (response: any) => {
+        console.log("posting",response)
         const responseData = response?.data ?? response?.Data ?? [];
         const profile = Array.isArray(responseData)
           ? responseData[0]
