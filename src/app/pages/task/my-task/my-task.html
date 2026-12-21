@@ -1,7 +1,5 @@
-
 <div class="my-task-page">
 
-  <!-- Page Heading -->
   <header class="page-heading">
     <div class="heading-left">
       <div class="heading-icon">
@@ -25,7 +23,6 @@
     </button>
   </header>
 
-  <!-- Summary Cards -->
   <section class="summary-grid">
 
     <article class="summary-card card-blue">
@@ -38,23 +35,31 @@
       </div>
     </article>
 
-    <article class="summary-card card-cyan" *ngIf="canViewAssignedTasks">
+    <article
+      class="summary-card card-cyan"
+      *ngIf="canViewAssignedTasks">
+
       <div class="summary-icon">
         <mat-icon>assignment_ind</mat-icon>
       </div>
+
       <div class="summary-info">
         <strong>{{ assignedTasks }}</strong>
         <span>Assigned</span>
       </div>
     </article>
 
-    <article class="summary-card card-purple" *ngIf="canViewDelegatedTasks">
+    <article
+      class="summary-card card-purple"
+      *ngIf="canViewDelegatedTasks">
+
       <div class="summary-icon">
         <mat-icon>forward_to_inbox</mat-icon>
       </div>
+
       <div class="summary-info">
         <strong>{{ delegatedTasks }}</strong>
-        <span>Delegated</span>
+        <span>Delegated to Me</span>
       </div>
     </article>
 
@@ -62,6 +67,7 @@
       <div class="summary-icon">
         <mat-icon>pending_actions</mat-icon>
       </div>
+
       <div class="summary-info">
         <strong>{{ pendingTasks }}</strong>
         <span>Pending</span>
@@ -72,6 +78,7 @@
       <div class="summary-icon">
         <mat-icon>task_alt</mat-icon>
       </div>
+
       <div class="summary-info">
         <strong>{{ completedTasks }}</strong>
         <span>Completed</span>
@@ -87,7 +94,6 @@
     </div>
   }
 
-  <!-- Task Panel -->
   <section class="task-panel">
 
     <div class="panel-heading">
@@ -102,7 +108,6 @@
       </div>
     </div>
 
-    <!-- Tabs and Filters -->
     <div class="task-toolbar">
 
       <div class="task-tabs">
@@ -124,8 +129,8 @@
           [class.active]="activeTab === 'Delegated'"
           (click)="setTab('Delegated')">
 
-          <mat-icon>forward_to_inbox</mat-icon>
-          <span>Delegated</span>
+          <mat-icon>move_to_inbox</mat-icon>
+          <span>Delegated to Me</span>
           <b>{{ delegatedTasks }}</b>
         </button>
 
@@ -162,7 +167,6 @@
       </div>
     </div>
 
-    <!-- Loading -->
     @if (loading) {
 
       <div class="state-box">
@@ -172,7 +176,6 @@
 
     } @else if (filteredTasks.length === 0) {
 
-      <!-- Empty State -->
       <div class="state-box empty-state">
         <mat-icon>inventory_2</mat-icon>
         <strong>No Tasks Found</strong>
@@ -181,14 +184,15 @@
 
     } @else {
 
-      <!-- Task List -->
       <div class="task-list">
 
-        @for (task of pagedTasks; track task.type + '-' + task.id) {
+        @for (
+          task of pagedTasks;
+          track task.type + '-' + task.id
+        ) {
 
           <article class="task-row">
 
-            <!-- Task Information -->
             <div class="task-main">
 
               <div class="task-icon">
@@ -207,35 +211,82 @@
                   <span>{{ task.location }}</span>
                 </div>
 
-                @if (task.delegatedTo) {
-                  <div class="delegated-info">
-                    <mat-icon>forward_to_inbox</mat-icon>
-                    <span>Delegated to: {{ task.delegatedTo }}</span>
+                <!-- Assigned tab: Delegated recipient -->
+@if (task.type === 'Assigned' && task.delegatedTo) {
+  <div class="delegated-info">
+    <span class="delegated-icon">
+      <mat-icon>forward_to_inbox</mat-icon>
+    </span>
+
+    <span class="delegated-label">Delegated to</span>
+
+    <strong class="delegated-user">
+      {{ task.delegatedTo }}
+    </strong>
+  </div>
+}
+
+<!-- Delegated tab: Delegator name -->
+@if (task.type === 'Delegated') {
+  <div class="delegated-info received-delegation">
+    <span class="delegated-icon">
+      <mat-icon>move_to_inbox</mat-icon>
+    </span>
+
+    <span class="delegated-label">Delegated to you by</span>
+
+    <strong class="delegated-user">
+      {{ task.delegatedBy || task.assignedBy }}
+    </strong>
+  </div>
+}
+
+                <!-- Inline delegation remarks: no popup -->
+                @if (task.delegationRemarks) {
+                  <div class="delegation-remarks-card">
+                    <div class="remarks-card-heading">
+                      <mat-icon>chat</mat-icon>
+                      <strong>Delegation Remarks</strong>
+                    </div>
+
+                    <p
+                      class="remarks-card-text"
+                      [class.remarks-collapsed]="!isRemarksExpanded(task)">
+                      {{ task.delegationRemarks }}
+                    </p>
+
+                    @if (task.delegationRemarks.length > 160) {
+                      <button
+                        type="button"
+                        class="remarks-expand-btn"
+                        (click)="toggleRemarks(task)">
+                        {{ isRemarksExpanded(task) ? 'Show less' : 'Show more' }}
+                        <mat-icon>
+                          {{ isRemarksExpanded(task) ? 'expand_less' : 'expand_more' }}
+                        </mat-icon>
+                      </button>
+                    }
                   </div>
                 }
 
               </div>
             </div>
 
-            <!-- Assigned By -->
             <div class="task-column">
               <small>Assigned By</small>
               <strong>{{ task.assignedBy }}</strong>
             </div>
 
-            <!-- Created Date -->
             <div class="task-column">
-              <small>Created Date</small>
+              <small>Created / Delegated Date</small>
               <strong>{{ task.assignedDate }}</strong>
             </div>
 
-            <!-- Due Date -->
             <div class="task-column due-date">
               <small>Due Date</small>
               <strong>{{ task.dueDate }}</strong>
             </div>
 
-            <!-- Status -->
             <div class="task-status-column">
               <span
                 class="task-status"
@@ -244,8 +295,8 @@
               </span>
             </div>
 
-            <!-- Action -->
             <div class="task-action">
+
               <button
                 class="view-task-btn"
                 type="button"
@@ -253,8 +304,8 @@
 
                 <span>View Details</span>
                 <mat-icon>arrow_forward</mat-icon>
-
               </button>
+
               <button
                 *ngIf="canDelegateTask(task)"
                 class="delegate-task-btn"
@@ -263,122 +314,15 @@
 
                 <mat-icon>forward_to_inbox</mat-icon>
                 <span>Delegate</span>
-
               </button>
+
             </div>
 
           </article>
-
         }
 
       </div>
 
-      @if (showDelegationModal) {
-        <div
-          class="delegation-overlay"
-          (click)="closeDelegationModal()">
-
-          <section
-            class="delegation-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delegation-title"
-            (click)="$event.stopPropagation()">
-
-            <header class="delegation-header">
-              <div class="delegation-heading">
-                <mat-icon>group_add</mat-icon>
-                <h2 id="delegation-title">Delegate Task</h2>
-              </div>
-              <button
-                type="button"
-                class="delegation-close"
-                aria-label="Close dialog"
-                [disabled]="submittingDelegation"
-                (click)="closeDelegationModal()">
-                <mat-icon>close</mat-icon>
-              </button>
-            </header>
-
-            <div class="delegation-body">
-              @if (delegatingTask; as task) {
-                <div class="delegation-task-summary">
-                  <mat-icon>description</mat-icon>
-                  <div>
-                    <strong>Task Reference No.: {{ task.refNo }}</strong>
-                    <span>Subject: {{ task.title }}</span>
-                    <span>Scheme: {{ task.module }}</span>
-                  </div>
-                </div>
-              }
-
-              <label for="delegation-user">Select user to delegate <span>*</span></label>
-              <select
-                id="delegation-user"
-                name="delegationUser"
-                [(ngModel)]="selectedDelegationUserKey"
-                [disabled]="loadingDelegationUsers || submittingDelegation || !delegationUsers.length">
-                <option value="" disabled>Select a user</option>
-                @for (user of delegationUsers; track user.key) {
-                  <option [value]="user.key">
-                    {{ user.name }}{{ user.designation ? ' (' + user.designation + ')' : '' }}
-                  </option>
-                }
-              </select>
-
-              @if (loadingDelegationUsers) {
-                <div class="delegation-loading">
-                  <span class="loader"></span>
-                  Loading eligible users...
-                </div>
-              }
-
-              <label for="delegation-reason">Remarks <span class="optional">(Optional)</span></label>
-              <textarea
-                id="delegation-reason"
-                name="delegationReason"
-                [(ngModel)]="delegationReason"
-                maxlength="500"
-                rows="4"
-                [disabled]="submittingDelegation"
-                placeholder="Enter delegation remarks..."></textarea>
-              <div class="delegation-character-count">
-                {{ delegationReason.length }} / 500
-              </div>
-
-              @if (delegationError) {
-                <div class="delegation-error" role="alert">
-                  <mat-icon>error_outline</mat-icon>
-                  <span>{{ delegationError }}</span>
-                </div>
-              }
-            </div>
-
-            <footer class="delegation-footer">
-              <button
-                type="button"
-                class="delegation-cancel"
-                [disabled]="submittingDelegation"
-                (click)="closeDelegationModal()">
-                Cancel
-              </button>
-              <button
-                type="button"
-                class="delegation-submit"
-                [disabled]="loadingDelegationUsers || submittingDelegation || !selectedDelegationUser"
-                (click)="submitDelegation()">
-                <mat-icon [class.spin]="submittingDelegation">
-                  {{ submittingDelegation ? 'sync' : 'send' }}
-                </mat-icon>
-                {{ submittingDelegation ? 'Delegating...' : 'Delegate Now' }}
-              </button>
-            </footer>
-
-          </section>
-        </div>
-      }
-
-      <!-- Pagination -->
       <footer class="task-footer">
 
         <span class="showing-text">
@@ -401,5 +345,148 @@
     }
 
   </section>
+
+  @if (showDelegationModal) {
+
+    <div
+      class="delegation-overlay"
+      (click)="closeDelegationModal()">
+
+      <section
+        class="delegation-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delegation-title"
+        (click)="$event.stopPropagation()">
+
+        <header class="delegation-header">
+
+          <div class="delegation-heading">
+            <mat-icon>group_add</mat-icon>
+            <h2 id="delegation-title">Delegate Task</h2>
+          </div>
+
+          <button
+            type="button"
+            class="delegation-close"
+            aria-label="Close dialog"
+            [disabled]="submittingDelegation"
+            (click)="closeDelegationModal()">
+
+            <mat-icon>close</mat-icon>
+          </button>
+
+        </header>
+
+        <div class="delegation-body">
+
+          @if (delegatingTask; as task) {
+
+            <div class="delegation-task-summary">
+              <mat-icon>description</mat-icon>
+
+              <div>
+                <strong>Task Reference No.: {{ task.refNo }}</strong>
+                <span>Subject: {{ task.title }}</span>
+                <span>Scheme: {{ task.module }}</span>
+              </div>
+            </div>
+
+          }
+
+          <label for="delegation-user">
+            Select user to delegate <span>*</span>
+          </label>
+
+          <select
+            id="delegation-user"
+            name="delegationUser"
+            [(ngModel)]="selectedDelegationUserKey"
+            [disabled]="
+              loadingDelegationUsers ||
+              submittingDelegation ||
+              !delegationUsers.length
+            ">
+
+            <option value="" disabled>Select a user</option>
+
+            @for (user of delegationUsers; track user.key) {
+              <option [value]="user.key">
+                {{ user.name }}
+                {{ user.designation ? ' (' + user.designation + ')' : '' }}
+              </option>
+            }
+
+          </select>
+
+          @if (loadingDelegationUsers) {
+            <div class="delegation-loading">
+              <span class="loader"></span>
+              Loading eligible users...
+            </div>
+          }
+
+          <label for="delegation-reason">
+            Remarks <span class="optional">(Optional)</span>
+          </label>
+
+          <textarea
+            id="delegation-reason"
+            name="delegationReason"
+            [(ngModel)]="delegationReason"
+            maxlength="500"
+            rows="4"
+            [disabled]="submittingDelegation"
+            placeholder="Enter delegation remarks...">
+          </textarea>
+
+          <div class="delegation-character-count">
+            {{ delegationReason.length }} / 500
+          </div>
+
+          @if (delegationError) {
+            <div class="delegation-error" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ delegationError }}</span>
+            </div>
+          }
+
+        </div>
+
+        <footer class="delegation-footer">
+
+          <button
+            type="button"
+            class="delegation-cancel"
+            [disabled]="submittingDelegation"
+            (click)="closeDelegationModal()">
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="delegation-submit"
+            [disabled]="
+              loadingDelegationUsers ||
+              submittingDelegation ||
+              !selectedDelegationUser
+            "
+            (click)="submitDelegation()">
+
+            <mat-icon [class.spin]="submittingDelegation">
+              {{ submittingDelegation ? 'sync' : 'send' }}
+            </mat-icon>
+
+            {{ submittingDelegation ? 'Delegating...' : 'Delegate Now' }}
+
+          </button>
+
+        </footer>
+
+      </section>
+
+    </div>
+
+  }
 
 </div>

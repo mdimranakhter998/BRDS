@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -39,6 +38,8 @@ interface MyTaskRow {
   type: 'Assigned' | 'Delegated';
   icon: string;
   delegatedTo: string;
+  delegatedBy: string;
+  delegationRemarks: string;
   task: TaskRow;
 }
 
@@ -91,16 +92,25 @@ export class MyTask implements OnInit {
   pageSizeOptions = [5, 10, 25, 50];
 
   tasks: MyTaskRow[] = [];
+
   showDelegationModal = false;
   loadingDelegationUsers = false;
   submittingDelegation = false;
+
   delegationUsers: DelegationUserOption[] = [];
   selectedDelegationUserKey = '';
   delegationReason = '';
   delegationError = '';
+
+  // Keeps expanded remarks state per task card.
+  expandedRemarks = new Set<string>();
+
   delegatingTask: MyTaskRow | null = null;
+
   private delegationAssignmentId: number | null = null;
-  private readonly delegatedToByTask = new Map<string, string>();
+
+  private readonly delegatedToByTask =
+    new Map<string, string>();
 
   get canViewAssignedTasks(): boolean {
     return this.auth.hasPermission('MY_TASK_VIEW');
@@ -127,16 +137,23 @@ export class MyTask implements OnInit {
     };
 
     const taskListState = restoredState.taskListState;
+
     if (
       taskListState &&
-      (taskListState.activeTab === 'Assigned' ||
-        taskListState.activeTab === 'Delegated')
+      (
+        taskListState.activeTab === 'Assigned' ||
+        taskListState.activeTab === 'Delegated'
+      )
     ) {
       this.activeTab = taskListState.activeTab;
       this.searchText = taskListState.searchText ?? '';
-      this.selectedStatus = taskListState.selectedStatus ?? 'All Status';
+      this.selectedStatus =
+        taskListState.selectedStatus ?? 'All Status';
 
-      this.pageIndex = Math.max(0, taskListState.pageIndex ?? 0);
+      this.pageIndex = Math.max(
+        0,
+        taskListState.pageIndex ?? 0
+      );
 
       this.pageSize = [5, 10, 25, 50].includes(
         taskListState.pageSize ?? 0
@@ -150,7 +167,9 @@ export class MyTask implements OnInit {
         ? !this.canViewAssignedTasks
         : !this.canViewDelegatedTasks
     ) {
-      this.activeTab = this.canViewAssignedTasks ? 'Assigned' : 'Delegated';
+      this.activeTab = this.canViewAssignedTasks
+        ? 'Assigned'
+        : 'Delegated';
     }
 
     this.loadTasks();
@@ -207,7 +226,10 @@ export class MyTask implements OnInit {
               ? [data]
               : data;
 
-          const rows = toTaskRows(taskData, { allowJsonStrings: false });
+          const rows = toTaskRows(
+            taskData,
+            { allowJsonStrings: false }
+          );
 
           this.tasks = rows.flatMap(task =>
             this.toMyTaskRows(task)
@@ -248,15 +270,61 @@ export class MyTask implements OnInit {
 
     const rows: MyTaskRow[] = [];
 
-    if (this.canViewAssignedTasks && (task.Assignments ?? []).length > 0) {
+    const userId = String(
+      this.auth.user()?.UserId ?? ''
+    );
+
+    const posting = this.auth.currentPosting();
+
+    const userPostingId = String(
+      posting?.UserPostingId ?? posting?.Id ?? ''
+    );
+
+    const myAssignments = (
+      task.Assignments ?? []
+    ).filter(assignment =>
+      String(assignment.AssignedUserId ?? '') === userId &&
+      String(assignment.AssignedUserPostingId ?? '') === userPostingId
+    );
+
+    if (
+      this.canViewAssignedTasks &&
+      myAssignments.length > 0
+    ) {
       rows.push(
-        this.toMyTaskRow(task, 'Assigned', task.Assignments)
+        this.toMyTaskRow(
+          task,
+          'Assigned',
+          myAssignments
+        )
       );
     }
 
-    if (this.canViewDelegatedTasks && (task.Delegations ?? []).length > 0) {
+    const myDelegations = (
+      task.Delegations ?? []
+    ).filter(item => {
+
+      const delegation = item as any;
+
+      return (
+        String(delegation.DelegatedToUserId ?? '') === userId &&
+        String(delegation.DelegatedUserPostingId ?? '') === userPostingId &&
+        String(
+          delegation.IsDelegatedToUser ?? 'N'
+        ).trim().toUpperCase() === 'Y'
+      );
+    });
+
+    if (
+      this.canViewDelegatedTasks &&
+      myDelegations.length > 0
+    ) {
       rows.push(
-        this.toMyTaskRow(task, 'Delegated', task.Delegations)
+        this.toMyTaskRow(
+          task,
+          'Delegated',
+          myDelegations
+        )
       );
     }
 
@@ -292,10 +360,67 @@ export class MyTask implements OnInit {
         ? 'GPS Location'
         : 'Not specified';
 
+    const detail = assignments[0] as any;
+
+    const currentUserId = String(
+      this.auth.user()?.UserId ?? ''
+    );
+
+    const currentPostingId = String(
+      this.auth.currentPosting()?.UserPostingId ??
+      this.auth.currentPosting()?.Id ??
+      ''
+    );
+
+    // Current user's delegation record.
+    // Is record se Assigned tab mein recipient aur remarks milenge.
+    const myDelegation = type === 'Assigned'
+      ? (task.Delegations ?? []).find(item => {
+          const delegation = item as any;
+
+          return (
+            String(delegation.AssignedUserId ?? '') === currentUserId &&
+            String(delegation.AssignedUserPostingId ?? '') === currentPostingId &&
+            String(delegation.IsDelegatedToUser ?? 'N')
+              .trim().toUpperCase() === 'Y'
+          );
+        }) as any
+      : null;
+
+    const delegatedTo = type === 'Assigned'
+      ? [...new Set(
+          (task.Delegations ?? [])
+            .filter(item => {
+              const delegation = item as any;
+
+              return (
+                String(delegation.AssignedUserId ?? '') === currentUserId &&
+                String(delegation.AssignedUserPostingId ?? '') === currentPostingId &&
+                String(delegation.IsDelegatedToUser ?? 'N')
+                  .trim().toUpperCase() === 'Y'
+              );
+            })
+            .map(item =>
+              String(
+                (item as any).DelegatedToUserName ?? ''
+              ).trim()
+            )
+            .filter(Boolean)
+        )].join(', ') ||
+        this.delegatedToByTask.get(String(task.TaskId)) ||
+        ''
+      : '';
+
     return {
       id: task.TaskId,
-      refNo: task.TaskRefNo || `TASK-${task.TaskId}`,
-      title: task.Subject || 'Untitled Task',
+
+      refNo:
+        task.TaskRefNo ||
+        `TASK-${task.TaskId}`,
+
+      title:
+        task.Subject ||
+        'Untitled Task',
 
       module:
         task.SchemeName ||
@@ -304,9 +429,15 @@ export class MyTask implements OnInit {
 
       location: locationText,
 
-      assignedBy: task.UserName || 'Super Admin',
+      assignedBy: type === 'Delegated'
+        ? detail?.AssignedUserName || 'Not available'
+        : task.UserName || 'Super Admin',
 
-      assignedDate: this.formatDate(task.Created_On),
+      assignedDate: this.formatDate(
+        type === 'Delegated'
+          ? detail?.DelegatedOn || task.Created_On
+          : task.Created_On
+      ),
 
       dueDate: this.calculateDueDate(
         task.Created_On,
@@ -317,40 +448,49 @@ export class MyTask implements OnInit {
 
       type,
 
-      icon:
-        type === 'Delegated'
-          ? 'forward_to_inbox'
-          : 'assignment_ind',
+      icon: type === 'Delegated'
+        ? 'move_to_inbox'
+        : 'assignment_ind',
 
-      delegatedTo:
-        [...new Set(
-          (task.Delegations ?? [])
-            .map(item => String(
-              item.DelegatedToUserName ?? item.AssignedUserName ?? ''
-            ).trim())
-            .filter(Boolean)
-        )].join(', ') ||
-        this.delegatedToByTask.get(String(task.TaskId)) ||
-        '',
+      delegatedTo,
+
+      delegatedBy: type === 'Delegated'
+        ? detail?.AssignedUserName || ''
+        : '',
+
+      // Assigned tab: remarks from current user's delegation.
+      // Delegated tab: remarks from the delegation received.
+      delegationRemarks: type === 'Delegated'
+        ? String(detail?.DelegatedRemarks ?? '').trim()
+        : String(myDelegation?.DelegatedRemarks ?? '').trim(),
 
       task
     };
   }
 
   canDelegateTask(task: MyTaskRow): boolean {
+
     const assignment = this.getCurrentAssignment(task);
 
     return this.canDelegateTasks &&
       task.type === 'Assigned' &&
       Boolean(assignment) &&
-      String(assignment?.IsDelegatedToUser ?? 'N').trim().toUpperCase() === 'N' &&
+      String(
+        assignment?.IsDelegatedToUser ?? 'N'
+      ).trim().toUpperCase() === 'N' &&
       !this.delegatedToByTask.has(String(task.task.TaskId));
   }
 
-  private getCurrentAssignment(task: MyTaskRow): TaskAssignment | undefined {
+  private getCurrentAssignment(
+    task: MyTaskRow
+  ): TaskAssignment | undefined {
+
     const userId = this.auth.user()?.UserId;
+
     const posting = this.auth.currentPosting();
-    const userPostingId = posting?.UserPostingId ?? posting?.Id;
+
+    const userPostingId =
+      posting?.UserPostingId ?? posting?.Id;
 
     if (
       userId === null ||
@@ -368,14 +508,18 @@ export class MyTask implements OnInit {
   }
 
   openDelegationModal(task: MyTaskRow): void {
+
     if (!this.canDelegateTask(task)) {
       return;
     }
 
     const userId = this.auth.user()?.UserId;
+
     const posting = this.auth.currentPosting();
-    const userPostingId = posting?.UserPostingId ?? posting?.Id;
-  
+
+    const userPostingId =
+      posting?.UserPostingId ?? posting?.Id;
+
     if (
       userId === null ||
       userId === undefined ||
@@ -386,18 +530,24 @@ export class MyTask implements OnInit {
     ) {
       this.delegationError =
         'Your user or posting details are not available. Please login again.';
+
       this.showDelegationModal = true;
       return;
     }
 
     const assignment = this.getCurrentAssignment(task);
-    const assignmentId = Number(assignment?.TaskAssignmentId);
+
+    const assignmentId = Number(
+      assignment?.TaskAssignmentId
+    );
 
     this.delegatingTask = task;
+
     this.delegationAssignmentId =
       Number.isSafeInteger(assignmentId) && assignmentId > 0
         ? assignmentId
         : null;
+
     this.delegationUsers = [];
     this.selectedDelegationUserKey = '';
     this.delegationReason = '';
@@ -410,15 +560,22 @@ export class MyTask implements OnInit {
       return;
     }
 
+    const currentAssignmentId =
+      this.delegationAssignmentId;
+
     this.loadingDelegationUsers = true;
-    this.master.getDelegationUsers({
-      userId,
-      userPostingId
-    }).subscribe({
+    this.cdr.markForCheck();
+
+    this.master.getDelegationUsers(
+      currentAssignmentId
+    ).subscribe({
+
       next: response => {
         try {
+
           const validResponse = ensureOk(response);
           const data: any = validResponse.data;
+
           const candidates = Array.isArray(data)
             ? data
             : data?.Users ??
@@ -432,34 +589,47 @@ export class MyTask implements OnInit {
           this.delegationUsers = Array.isArray(candidates)
             ? candidates
                 .map(item => this.toDelegationUser(item))
-                .filter((user): user is DelegationUserOption => user !== null)
+                .filter(
+                  (user): user is DelegationUserOption =>
+                    user !== null
+                )
             : [];
 
           if (!this.delegationUsers.length) {
             this.delegationError =
               'No eligible users are available for delegation.';
           }
+
         } catch (error) {
-          this.delegationError = error instanceof Error
-            ? error.message
-            : 'Unable to load users for delegation.';
+
+          this.delegationError =
+            error instanceof Error
+              ? error.message
+              : 'Unable to load users for delegation.';
         }
 
         this.loadingDelegationUsers = false;
         this.cdr.markForCheck();
       },
+
       error: error => {
+
         this.loadingDelegationUsers = false;
+
         this.delegationError =
           error?.error?.message ||
           error?.message ||
           'Unable to load users for delegation.';
+
         this.cdr.markForCheck();
       }
     });
   }
 
-  private toDelegationUser(item: any): DelegationUserOption | null {
+  private toDelegationUser(
+    item: any
+  ): DelegationUserOption | null {
+
     const userId = String(
       item?.userId ??
       item?.UserId ??
@@ -468,6 +638,7 @@ export class MyTask implements OnInit {
       item?.DelegatedUserId ??
       ''
     ).trim();
+
     const userPostingId = String(
       item?.userPostingId ??
       item?.UserPostingId ??
@@ -476,6 +647,7 @@ export class MyTask implements OnInit {
       item?.DelegatedUserPostingId ??
       ''
     ).trim();
+
     const name = String(
       item?.userName ??
       item?.UserName ??
@@ -484,14 +656,18 @@ export class MyTask implements OnInit {
       item?.Name ??
       ''
     ).trim();
+
     const designationValue =
       item?.designationName ??
       item?.DesignationName ??
       item?.designation ??
       item?.Designation;
+
     const designation = String(
       typeof designationValue === 'object'
-        ? designationValue?.Name ?? designationValue?.name ?? ''
+        ? designationValue?.Name ??
+          designationValue?.name ??
+          ''
         : designationValue ?? ''
     ).trim();
 
@@ -509,6 +685,7 @@ export class MyTask implements OnInit {
   }
 
   closeDelegationModal(): void {
+
     if (this.submittingDelegation) {
       return;
     }
@@ -523,7 +700,9 @@ export class MyTask implements OnInit {
   }
 
   submitDelegation(): void {
+
     const task = this.delegatingTask;
+
     const recipient = this.selectedDelegationUser;
 
     if (
@@ -541,25 +720,35 @@ export class MyTask implements OnInit {
 
     this.master.delegateTask({
       assignmentId: this.delegationAssignmentId,
-      delegatedUserId: recipient.userId,
-      delegationReason: this.delegationReason.trim(),
-      delegatedUserPostingId: recipient.userPostingId
+      delegatedToUserId: recipient.userId,
+      delegatedUserPostingId: recipient.userPostingId,
+      delegatedRemarks: this.delegationReason.trim()
     }).subscribe({
+
       next: response => {
+
         this.submittingDelegation = false;
 
         try {
+
           const validResponse = ensureOk(response);
+
           if (validResponse.statuscode !== '200') {
             this.delegationError =
-              validResponse.message || 'Unable to delegate this task.';
+              validResponse.message ||
+              'Unable to delegate this task.';
+
             this.cdr.markForCheck();
             return;
           }
+
         } catch (error) {
-          this.delegationError = error instanceof Error
-            ? error.message
-            : 'Unable to delegate this task.';
+
+          this.delegationError =
+            error instanceof Error
+              ? error.message
+              : 'Unable to delegate this task.';
+
           this.cdr.markForCheck();
           return;
         }
@@ -567,29 +756,58 @@ export class MyTask implements OnInit {
         const recipientName = recipient.designation
           ? `${recipient.name} (${recipient.designation})`
           : recipient.name;
+
         this.delegatedToByTask.set(
           String(task.task.TaskId),
           recipientName
         );
+
         this.closeDelegationModal();
+
         this.loadTasks(true);
+
         this.cdr.markForCheck();
 
         void Swal.fire({
           icon: 'success',
           title: 'Task Delegated',
-          text: `Task delegated to ${recipientName}.`
+          text: `Task delegated to ${recipientName}.`,
+          confirmButtonColor: '#0875c9'
         });
       },
+
       error: error => {
+
         this.submittingDelegation = false;
+
         this.delegationError =
           error?.error?.message ||
           error?.message ||
           'Unable to delegate this task.';
+
         this.cdr.markForCheck();
       }
     });
+  }
+
+  getRemarksKey(task: MyTaskRow): string {
+    return `${task.type}-${task.id}`;
+  }
+
+  isRemarksExpanded(task: MyTaskRow): boolean {
+    return this.expandedRemarks.has(this.getRemarksKey(task));
+  }
+
+  toggleRemarks(task: MyTaskRow): void {
+    const key = this.getRemarksKey(task);
+
+    if (this.expandedRemarks.has(key)) {
+      this.expandedRemarks.delete(key);
+    } else {
+      this.expandedRemarks.add(key);
+    }
+
+    this.cdr.markForCheck();
   }
 
   private hasGpsLocation(locations: any[]): boolean {
@@ -600,7 +818,10 @@ export class MyTask implements OnInit {
     );
   }
 
-  private isValidCoordinate(lat: any, lng: any): boolean {
+  private isValidCoordinate(
+    lat: any,
+    lng: any
+  ): boolean {
 
     const latitude = Number(lat);
     const longitude = Number(lng);
@@ -659,7 +880,10 @@ export class MyTask implements OnInit {
         task.title.toLowerCase().includes(search) ||
         task.refNo.toLowerCase().includes(search) ||
         task.module.toLowerCase().includes(search) ||
-        task.location.toLowerCase().includes(search);
+        task.location.toLowerCase().includes(search) ||
+        task.assignedBy.toLowerCase().includes(search) ||
+        task.delegatedTo.toLowerCase().includes(search) ||
+        task.delegationRemarks.toLowerCase().includes(search);
 
       const matchesStatus =
         this.selectedStatus === 'All Status' ||
@@ -684,29 +908,33 @@ export class MyTask implements OnInit {
   }
 
   get assignedTasks(): number {
-    return this.tasks.filter(t => t.type === 'Assigned').length;
+    return this.tasks.filter(
+      task => task.type === 'Assigned'
+    ).length;
   }
 
   get delegatedTasks(): number {
-    return this.tasks.filter(t => t.type === 'Delegated').length;
+    return this.tasks.filter(
+      task => task.type === 'Delegated'
+    ).length;
   }
 
   get pendingTasks(): number {
-    return this.tasks.filter(t =>
-      t.status === 'Pending' ||
-      t.status === 'Assigned'
+    return this.tasks.filter(task =>
+      task.status === 'Pending' ||
+      task.status === 'Assigned'
     ).length;
   }
 
   get completedTasks(): number {
-    return this.tasks.filter(t =>
-      t.status === 'Completed'
+    return this.tasks.filter(
+      task => task.status === 'Completed'
     ).length;
   }
 
   get inProgressTasks(): number {
-    return this.tasks.filter(t =>
-      t.status === 'In Progress'
+    return this.tasks.filter(
+      task => task.status === 'In Progress'
     ).length;
   }
 
@@ -726,6 +954,7 @@ export class MyTask implements OnInit {
   }
 
   setTab(tab: 'Assigned' | 'Delegated'): void {
+
     if (
       tab === 'Assigned'
         ? !this.canViewAssignedTasks
@@ -745,12 +974,12 @@ export class MyTask implements OnInit {
   }
 
   onPageChange(event: PageEvent): void {
-
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
   }
 
   viewDetails(task: MyTaskRow): void {
+
     if (
       task.type === 'Assigned'
         ? !this.canViewAssignedTasks
@@ -767,6 +996,8 @@ export class MyTask implements OnInit {
           task: task.task,
           taskType: task.type,
           delegatedTo: task.delegatedTo,
+          delegatedBy: task.delegatedBy,
+          delegationRemarks: task.delegationRemarks,
 
           taskListState: {
             activeTab: this.activeTab,
@@ -810,7 +1041,11 @@ export class MyTask implements OnInit {
     durationInDays: number | null
   ): string {
 
-    if (!createdOn || !durationInDays || durationInDays < 1) {
+    if (
+      !createdOn ||
+      !durationInDays ||
+      durationInDays < 1
+    ) {
       return 'Not set';
     }
 
@@ -820,7 +1055,9 @@ export class MyTask implements OnInit {
       return 'Not set';
     }
 
-    dueDate.setDate(dueDate.getDate() + durationInDays - 1);
+    dueDate.setDate(
+      dueDate.getDate() + durationInDays - 1
+    );
 
     return this.formatDate(dueDate);
   }
