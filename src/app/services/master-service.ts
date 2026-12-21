@@ -575,22 +575,90 @@ private encryptValue(value: any): any {
     );
   }
 
+// addProfilePosting(
+//   payload: AddProfilePostingRequest[]
+// ): Observable<ApiResponse<any>> {
+
+//   return this.http.post<ApiResponse<any>>(
+//     `${this.apiUrl}/User/AddProfilePosting`,
+//     payload,
+//     {
+//       headers: this.getHeaders()
+//     }
+//   ).pipe(
+//     catchError(err =>
+//       throwError(() => err)
+//     )
+//   );
+// }
+
 addProfilePosting(
   payload: AddProfilePostingRequest[]
 ): Observable<ApiResponse<any>> {
 
+  // Encrypt every field that the API decrypts.
+  // Action_IP will remain plain text as per backend code.
+  const requestPayload = payload.map(item => ({
+    userId: this.auth.encrypt(String(item.userId ?? '')),
+
+    designationId: this.auth.encrypt(
+      String(item.designationId ?? '')
+    ),
+
+    districtCode: this.auth.encrypt(
+      String(item.districtCode ?? '')
+    ),
+
+    blockCode: this.auth.encrypt(
+      String(item.blockCode ?? '')
+    ),
+
+    panchayatCode: this.auth.encrypt(
+      String(item.panchayatCode ?? '')
+    ),
+
+    officeMobileNo: this.auth.encrypt(
+      String(item.officeMobileNo ?? '')
+    ),
+
+    officeEmail: this.auth.encrypt(
+      String(item.officeEmail ?? '')
+    ),
+
+    isPrimaryPosting: this.auth.encrypt(
+      String(item.isPrimaryPosting ?? '')
+    ),
+
+    action_ById: this.auth.encrypt(
+      String(item.action_ById ?? '')
+    ),
+
+    // Backend explicitly keeps Action_IP plain.
+    action_IP: item.action_IP ?? '',
+
+    action_AppType: this.auth.encrypt(
+      String(item.action_AppType ?? '')
+    ),
+
+    action_BrowserType: this.auth.encrypt(
+      String(item.action_BrowserType ?? '')
+    )
+  }));
+
   return this.http.post<ApiResponse<any>>(
     `${this.apiUrl}/User/AddProfilePosting`,
-    payload,
+    requestPayload,
     {
       headers: this.getHeaders()
     }
   ).pipe(
+    map(response => this.decryptResponse<any>(response)),
     catchError(err =>
-      throwError(() => err)
+      throwError(() => this.auth.decryptError(err))
     )
   );
 }
+
  updateUserPostingStatus(payload: {
   postingId: string;
   isActive: string;

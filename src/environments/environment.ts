@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://10.133.20.219:8088/api'
+   apiUrl: 'http://10.76.133.241/brds/api'
 };
