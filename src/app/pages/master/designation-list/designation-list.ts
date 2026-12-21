@@ -1,17 +1,18 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgSelectModule } from '@ng-select/ng-select';
 import { finalize, tap } from 'rxjs';
 import Swal from 'sweetalert2';
 import { MasterTable, MasterColumn } from '../../../components/master-table/master-table';
 import { ListState } from '../../../components/master-table/list-state';
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
-import { Designation } from '../../../models/master';
+import { Designation, ProfileType } from '../../../models/master';
 import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-designation-list',
-  imports: [ReactiveFormsModule, MasterTable],
+  imports: [ReactiveFormsModule, NgSelectModule, MasterTable],
   styleUrls: ['../../../components/user/user.css'],
   template: `
     @if (!showForm()) {
@@ -74,6 +75,21 @@ import { ActivatedRoute } from '@angular/router';
                   <div class="invalid-feedback">Please enter designation.</div>
                 </div>
 
+                <div class="col-12 col-md-6 col-lg-4">
+                  <label>Profile Type <span>*</span></label>
+                  <ng-select
+                    [items]="profileTypes.rows()"
+                    bindLabel="Name"
+                    bindValue="Id"
+                    formControlName="userType"
+                    placeholder="Select Profile Type"
+                    [loading]="profileTypes.loading()">
+                  </ng-select>
+                  @if (f.userType.touched && f.userType.invalid) {
+                    <div class="invalid-feedback d-block">Please select profile type.</div>
+                  }
+                </div>
+
               </div>
             </section>
 
@@ -109,17 +125,24 @@ export class DesignationList {
   private route = inject(ActivatedRoute);
 
   readonly list = new ListState<Designation>();
+  readonly profileTypes = new ListState<ProfileType>();
 
   readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly editing = signal<Designation | null>(null);
 
   readonly form = inject(FormBuilder).group({
-    name: ['', [Validators.required, Validators.pattern(/\S/)]]
+    name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    userType: [null as number | null, Validators.required]
   });
 
   readonly columns: MasterColumn[] = [
     { key: 'Name', label: 'Designation' },
+    {
+      key: 'UserTypeId',
+      label: 'Profile Type',
+      format: row => this.profileTypes.rows().find(t => t.Id === (row as Designation).UserTypeId)?.Name ?? ''
+    },
     { key: 'Created_On', label: 'Created On', type: 'date' },
     { key: 'IsActive', label: 'Status', type: 'status' }
   ];
@@ -142,6 +165,7 @@ export class DesignationList {
 
   constructor() {
     this.loadList();
+    this.profileTypes.load(this.master.getProfileTypeList());
 
     if (this.route.snapshot.data['mode'] === 'create') {
       this.openCreate();
@@ -165,7 +189,7 @@ export class DesignationList {
 
     const designation = row as Designation;
     this.editing.set(designation);
-    this.form.reset({ name: designation.Name });
+    this.form.reset({ name: designation.Name, userType: designation.UserTypeId ?? null });
     this.showForm.set(true);
   }
 
@@ -188,14 +212,16 @@ export class DesignationList {
       return;
     }
 
-    const { name } = this.form.getRawValue();
+    const { name, userType } = this.form.getRawValue();
     const editing = this.editing();
 
     const payload = {
       action: editing ? 'B' : 'A',
       id: editing ? String(editing.Id) : '0',
       deptId: this.auth.deptId,
-      name: (name ?? '').trim()
+      userTypeId: String(userType),
+      name: (name ?? '').trim(),
+      action_AppType: 'W'
     };
 
     this.saving.set(true);
@@ -262,7 +288,7 @@ export class DesignationList {
         return;
       }
 
-      const payload = { action: 'C', id: String(designation.Id), deptId: this.auth.deptId };
+      const payload = { action: 'C', id: String(designation.Id), deptId: this.auth.deptId, action_AppType: 'W' };
       console.log('ManageDesignation request:', payload);
 
       this.master.manageDesignation(payload).subscribe({

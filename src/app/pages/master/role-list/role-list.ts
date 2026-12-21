@@ -90,6 +90,15 @@ import { ActivatedRoute } from '@angular/router';
                   }
                 </div>
 
+                <div class="col-12 col-md-12 col-lg-4">
+                  <label>Description</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="description"
+                    placeholder="Enter description (optional)">
+                </div>
+
                 @if (editing()?.ProfileTypeId == null && editing()) {
                   <div class="col-12">
                     <div class="validation-note">
@@ -141,7 +150,8 @@ export class RoleList {
 
   readonly form = inject(FormBuilder).group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
-    profileType: [null as number | null, Validators.required]
+    profileType: [null as number | null, Validators.required],
+    description: ['']
   });
 
   readonly columns: MasterColumn[] = [
@@ -194,7 +204,7 @@ export class RoleList {
 
     const role = row as Role;
     this.editing.set(role);
-    this.form.reset({ name: role.Name, profileType: role.ProfileTypeId ?? null });
+    this.form.reset({ name: role.Name, profileType: role.ProfileTypeId ?? null, description: role.Description ?? '' });
     this.showForm.set(true);
   }
 
@@ -217,7 +227,7 @@ export class RoleList {
       return;
     }
 
-    const { name, profileType } = this.form.getRawValue();
+    const { name, profileType, description } = this.form.getRawValue();
     const editing = this.editing();
 
     const payload = {
@@ -225,7 +235,9 @@ export class RoleList {
       id: editing ? String(editing.Id) : '0',
       deptId: this.auth.deptId,
       name: (name ?? '').trim(),
-      profileTypeId: String(profileType)
+      description: (description ?? '').trim(),
+      profileTypeId: String(profileType),
+      action_AppType: 'W'
     };
 
     this.saving.set(true);
@@ -292,7 +304,7 @@ export class RoleList {
         return;
       }
 
-      const payload = { action: 'C', id: String(role.Id), deptId: this.auth.deptId };
+      const payload = { action: 'C', id: String(role.Id), deptId: this.auth.deptId, action_AppType: 'W' };
       console.log('ManageRole request:', payload);
 
       this.master.manageRole(payload).subscribe({
