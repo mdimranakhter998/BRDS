@@ -11,7 +11,7 @@
 }
 
 /* =========================================
-   MATERIAL ICON FONT FIX
+   MATERIAL ICON FONT
 ========================================= */
 
 .my-task-page mat-icon,
@@ -43,6 +43,9 @@
   min-height: calc(100vh - 70px);
   padding: 16px;
   background: #f3f6fa;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 /* =========================================
@@ -84,7 +87,7 @@
   margin: 0;
   color: #173d61;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -105,6 +108,7 @@
   background: #fff;
   border: 1px solid #d9e4ee;
   border-radius: 7px;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -217,14 +221,14 @@
   color: #193e63;
   font-size: 22px;
   line-height: 1.1;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .summary-info span {
   display: block;
   color: #718397;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* =========================================
@@ -282,7 +286,7 @@
   margin: 3px 0;
   color: #173e64;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -299,7 +303,7 @@
   background: #edf5ff;
   border-radius: 20px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -335,7 +339,7 @@
   border-radius: 6px;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: all .2s ease;
 }
@@ -359,7 +363,7 @@
   background: #edf3f8;
   border-radius: 20px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 
@@ -499,6 +503,7 @@
 
 .task-content {
   min-width: 0;
+  width: 100%;
 }
 
 .task-content h3 {
@@ -506,7 +511,7 @@
   color: #244866;
   font-size: 14px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -529,20 +534,105 @@
   border-radius: 50%;
 }
 
+/* =========================================
+   PROFESSIONAL DELEGATION BADGE
+========================================= */
+
 .delegated-info {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 5px;
-  color: #17815c;
-  font-size: 12px;
-  font-weight: 700;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 5px 9px;
+  color: #176b4b;
+  background: #eaf7f1;
+  border: 1px solid #c6e8d7;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
-.delegated-info mat-icon {
+.delegated-info .delegated-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  color: #168052;
+  background: #d1f0df;
+  border-radius: 4px;
+}
+
+.delegated-info .delegated-icon mat-icon {
   width: 14px;
   height: 14px;
   font-size: 14px;
+}
+
+.delegated-info .delegated-label {
+  color: #527565;
+  font-weight: 500;
+}
+
+.delegated-info .delegated-user {
+  color: #126b48;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Received delegation - Purple variation */
+
+.received-delegation {
+  color: #65449a;
+  background: #f3effb;
+  border-color: #ded3f2;
+}
+
+.received-delegation .delegated-icon {
+  color: #7652ad;
+  background: #e8def8;
+}
+
+.received-delegation .delegated-icon mat-icon,
+.received-delegation .delegated-user {
+  color: #65449a;
+}
+
+.received-delegation .delegated-label {
+  color: #78668f;
+}
+
+/* =========================================
+   DELEGATION REMARKS PREVIEW
+========================================= */
+
+.delegation-remarks-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 5px;
+  color: #718399;
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.delegation-remarks-preview mat-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  color: #0875c9;
+  flex-shrink: 0;
+}
+
+.delegation-remarks-preview strong {
+  color: #174b70;
+  font-weight: 600;
 }
 
 /* Task Columns */
@@ -560,23 +650,25 @@
 
 .task-column small {
   color: #8a9aa8;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
 }
 
 .task-column strong {
   color: #38536b;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .task-column.due-date strong {
   color: #c54b4b;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-/* Status */
+/* =========================================
+   STATUS
+========================================= */
 
 .task-status-column {
   display: flex;
@@ -589,8 +681,8 @@
   justify-content: center;
   padding: 5px 9px;
   border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -610,7 +702,9 @@
   background: #e5f6ed;
 }
 
-/* View Details */
+/* =========================================
+   TASK ACTION BUTTONS
+========================================= */
 
 .task-action {
   display: flex;
@@ -632,7 +726,7 @@
   border-radius: 6px;
   font-family: inherit;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: all .2s ease;
@@ -699,6 +793,7 @@
   color: #718397;
   text-align: center;
   font-size: 13px;
+  font-weight: 400;
 }
 
 .state-box > mat-icon {
@@ -711,7 +806,7 @@
 .state-box strong {
   color: #355675;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .state-box span {
@@ -745,249 +840,258 @@
       minmax(100px, .8fr)
       165px;
   }
-}
 
-/* Delegation dialog */
-
-  .delegation-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1200;
-    display: grid;
-    place-items: center;
-    padding: 18px;
-    background: rgba(15, 35, 55, .48);
-  }
-
-  .delegation-dialog {
-    width: min(100%, 520px);
-    overflow: hidden;
-    background: #fff;
-    border: 1px solid #dce6ef;
-    border-radius: 12px;
-    box-shadow: 0 18px 55px rgba(14, 37, 59, .25);
-  }
-
-  .delegation-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 13px 16px;
-    color: #fff;
-    background: #155783;
-  }
-
-  .delegation-heading {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
-
-  .delegation-heading mat-icon {
-    width: 22px;
-    height: 22px;
-    font-size: 22px;
-  }
-
-  .delegation-heading h2 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-  }
-
-  .delegation-close {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    place-items: center;
-    color: #fff;
-    background: transparent;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-
-  .delegation-close:hover {
-    background: rgba(255, 255, 255, .15);
-  }
-
-  .delegation-close mat-icon {
-    font-size: 20px;
-  }
-
-  .delegation-body {
-    display: flex;
-    flex-direction: column;
-    padding: 16px;
-  }
-
-  .delegation-task-summary {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 17px;
-    padding: 11px;
-    color: #255174;
-    background: #eff7ff;
-    border: 1px solid #d5e9fb;
-    border-radius: 8px;
-  }
-
-  .delegation-task-summary > mat-icon {
-    flex: 0 0 auto;
-    color: #1675b7;
-  }
-
-  .delegation-task-summary div {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-
-  .delegation-task-summary strong {
-    font-weight: 700;
-  }
-
-  .delegation-body label {
-    margin: 0 0 6px;
-    color: #244866;
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  .delegation-body label span:not(.optional) {
-    color: #d94343;
-  }
-
-  .delegation-body label .optional {
-    color: #8292a1;
-    font-weight: 400;
-  }
-
-  .delegation-body select,
-  .delegation-body textarea {
-    width: 100%;
-    margin-bottom: 13px;
-    padding: 9px 10px;
-    color: #354e64;
-    background: #fff;
-    border: 1px solid #d7e1ea;
-    border-radius: 6px;
-    outline: none;
-    font: inherit;
-    font-size: 12px;
-  }
-
-  .delegation-body select:focus,
-  .delegation-body textarea:focus {
-    border-color: #6eaed7;
-    box-shadow: 0 0 0 2px rgba(23, 110, 170, .1);
-  }
-
-  .delegation-body textarea {
-    resize: vertical;
-  }
-
-  .delegation-character-count {
-    margin-top: -10px;
-    margin-bottom: 11px;
-    color: #8a9aa8;
-    font-size: 11px;
-    text-align: right;
-  }
-
-  .delegation-loading {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: -4px 0 12px;
-    color: #718397;
-    font-size: 12px;
-  }
-
-  .delegation-loading .loader {
-    width: 16px;
-    height: 16px;
-    border-width: 2px;
-  }
-
-  .delegation-error {
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
-    margin-top: 2px;
-    padding: 9px;
-    color: #a52d37;
-    background: #fff0f1;
-    border: 1px solid #f4cdd1;
-    border-radius: 6px;
-    font-size: 12px;
-  }
-
-  .delegation-error mat-icon {
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
-  }
-
-  .delegation-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 11px 16px;
-    background: #f8fafc;
-    border-top: 1px solid #e8eef3;
-  }
-
-  .delegation-footer button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 34px;
-    padding: 7px 12px;
-    border-radius: 6px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .delegation-footer button:disabled,
-  .delegation-close:disabled {
-    opacity: .6;
-    cursor: not-allowed;
-  }
-
-  .delegation-cancel {
-    color: #4a6074;
-    background: #fff;
-    border: 1px solid #d7e1ea;
-  }
-
-  .delegation-submit {
-    color: #fff;
-    background: #155783;
-    border: 1px solid #155783;
-  }
-
-  .delegation-submit:hover:not(:disabled) {
-    background: #0e4468;
-  }
-
-  .delegation-submit mat-icon {
-    width: 15px;
-    height: 15px;
-    font-size: 15px;
-  }
-
-@media (max-width: 1200px) {
   .task-status-column {
     display: none;
   }
 }
+
+/* =========================================
+   DELEGATION DIALOG
+========================================= */
+
+.delegation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(15, 35, 55, .48);
+}
+
+.delegation-dialog {
+  width: min(100%, 520px);
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dce6ef;
+  border-radius: 12px;
+  box-shadow: 0 18px 55px rgba(14, 37, 59, .25);
+}
+
+.delegation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  color: #fff;
+  background: #155783;
+}
+
+.delegation-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.delegation-heading mat-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+}
+
+.delegation-heading h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.delegation-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.delegation-close:hover {
+  background: rgba(255, 255, 255, .15);
+}
+
+.delegation-close mat-icon {
+  font-size: 20px;
+}
+
+.delegation-body {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.delegation-task-summary {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 17px;
+  padding: 11px;
+  color: #255174;
+  background: #eff7ff;
+  border: 1px solid #d5e9fb;
+  border-radius: 8px;
+}
+
+.delegation-task-summary > mat-icon {
+  flex: 0 0 auto;
+  color: #1675b7;
+}
+
+.delegation-task-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.delegation-task-summary strong {
+  font-weight: 600;
+}
+
+.delegation-body label {
+  margin: 0 0 6px;
+  color: #244866;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.delegation-body label span:not(.optional) {
+  color: #d94343;
+}
+
+.delegation-body label .optional {
+  color: #8292a1;
+  font-weight: 400;
+}
+
+.delegation-body select,
+.delegation-body textarea {
+  width: 100%;
+  margin-bottom: 13px;
+  padding: 9px 10px;
+  color: #354e64;
+  background: #fff;
+  border: 1px solid #d7e1ea;
+  border-radius: 6px;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.delegation-body select:focus,
+.delegation-body textarea:focus {
+  border-color: #6eaed7;
+  box-shadow: 0 0 0 2px rgba(23, 110, 170, .1);
+}
+
+.delegation-body textarea {
+  resize: vertical;
+}
+
+.delegation-character-count {
+  margin-top: -10px;
+  margin-bottom: 11px;
+  color: #8a9aa8;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.delegation-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 12px;
+  color: #718397;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.delegation-loading .loader {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+.delegation-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 2px;
+  padding: 9px;
+  color: #a52d37;
+  background: #fff0f1;
+  border: 1px solid #f4cdd1;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.delegation-error mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.delegation-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 11px 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e8eef3;
+}
+
+.delegation-footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delegation-footer button:disabled,
+.delegation-close:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.delegation-cancel {
+  color: #4a6074;
+  background: #fff;
+  border: 1px solid #d7e1ea;
+}
+
+.delegation-submit {
+  color: #fff;
+  background: #155783;
+  border: 1px solid #155783;
+}
+
+.delegation-submit:hover:not(:disabled) {
+  background: #0e4468;
+}
+
+.delegation-submit mat-icon {
+  width: 15px;
+  height: 15px;
+  font-size: 15px;
+}
+
+/* =========================================
+   RESPONSIVE - SMALL LAPTOP / TABLET
+========================================= */
 
 @media (max-width: 900px) {
 
@@ -1012,6 +1116,10 @@
 
   .task-action {
     justify-content: flex-start;
+  }
+
+  .delegation-remarks-card {
+    margin-top: 7px;
   }
 }
 
@@ -1064,6 +1172,10 @@
     flex-direction: column;
   }
 }
+
+/* =========================================
+   RESPONSIVE - SMALL MOBILE
+========================================= */
 
 @media (max-width: 480px) {
 
@@ -1135,8 +1247,37 @@
     grid-column: 1 / -1;
   }
 
+  .task-content h3 {
+    font-size: 13px;
+  }
+
+  .task-sub-info,
+  .delegated-info {
+    font-size: 11px;
+  }
+
+  .delegation-remarks-preview {
+    font-size: 11px;
+  }
+
+  .remarks-card-text {
+    font-size: 11px;
+  }
+
+  .delegation-remarks-card {
+    padding: 8px;
+  }
+
+  .task-column small {
+    font-size: 10px;
+  }
+
   .task-column strong {
     font-size: 11px;
+  }
+
+  .task-status {
+    font-size: 10px;
   }
 
   .task-action {
@@ -1145,6 +1286,7 @@
 
   .task-action button {
     flex: 1 1 135px;
+    font-size: 11px;
   }
 
   .delegation-overlay {
@@ -1157,8 +1299,25 @@
     padding-left: 12px;
   }
 
+  .delegation-heading h2 {
+    font-size: 14px;
+  }
+
+  .delegation-body label {
+    font-size: 12px;
+  }
+
+  .delegation-body select,
+  .delegation-body textarea {
+    font-size: 12px;
+  }
+
   .panel-heading {
     padding: 12px;
+  }
+
+  .panel-heading h2 {
+    font-size: 16px;
   }
 
   .task-list {
@@ -1166,7 +1325,83 @@
   }
 }
 
-.my-task-page,
-.my-task-page *:not(mat-icon) {
-  font-weight: 600;
+/* =========================================
+   INLINE DELEGATION REMARKS - EXPANDABLE
+========================================= */
+
+.delegation-remarks-card {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 9px 11px;
+  background: #f5f9fd;
+  border: 1px solid #dce9f4;
+  border-left: 3px solid #2588c3;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.remarks-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: #174b70;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.remarks-card-heading mat-icon {
+  width: 15px;
+  height: 15px;
+  color: #0875c9;
+  font-size: 15px;
+}
+
+.remarks-card-text {
+  margin: 0;
+  color: #526b80;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.remarks-card-text.remarks-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.remarks-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 5px;
+  padding: 2px 0;
+  color: #0875c9;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remarks-expand-btn:hover {
+  color: #105583;
+  text-decoration: underline;
+}
+
+.remarks-expand-btn mat-icon {
+  width: 15px;
+  height: 15px;
+  font-size: 15px;
+}
+
+.task-row {
+  align-items: center;
 }

@@ -1,18 +1,15 @@
-
 /* =========================================
    GLOBAL
 ========================================= */
 
 :host {
   display: block;
-
   --navy: #174b70;
   --blue: #0875c9;
   --text: #18344f;
   --muted: #718399;
   --border: #e3ebf3;
   --page-bg: #f1f6fb;
-
   font-family: Roboto, Arial, sans-serif;
 }
 
@@ -27,7 +24,8 @@
   padding: 18px 22px;
   background: var(--page-bg);
   color: var(--text);
-  font-size: 11px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 /* =========================================
@@ -72,7 +70,7 @@
   gap: 7px;
   margin-bottom: 8px;
   color: #71869a;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -95,14 +93,15 @@
 .details-heading h2 {
   margin: 0 0 5px;
   color: #173e5e;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
+  line-height: 1.25;
 }
 
 .details-heading p {
   margin: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -120,7 +119,7 @@
   border-radius: 8px;
   color: #14527e;
   background: #fff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: all .2s ease;
@@ -187,14 +186,15 @@
 .banner-title h2 {
   margin: 0;
   color: #173e5e;
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 800;
+  line-height: 1.3;
 }
 
 .banner-content > p {
   margin: 8px 0 11px;
   color: #637b90;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.6;
 }
@@ -211,7 +211,7 @@
   align-items: center;
   gap: 6px;
   color: #536e85;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -231,7 +231,7 @@
   align-items: center;
   padding: 5px 10px;
   border-radius: 30px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -302,13 +302,13 @@
 
 .meta-card small {
   color: #8495a5;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
 
 .meta-card strong {
   color: #294a67;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -367,8 +367,9 @@
 .card-heading h3 {
   margin: 0;
   color: #24445e;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 800;
+  line-height: 1.3;
 }
 
 .heading-count {
@@ -381,7 +382,7 @@
   border-radius: 20px;
   color: #0875b9;
   background: #e8f4ff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -408,13 +409,13 @@
 
 .information-list span {
   color: #718399;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
 }
 
 .information-list strong {
   color: #35536e;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -426,8 +427,6 @@
 .checklist-card {
   padding: 15px;
 }
-
-/* Checklist Heading */
 
 .checklist-card .card-heading {
   display: flex;
@@ -446,11 +445,9 @@
 .checklist-card .card-heading h3 {
   margin: 0;
   color: #24445e;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 800;
 }
-
-/* Checklist Layout */
 
 .checklist-list {
   display: flex;
@@ -458,8 +455,6 @@
   align-items: center;
   gap: 9px;
 }
-
-/* Common Checklist Item */
 
 .checklist-item {
   display: inline-flex;
@@ -472,7 +467,7 @@
   border-radius: 11px;
   background: #f5faff;
   color: #173e67;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   transition: all .2s ease;
 }
@@ -481,8 +476,6 @@
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(25, 80, 130, .08);
 }
-
-/* Icon Background */
 
 .checklist-icon {
   display: inline-flex;
@@ -506,8 +499,6 @@
   line-height: 1;
 }
 
-/* 1. Multiple Site Photo - Blue */
-
 .checklist-multiple-photo {
   background: #f1f8ff;
   border-color: #cce3ff;
@@ -517,8 +508,6 @@
   color: #0875c9;
   background: #e0efff;
 }
-
-/* 2. Documents PDF - Red */
 
 .checklist-pdf {
   background: #fff7f7;
@@ -530,8 +519,6 @@
   background: #ffe7e7;
 }
 
-/* 3. Short Video - Purple */
-
 .checklist-video {
   background: #f8f4ff;
   border-color: #e3d7ff;
@@ -541,8 +528,6 @@
   color: #7938d1;
   background: #eee5ff;
 }
-
-/* 4. Single Site Photo - Green */
 
 .checklist-single-photo {
   background: #f1fbf6;
@@ -554,8 +539,6 @@
   background: #dcf5e9;
 }
 
-/* 5. Visit Selfie - Orange */
-
 .checklist-selfie {
   background: #fff9f0;
   border-color: #ffe5c1;
@@ -565,8 +548,6 @@
   color: #ed8500;
   background: #fff0d9;
 }
-
-/* Other Checklist */
 
 .checklist-default {
   background: #f5faff;
@@ -578,8 +559,6 @@
   background: #e0efff;
 }
 
-/* Empty Checklist */
-
 .checklist-empty {
   display: flex;
   align-items: center;
@@ -587,7 +566,7 @@
   gap: 8px;
   padding: 22px 10px;
   color: #8799aa;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -623,7 +602,7 @@
 
 .location-title strong {
   color: #294b67;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -633,7 +612,7 @@
   border-radius: 20px;
   color: #60788e;
   background: #edf3f8;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -658,13 +637,13 @@
 
 .location-information small {
   color: #8092a3;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
 
 .location-information strong {
   color: #35536e;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -682,7 +661,7 @@
 
 .coordinates strong {
   color: #0875b9;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -722,7 +701,7 @@
   border-radius: 7px;
   color: #fff;
   background: #155a89;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
   transition: all .2s ease;
@@ -762,7 +741,7 @@
   border-radius: 7px;
   color: #17618f;
   background: #f5faff;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -807,14 +786,14 @@
 
 .document-group-heading strong {
   color: #35536e;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .document-group-heading span {
   margin-left: auto;
   color: #8495a5;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
 
@@ -824,7 +803,7 @@
   color: #60788e;
   background: #f7fafd;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -860,18 +839,16 @@
 
 .document-file-info strong {
   color: #35536e;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .document-file-info small {
   color: #8a9aaa;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
-
-/* Document Type Icons */
 
 .file-icon {
   width: 36px;
@@ -982,7 +959,7 @@
   display: block;
   margin-top: 6px;
   color: #718399;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .preview-label {
@@ -991,7 +968,7 @@
   gap: 6px;
   margin: 8px 0;
   color: #536d85;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -1025,7 +1002,7 @@
 .muted-text {
   margin: 10px 0 0;
   color: #8495a5;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
 }
 
@@ -1047,14 +1024,14 @@
 
 .no-documents strong {
   color: #536d85;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .no-documents p {
   margin: 6px 0 0;
   color: #8a9aaa;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
 
@@ -1070,7 +1047,7 @@
   gap: 9px;
   padding: 15px;
   color: #58728a;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .loading-card mat-icon,
@@ -1097,7 +1074,7 @@
   border-radius: 6px;
   color: #fff;
   background: #155f91;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1106,7 +1083,7 @@
   padding: 9px;
   margin: 9px 0;
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 /* =========================================
@@ -1124,7 +1101,6 @@
 ========================================= */
 
 @media (max-width: 1100px) {
-
   .task-meta-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1132,7 +1108,6 @@
   .details-grid {
     grid-template-columns: 1fr;
   }
-
 }
 
 /* =========================================
@@ -1140,9 +1115,9 @@
 ========================================= */
 
 @media (max-width: 650px) {
-
   .task-details-page {
     padding: 14px 10px;
+    font-size: 13px;
   }
 
   .details-heading {
@@ -1151,11 +1126,11 @@
   }
 
   .details-heading h2 {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .details-heading p {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .task-banner {
@@ -1170,11 +1145,11 @@
   }
 
   .banner-title h2 {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .banner-content > p {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .banner-reference {
@@ -1182,7 +1157,7 @@
   }
 
   .banner-reference span {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .task-meta-grid {
@@ -1203,25 +1178,32 @@
   }
 
   .meta-card small {
-    font-size: 8px;
+    font-size: 10px;
   }
 
   .meta-card strong {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .detail-card {
     padding: 13px;
   }
 
-  .card-heading h3 {
-    font-size: 12px;
+  .card-heading h3,
+  .checklist-card .card-heading h3 {
+    font-size: 15px;
   }
 
   .information-list > div {
     grid-template-columns: minmax(100px, .7fr) minmax(0, 1fr);
     gap: 8px;
     padding: 8px 0;
+  }
+
+  .information-list span,
+  .information-list strong,
+  .location-information strong {
+    font-size: 12px;
   }
 
   .location-information {
@@ -1241,7 +1223,7 @@
     flex: 1 1 calc(50% - 5px);
     min-height: 52px;
     padding: 8px 10px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .checklist-icon {
@@ -1263,7 +1245,6 @@
   .bottom-actions .back-btn {
     width: 100%;
   }
-
 }
 
 /* =========================================
@@ -1271,7 +1252,6 @@
 ========================================= */
 
 @media (max-width: 380px) {
-
   .task-meta-grid {
     grid-template-columns: 1fr;
   }
@@ -1294,47 +1274,16 @@
     flex: 1 1 100%;
   }
 
-}
-
-.task-details-page,
-.task-details-page *:not(mat-icon) {
-  font-weight: 600;
-}
-
-.task-details-page,
-.task-details-page *:not(mat-icon) {
-  font-size: 14px;
-}
-
-.task-details-page .details-heading h2 {
-  font-size: 24px;
-}
-
-.task-details-page .banner-title h2 {
-  font-size: 21px;
-}
-
-.task-details-page .card-heading h3,
-.task-details-page .checklist-card .card-heading h3 {
-  font-size: 17px;
-}
-
-@media (max-width: 650px) {
-  .task-details-page,
-  .task-details-page *:not(mat-icon) {
-    font-size: 13px;
+  .details-heading h2 {
+    font-size: 20px;
   }
 
-  .task-details-page .details-heading h2 {
-    font-size: 21px;
+  .banner-title h2 {
+    font-size: 17px;
   }
 
-  .task-details-page .banner-title h2 {
-    font-size: 18px;
-  }
-
-  .task-details-page .card-heading h3,
-  .task-details-page .checklist-card .card-heading h3 {
-    font-size: 16px;
+  .card-heading h3,
+  .checklist-card .card-heading h3 {
+    font-size: 14px;
   }
 }

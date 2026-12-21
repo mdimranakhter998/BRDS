@@ -477,35 +477,37 @@ private encryptValue(value: any): any {
         );
       }
 
-      getDelegationUsers(payload: {
-        userId: string | number;
-        userPostingId: string | number;
-      }): Observable<ApiResponse<any[]>> {
-        return this.post<any[]>(
-          '/TaskDelegation/GetDelegationUsers',
-          {
-            userId: String(payload.userId),
-            userPostingId: String(payload.userPostingId)
-          }
-        );
-      }
+      
+      getDelegationUsers(
+  assignmentId: string | number
+): Observable<ApiResponse<any[]>> {
 
+  return this.post<any[]>(
+    '/TaskDelegation/GetDelegationUsers',
+    {
+      assignmentId: String(assignmentId)
+    }
+  );
+}
+
+      
       delegateTask(payload: {
-        assignmentId: string | number;
-        delegatedUserId: string | number;
-        delegationReason: string;
-        delegatedUserPostingId: string | number;
-      }): Observable<ApiResponse<any>> {
-        return this.post<any>(
-          '/TaskDelegation/DelegateTask',
-          {
-            assignmentId: String(payload.assignmentId),
-            delegatedUserId: String(payload.delegatedUserId),
-            delegationReason: payload.delegationReason,
-            delegatedUserPostingId: String(payload.delegatedUserPostingId)
-          }
-        );
-      }
+  assignmentId: string | number;
+  delegatedToUserId: string | number;
+  delegatedUserPostingId: string | number;
+  delegatedRemarks: string;
+}): Observable<ApiResponse<any>> {
+
+  return this.post<any>(
+    '/TaskDelegation/DelegateTask',
+    {
+      assignmentId: String(payload.assignmentId),
+      delegatedToUserId: String(payload.delegatedToUserId),
+      delegatedUserPostingId: String(payload.delegatedUserPostingId),
+      delegatedRemarks: payload.delegatedRemarks
+    }
+  );
+}
 
       createTask(
         payload: Record<string, any>
