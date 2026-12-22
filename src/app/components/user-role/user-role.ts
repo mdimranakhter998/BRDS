@@ -634,16 +634,14 @@ export class UserRole implements OnInit {
         if (succeeded) {
 
           Swal.fire({
-            icon: 'success',
-            title: 'Success!',
-            text: response.message ||
-              'Roles saved successfully.',
-            confirmButtonText: 'OK'
-          }).then(() => {
+          icon: 'success',
+          title: 'Success!',
+          text: response.message ||
+            'Roles saved successfully.',
+          confirmButtonText: 'OK'
+        });
 
-            this.loadAssignedRoles();
-
-          });
+        this.loadAssignedRoles();
 
         } else {
 

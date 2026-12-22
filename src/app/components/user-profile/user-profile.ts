@@ -12,6 +12,7 @@ interface PersonalDetails {
   MobileNo: string;
   AlternateMobileNo: string;
   Email: string;
+  AadharNo:string;
 }
 
 @Component({
@@ -72,7 +73,8 @@ export class UserProfile {
       DOB: profile?.DOB ? profile.DOB.substring(0, 10) : '',
       MobileNo: profile?.MobileNo || '',
       AlternateMobileNo: profile?.AlternateMobileNo || '',
-      Email: profile?.Email || ''
+      Email: profile?.Email || '',
+     AadharNo: profile?.AadharNo || ''
     };
   }
 
@@ -164,6 +166,13 @@ get postings(): UserPosting[] {
       alert('Please enter a valid alternate mobile number.');
       return;
     }
+    if (
+  this.editData.AadharNo &&
+  !/^[0-9]{12}$/.test(this.editData.AadharNo)
+) {
+  alert('Please enter a valid 12 digit Aadhar number.');
+  return;
+}
 
     if (
       this.editData.Email &&

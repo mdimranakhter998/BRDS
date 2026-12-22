@@ -70,6 +70,7 @@
       <button
         *ngIf="!isEditMode && canEditProfile"
         type="button"
+        style="display: none;"
         class="btn-edit"
         (click)="startEdit()">
         <i class="fa-solid fa-pen-to-square"></i>
@@ -102,15 +103,21 @@
         <strong>{{ u.Profile?.MobileNo || 'Not Available' }}</strong>
       </div>
 
-      <div class="detail-item">
+      <div class="detail-item" style="display: none;">
         <label>Alternate Mobile</label>
         <strong>{{ u.Profile?.AlternateMobileNo || 'Not Available' }}</strong>
       </div>
-
+      
       <div class="detail-item">
         <label>Email Address</label>
         <strong>{{ u.Profile?.Email || 'Not Available' }}</strong>
       </div>
+      <div class="detail-item">
+      <label>Aadhar Number</label>
+      <strong>
+        {{ u.Profile?.AadharNo || 'Not Available' }}
+      </strong>
+    </div>
 
     </div>
 
@@ -162,7 +169,7 @@
             placeholder="Enter mobile number">
         </div>
 
-        <div class="form-group">
+        <div class="form-group" style="display: none;">
           <label>Alternate Mobile Number</label>
           <input
             type="tel"
@@ -171,6 +178,7 @@
             [(ngModel)]="editData.AlternateMobileNo"
             placeholder="Enter alternate mobile">
         </div>
+       
 
         <div class="form-group">
           <label>Email Address</label>
@@ -179,6 +187,17 @@
             name="Email"
             [(ngModel)]="editData.Email"
             placeholder="Enter email address">
+        </div>
+         <div class="form-group">
+          <label>Aadhar Number</label>
+          <input
+            type="text"
+            name="AadharNo"
+            [(ngModel)]="editData.AadharNo"
+            maxlength="12"
+            minlength="12"
+            pattern="[0-9]{12}"
+            placeholder="Enter Aadhar Number">
         </div>
 
       </div>
@@ -243,12 +262,20 @@
         <div class="posting-content">
 
           <div class="posting-top">
-            <h4>
-              {{ designationName(posting) }}
-            </h4>
 
-            
-          </div>
+  <h4>
+    {{ designationName(posting) }}
+  </h4>
+
+  <span
+    class="selected-posting-tag"
+    *ngIf="posting.Id === auth.currentPosting()?.Id">
+
+   
+
+  </span>
+
+</div>
 
           <div class="posting-details">
 
@@ -258,19 +285,28 @@
             </div>
 
             <div>
-              <i class="fa-solid fa-map"></i>
-              <span>District: {{ posting.District?.Name || 'All' }}</span>
-            </div>
+  <i class="fa-solid fa-map"></i>
+  <span>
+    District:
+    {{ posting.District?.Name || posting.DistrictName || 'All' }}
+  </span>
+</div>
 
-            <div>
-              <i class="fa-solid fa-location-dot"></i>
-              <span>Block: {{ posting.Block?.Name || 'All' }}</span>
-            </div>
+<div>
+  <i class="fa-solid fa-location-dot"></i>
+  <span>
+    Block:
+    {{ posting.Block?.Name || posting.BlockName || 'All' }}
+  </span>
+</div>
 
-            <div>
-              <i class="fa-solid fa-house"></i>
-              <span>Panchayat: {{ posting.Panchayat?.Name || 'All' }}</span>
-            </div>
+<div>
+  <i class="fa-solid fa-house"></i>
+  <span>
+    Panchayat:
+    {{ posting.Panchayat?.Name || posting.Panchayat || 'All' }}
+  </span>
+</div>
 
             <div>
               <i class="fa-solid fa-phone"></i>
