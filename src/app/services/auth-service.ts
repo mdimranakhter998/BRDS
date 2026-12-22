@@ -67,13 +67,15 @@ export interface UserPosting {
 export interface UserProfile {
   Name?: string;
   Gender?: string;
-  DOB?: string;
+  DOB?: string | null;
   MobileNo?: string;
-  AlternateMobileNo?: string;
+  AlternateMobileNo?: string | null;
   Email?: string | null;
   Photo?: string;
   Designation?: NamedReference | null;
   ProfileType?: NamedReference | null;
+  AadharNo?: string | null;
+  
 }
 
 export interface LoggedInUser {
@@ -87,7 +89,10 @@ export interface LoggedInUser {
   DeptId?: number | string;
   MobileNo?: string;
   Email?: string | null;
+  AadhaarNo?: string | null;
   IsActive?: string;
+  DOB?: string | null;
+  AlternateMobileNo?: string | null;
   IsPermanent?: string;
   IsMobileVerified?: string;
   IsEmailVerified?: string;
@@ -142,6 +147,9 @@ export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
   private apiUrl = environment.apiUrl;
+  constructor() {
+  this.registerLogoutSync();
+}
 
   private session = signal<AuthSession | null>(this.restore());
 
@@ -327,14 +335,24 @@ export class AuthService {
               user.Role = { Name: user.RolesPermissions[0].RoleName };
             }
 
-            if (!user.Profile) {
-              user.Profile = {
-                Name: user.Name,
-                Gender: user.Gender,
-                MobileNo: user.MobileNo,
-                Email: user.Email
-              };
-            }
+          user.Profile = {
+            ...(user.Profile ?? {}),
+
+            Name: user.Profile?.Name ?? user.Name,
+
+            Gender: user.Profile?.Gender ?? user.Gender,
+
+            DOB: user.Profile?.DOB ?? user.DOB,
+
+            MobileNo: user.Profile?.MobileNo ?? user.MobileNo,
+
+            AlternateMobileNo:
+              user.Profile?.AlternateMobileNo ?? user.AlternateMobileNo,
+
+            Email: user.Profile?.Email ?? user.Email,
+            AadharNo: user.Profile?.AadharNo ?? user.AadhaarNo
+          };
+         
 
             this.setSession({
               sessionKey,
@@ -533,26 +551,29 @@ export class AuthService {
   }
 
   private setSession(session: AuthSession | null): void {
-    this.session.set(session);
+  this.session.set(session);
 
-    if (session) {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    } else {
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
+  if (session) {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(session)
+    );
+  } else {
+    localStorage.removeItem(STORAGE_KEY);
   }
+}
 
   private restore(): AuthSession | null {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
 
-      return raw
-        ? JSON.parse(raw) as AuthSession
-        : null;
-    } catch {
-      return null;
-    }
+    return raw
+      ? JSON.parse(raw) as AuthSession
+      : null;
+  } catch {
+    return null;
   }
+}
 
   setSelectedPosting(posting: UserPosting): void {
     const currentSession = this.session();
@@ -579,4 +600,23 @@ export class AuthService {
       selectedPosting: null
     });
   }
+ private registerLogoutSync(): void {
+
+  window.addEventListener('storage', (event: StorageEvent) => {
+
+    if (
+      event.key === STORAGE_KEY &&
+      event.newValue === null
+    ) {
+
+      // Clear current tab session
+      this.session.set(null);
+
+      // Redirect to login
+      void this.router.navigate(['/login']);
+    }
+
+  });
+
+}
 }
