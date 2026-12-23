@@ -11,6 +11,16 @@ export const authGuard: CanActivateFn = () => {
     : router.createUrlTree(['/login']);
 };
 
+/** Users with several roles or postings must pick a working role and posting first. */
+export const workingContextGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.needsWorkingContext()
+    ? router.createUrlTree(['/select-posting'])
+    : true;
+};
+
 export const permissionGuard: CanActivateFn = route => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -34,21 +44,7 @@ export const guestGuard: CanActivateFn = () => {
     return true;
   }
 
-  const user = auth.user();
-  const roleName =
-    user?.Role?.Name ??
-    user?.RolesPermissions?.[0]?.RoleName;
-
-  const postingRoles = [
-    'STA_Profile',
-    'DST_Profile',
-    'BLK_Profile'
-  ];
-
-  if (postingRoles.includes(roleName ?? '') &&
-      !auth.selectedPosting()) {
-    return router.createUrlTree(['/select-posting']);
-  }
-
-  return router.createUrlTree(['/admin/dashboard']);
+  return auth.needsWorkingContext()
+    ? router.createUrlTree(['/select-posting'])
+    : router.createUrlTree(['/admin/dashboard']);
 };

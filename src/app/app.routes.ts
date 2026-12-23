@@ -1,14 +1,14 @@
 
 import { Routes } from '@angular/router';
 import { AdminLayout } from './components/layouts/admin-layout/admin-layout';
-import { authGuard, guestGuard, permissionGuard } from './core/auth/auth-guard';
+import { authGuard, guestGuard, permissionGuard, workingContextGuard } from './core/auth/auth-guard';
 import { PublicLayoutComponent } from './pages/public/public-layout/public-layout.component';
 
 export const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayout,
-    canActivate: [authGuard],
+    canActivate: [authGuard, workingContextGuard],
     children: [
 
       {
@@ -207,7 +207,7 @@ export const routes: Routes = [
             canActivate: [permissionGuard],
             data: {
               mode: 'list',
-              permission: ['DESIGNATION_ADD', 'DESIGNATION_EDIT', 'DESIGNATION_DELETE']
+              permission: ['DESIGNATION_VIEW', 'DESIGNATION_ADD', 'DESIGNATION_EDIT', 'DESIGNATION_DELETE']
             }
           },
 

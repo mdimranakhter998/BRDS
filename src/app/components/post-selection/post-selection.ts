@@ -2,8 +2,8 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { AuthService } from '../../services/auth-service';
-import type { LoggedInUser, UserPosting } from '../../services/auth-service';
+import { AuthService, apiErrorMessage } from '../../services/auth-service';
+import type { LoggedInUser, UserPosting, UserRolePermission } from '../../services/auth-service';
 
 @Component({
   selector: 'app-post-selection',
@@ -20,6 +20,9 @@ export class PostSelection {
   readonly user = this.auth.user;
 
   selectedPostingId: number | string | null = null;
+  selectedRoleId: number | null = null;
+  saving = false;
+  error = '';
 
   get userData(): LoggedInUser | null {
     return this.user();
@@ -27,6 +30,15 @@ export class PostSelection {
 
   get postings(): UserPosting[] {
     return this.user()?.Posting ?? [];
+  }
+
+  get roles(): UserRolePermission[] {
+    return this.auth.roles();
+  }
+
+  selectRole(roleId: number): void {
+    this.selectedRoleId = roleId;
+    this.error = '';
   }
 
   get departmentName(): string {
@@ -59,14 +71,20 @@ export class PostSelection {
   constructor() {
     const currentPosting = this.auth.selectedPosting();
 
-  this.selectedPostingId =
-    currentPosting?.Id ??
-    this.postings[0]?.Id ??
-    null;
+    this.selectedPostingId =
+      currentPosting?.Id ??
+      this.postings[0]?.Id ??
+      null;
+
+    this.selectedRoleId =
+      this.auth.activeRole()?.RoleId ??
+      this.roles[0]?.RoleId ??
+      null;
   }
 
   selectPosting(postingId: number | string): void {
     this.selectedPostingId = postingId;
+    this.error = '';
   }
 
   getLocation(value: string | null | undefined): string {
@@ -79,14 +97,33 @@ export class PostSelection {
     return value?.trim() || 'Not Available';
   }
 
-proceedToDashboard(): void {
+  proceedToDashboard(): void {
+    const posting = this.selectedPosting;
 
-  if (!this.selectedPosting) {
-    return;
+    if (!posting || this.saving) {
+      return;
+    }
+
+    // No role assigned: the backend has no role to select; keep the posting locally.
+    if (this.selectedRoleId == null) {
+      this.auth.setSelectedPosting(posting);
+      void this.router.navigate(['/admin/dashboard']);
+      return;
+    }
+
+    this.saving = true;
+    this.error = '';
+
+    // The backend scopes the session to this role and posting and issues a new token.
+    this.auth.selectWorkingContext(this.selectedRoleId, posting).subscribe({
+      next: () => {
+        this.saving = false;
+        void this.router.navigate(['/admin/dashboard']);
+      },
+      error: (err: unknown) => {
+        this.saving = false;
+        this.error = apiErrorMessage(err, 'Could not select the role and posting. Please try again.');
+      }
+    });
   }
-
-  this.auth.setSelectedPosting(this.selectedPosting);
-
-  void this.router.navigate(['/admin/dashboard']);
-}
 }
