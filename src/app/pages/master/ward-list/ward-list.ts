@@ -29,6 +29,8 @@ import { areaType } from '../area-type';
           bindValue="Code"
           placeholder="Select District"
           [loading]="districts.loading()"
+          [disabled]="districts.isSingle()"
+          [clearable]="!districts.isSingle()"
           [ngModel]="districtCode()"
           (ngModelChange)="selectDistrict($event)" />
       </div>
@@ -41,7 +43,8 @@ import { areaType } from '../area-type';
           bindValue="BlockCode"
           placeholder="Select Block"
           [loading]="blocks.loading()"
-          [disabled]="!districtCode()"
+          [disabled]="!districtCode() || blocks.isSingle()"
+          [clearable]="!blocks.isSingle()"
           [ngModel]="blockCode()"
           (ngModelChange)="selectBlock($event)" />
       </div>
@@ -54,7 +57,8 @@ import { areaType } from '../area-type';
           bindValue="Code"
           placeholder="Select Panchayat"
           [loading]="panchayats.loading()"
-          [disabled]="!blockCode()"
+          [disabled]="!blockCode() || panchayats.isSingle()"
+          [clearable]="!panchayats.isSingle()"
           [ngModel]="panchayatCode()"
           (ngModelChange)="selectPanchayat($event)" />
       </div>
@@ -82,7 +86,7 @@ export class WardList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList());
+    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
   }
 
   selectDistrict(code: number | null): void {
@@ -93,7 +97,7 @@ export class WardList {
       this.blocks.clear();
       return;
     }
-    this.blocks.load(this.master.getBlockList(String(code)));
+    this.blocks.load(this.master.getBlockList(String(code)), only => this.selectBlock(only.BlockCode));
   }
 
   selectBlock(code: string | null): void {
@@ -105,7 +109,7 @@ export class WardList {
       this.panchayats.clear();
       return;
     }
-    this.panchayats.load(this.master.getPanchayatList(code.trim()));
+    this.panchayats.load(this.master.getPanchayatList(code.trim()), only => this.selectPanchayat(only.Code));
   }
 
   selectPanchayat(code: number | null): void {

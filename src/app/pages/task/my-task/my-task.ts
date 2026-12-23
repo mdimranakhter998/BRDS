@@ -22,7 +22,8 @@ import {
   toTaskRows,
   type TaskDelegation,
   type TaskAssignment,
-  type TaskRow
+  type TaskRow,
+  isDoneStatus
 } from '../task.model';
 import { rsaEncrypt } from '../../../core/crypto/client-crypto';
 
@@ -871,7 +872,7 @@ export class MyTask implements OnInit {
 
     if (
       statuses.length &&
-      statuses.every(status => status.includes('complet'))
+      statuses.every(status => isDoneStatus(status))
     ) {
       return 'Completed';
     }

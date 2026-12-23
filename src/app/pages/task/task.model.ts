@@ -271,8 +271,46 @@ export interface TaskDue {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** True for a finished assignment status. The API calls it "Done" (status id 2); older data says "Completed". */
+export const isDoneStatus = (statusName: string | null | undefined): boolean =>
+  /\b(done|complet)/i.test(String(statusName ?? ''));
+
 export const isTaskCompleted = (task: TaskRow): boolean =>
-  task.Assignments.length > 0 && task.Assignments.every(a => /complet/i.test(a.AssignmentStatusName ?? ''));
+  task.Assignments.length > 0 && task.Assignments.every(a => isDoneStatus(a.AssignmentStatusName));
+
+/** How many of the task's assignments (one per officer) are done. */
+export const taskProgress = (task: TaskRow): { done: number; total: number } => ({
+  done: task.Assignments.filter(a => isDoneStatus(a.AssignmentStatusName)).length,
+  total: task.Assignments.length
+});
+
+/**
+ * Status column text. One officer: their status. Several officers: each status with its
+ * count, e.g. "Done (2 of 2)" or "Done 1, Not Started 1".
+ */
+export const taskStatusSummary = (task: TaskRow): string => {
+  const statuses = task.Assignments.map(a => a.AssignmentStatusName?.trim() || 'Unknown');
+
+  if (statuses.length <= 1) {
+    return statuses[0] ?? '';
+  }
+
+  const counts = new Map<string, number>();
+  statuses.forEach(status => counts.set(status, (counts.get(status) ?? 0) + 1));
+
+  if (counts.size === 1) {
+    return `${statuses[0]} (${statuses.length} of ${statuses.length})`;
+  }
+
+  return [...counts].map(([status, count]) => `${status} ${count}`).join(', ');
+};
+
+/**
+ * Every assignment number of the task (a task has one per assigned officer). The task-level
+ * AssignmentNo is only the viewer's own assignment, so it is the fallback.
+ */
+export const taskAssignmentNos = (task: TaskRow): string =>
+  distinctJoin(task.Assignments.map(a => a.AssignmentNo).sort()) || task.AssignmentNo?.trim() || '';
 
 /**
  * Due date = creation date + duration, counting the creation day as day 1
@@ -290,15 +328,20 @@ export const taskDue = (task: TaskRow, today = new Date()): TaskDue | null => {
   const daysLeft = Math.round((dueDate.getTime() - start.getTime()) / 86_400_000);
 
   if (isTaskCompleted(task)) {
-    return { dueDate, daysLeft, label: 'Completed', tone: 'done' };
+    return { dueDate, daysLeft, label: 'Done', tone: 'done' };
   }
+
+  // Several officers and only some done: show the progress with the countdown.
+  const { done, total } = taskProgress(task);
+  const progress = total > 1 && done > 0 ? `${done} of ${total} done · ` : '';
+
   if (daysLeft < 0) {
-    return { dueDate, daysLeft, label: `Overdue by ${plural(-daysLeft, 'day')}`, tone: 'danger' };
+    return { dueDate, daysLeft, label: `${progress}Overdue by ${plural(-daysLeft, 'day')}`, tone: 'danger' };
   }
   if (daysLeft === 0) {
-    return { dueDate, daysLeft, label: 'Due today', tone: 'warn' };
+    return { dueDate, daysLeft, label: `${progress}Due today`, tone: 'warn' };
   }
-  return { dueDate, daysLeft, label: `${plural(daysLeft, 'day')} left`, tone: daysLeft <= 3 ? 'warn' : 'ok' };
+  return { dueDate, daysLeft, label: `${progress}${plural(daysLeft, 'day')} left`, tone: daysLeft <= 3 ? 'warn' : 'ok' };
 };
 
 export const distinctJoin =(values: (string | null)[]): string =>

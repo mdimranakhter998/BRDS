@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { finalize, map } from 'rxjs';
+import { finalize, map, tap } from 'rxjs';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -15,7 +15,7 @@ import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ActivatedRoute } from '@angular/router';
 import {
-  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isoDate, taskChecklist, taskDue, toTaskRows
+  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isoDate, taskAssignmentNos, taskChecklist, taskDue, taskStatusSummary, toTaskRows
 } from '../task.model';
 
 const countWords = (value: string | null): number =>
@@ -146,7 +146,7 @@ export class TaskCreation implements OnInit {
     { key: 'TaskRefNo', label: 'Ref No' },
     { key: 'Subject', label: 'Subject' },
     { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).Assignments.map(a => a.AssignedUserName)) },
-    { key: 'Status', label: 'Status', format: row => distinctJoin((row as TaskRow).Assignments.map(a => a.AssignmentStatusName)) },
+    { key: 'Status', label: 'Status', format: row => taskStatusSummary(row as TaskRow) },
     { key: 'DurationInDays', label: 'Duration (Days)' },
     {
       key: 'DaysLeft',
@@ -294,6 +294,11 @@ export class TaskCreation implements OnInit {
       toDate: isoDate(new Date())
     }).pipe(
       map(ensureOk),
+      // DEBUG: raw (decrypted) Task/GetTaskList response, before toTaskRows reshapes it.
+      tap(res => {
+        const raw: any[] = Array.isArray(res.data) ? res.data : [];
+        console.log('[Task/GetTaskList] raw data:', res.data);
+      }),
       map(res => ({ ...res, data: toTaskRows(res.data) }))
     ));
   }
@@ -305,6 +310,7 @@ export class TaskCreation implements OnInit {
   }
 
   readonly taskDue = taskDue;
+  readonly taskAssignmentNos = taskAssignmentNos;
 
   /** The task's checklist items, named from Master/GetCheckList. */
   taskChecklist(task: TaskRow): TaskCheckItem[] {

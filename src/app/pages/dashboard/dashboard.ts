@@ -14,7 +14,8 @@ import {
   ensureOk,
   isoDate,
   toTaskRows,
-  type TaskRow
+  type TaskRow,
+  isDoneStatus
 } from '../task/task.model';
 
 interface DashboardMetric {
@@ -466,7 +467,7 @@ export class Dashboard implements OnInit {
       String(assignment.AssignmentStatusName ?? '').trim().toLowerCase()
     );
 
-    if (statuses.length && statuses.every(status => status.includes('complet'))) {
+    if (statuses.length && statuses.every(status => isDoneStatus(status))) {
       return 'Completed';
     }
     if (statuses.some(status => status.includes('progress'))) {

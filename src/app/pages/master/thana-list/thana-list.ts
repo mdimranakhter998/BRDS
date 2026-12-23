@@ -28,6 +28,8 @@ import { District, Subdivision, Thana } from '../../../models/master';
           bindValue="Code"
           placeholder="Select District"
           [loading]="districts.loading()"
+          [disabled]="districts.isSingle()"
+          [clearable]="!districts.isSingle()"
           [ngModel]="districtCode()"
           (ngModelChange)="selectDistrict($event)" />
       </div>
@@ -40,7 +42,8 @@ import { District, Subdivision, Thana } from '../../../models/master';
           bindValue="SubDivCode"
           placeholder="Select Subdivision"
           [loading]="subdivisions.loading()"
-          [disabled]="!districtCode()"
+          [disabled]="!districtCode() || subdivisions.isSingle()"
+          [clearable]="!subdivisions.isSingle()"
           [ngModel]="subdivisionCode()"
           (ngModelChange)="selectSubdivision($event)" />
       </div>
@@ -67,7 +70,7 @@ export class ThanaList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList());
+    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
   }
 
   selectDistrict(code: number | null): void {
@@ -78,7 +81,7 @@ export class ThanaList {
       this.subdivisions.clear();
       return;
     }
-    this.subdivisions.load(this.master.getSubDivisionList(String(code)));
+    this.subdivisions.load(this.master.getSubDivisionList(String(code)), only => this.selectSubdivision(only.SubDivCode));
   }
 
   private subdivisionName(code: number): string {

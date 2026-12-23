@@ -29,7 +29,8 @@ import {
   toTaskRows,
   type TaskDelegation,
   type TaskAssignment,
-  type TaskRow
+  type TaskRow,
+  isDoneStatus
 } from '../task.model';
 
 
@@ -493,9 +494,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
     if (
       statuses.length &&
-      statuses.every(status =>
-        status.includes('complet')
-      )
+      statuses.every(status => isDoneStatus(status))
     ) {
       return 'Completed';
     }
