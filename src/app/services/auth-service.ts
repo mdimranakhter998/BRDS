@@ -119,6 +119,8 @@ interface AuthSession {
   authToken: string;
   user: LoggedInUser;
   selectedPosting: UserPosting | null;
+  /** Role chosen as the working role; the backend scopes the token to it. */
+  selectedRoleId?: number | null;
 }
 
 const STORAGE_KEY = 'brds.auth';
@@ -162,17 +164,126 @@ export class AuthService {
     () => this.selectedPosting() ?? this.user()?.Posting?.[0] ?? null
   );
 
+  readonly roles = computed(() => this.user()?.RolesPermissions ?? []);
+
+  /**
+   * The role the user is working as: the one picked on the selection screen,
+   * else their only role. Null while a user with several roles has not picked one.
+   */
+  readonly activeRole = computed<UserRolePermission | null>(() => {
+    const roles = this.roles();
+    const selectedRoleId = this.session()?.selectedRoleId;
+
+    if (selectedRoleId != null) {
+      return roles.find(role => role.RoleId === selectedRoleId) ?? null;
+    }
+
+    return roles.length === 1 ? roles[0] : null;
+  });
+
+  /** Permission codes of the active role only: the backend enforces the same scope. */
+  readonly activePermissions = computed(() => new Set(
+    (this.activeRole()?.Permissions ?? []).map(permission =>
+      String(permission.PermissionCode ?? '').trim().toUpperCase()
+    )
+  ));
+
+  /** True when the user has several roles or postings and has not chosen which to work under. */
+  readonly needsWorkingContext = computed(() => {
+    const session = this.session();
+
+    if (!session) {
+      return false;
+    }
+
+    const roleCount = this.roles().length;
+    const postingCount = this.user()?.Posting?.length ?? 0;
+
+    if (roleCount <= 1 && postingCount <= 1) {
+      return false;
+    }
+
+    // No role assigned: nothing to pick on the role side; only the posting matters.
+    if (roleCount === 0) {
+      return !session.selectedPosting;
+    }
+
+    return !this.activeRole() || (postingCount > 0 && !session.selectedPosting);
+  });
+
   hasPermission(...codes: string[]): boolean {
-    const grantedPermissions = new Set(
-      (this.user()?.RolesPermissions ?? [])
-        .flatMap(role => role.Permissions ?? [])
-        .map(permission =>
-          String(permission.PermissionCode ?? '').trim().toUpperCase()
-        )
-    );
+    const grantedPermissions = this.activePermissions();
 
     return codes.some(code =>
       grantedPermissions.has(String(code ?? '').trim().toUpperCase())
+    );
+  }
+
+  /**
+   * Tells the backend which role and posting the user works under. The backend
+   * answers with a new auth token scoped to that context; the old token stops working.
+   */
+  selectWorkingContext(roleId: number, posting: UserPosting): Observable<void> {
+    const session = this.session();
+
+    if (!session) {
+      return throwError(() => new Error('Not logged in.'));
+    }
+
+    const userPostingId = posting.UserPostingId ?? posting.Id;
+    const endpoint = session.selectedRoleId != null
+      ? '/UserSession/SwitchRolePosting'
+      : '/UserSession/SelectWorkingContext';
+
+    return this.http.post<ApiResponse<unknown>>(
+      `${this.apiUrl}${endpoint}`,
+      {
+        clientKey: session.clientKey,
+        roleId: this.encrypt(String(roleId)),
+        userPostingId: this.encrypt(String(userPostingId))
+      },
+      { headers: { ClientKey: session.clientKey } }
+    ).pipe(
+      map(res => {
+        let data: unknown = res.data;
+
+        if (typeof data === 'string' && data) {
+          data = this.decrypt(data);
+        }
+
+        if (typeof data === 'string') {
+          try {
+            data = JSON.parse(data);
+          } catch {
+            // not JSON: handled below
+          }
+        }
+
+        const authToken = data && typeof data === 'object' && 'authToken' in data
+          ? (data as { authToken?: unknown }).authToken
+          : res.authToken;
+
+        if (typeof authToken !== 'string' || !authToken) {
+          throw new Error(
+            this.decryptMessage(res.message) || 'Could not select the working role and posting.'
+          );
+        }
+
+        const role = session.user.RolesPermissions?.find(r => r.RoleId === roleId);
+        const current = this.session() ?? session;
+
+        this.setSession({
+          ...current,
+          authToken,
+          selectedRoleId: roleId,
+          selectedPosting: posting,
+          user: {
+            ...current.user,
+            Role: role ? { Id: role.RoleId, Name: role.RoleName } : current.user.Role
+          }
+        });
+      }),
+      catchError(err => throwError(() => this.decryptError(err)))
     );
   }
 
@@ -597,7 +708,8 @@ export class AuthService {
 
     this.setSession({
       ...currentSession,
-      selectedPosting: null
+      selectedPosting: null,
+      selectedRoleId: null
     });
   }
  private registerLogoutSync(): void {

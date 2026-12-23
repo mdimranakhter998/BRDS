@@ -192,16 +192,11 @@ export class AdminLayout implements OnInit {
 
   get menuItems(): MenuItem[] {
 
-    const user = this.user();
-
+    // Only the active (working) role's permissions count, matching the backend.
     const accessKey = [
+      this.auth.activeRole()?.RoleId ?? '',
       this.currentRole,
-      ...(user?.RolesPermissions ?? [])
-        .flatMap(role => role.Permissions ?? [])
-        .map(permission =>
-          String(permission.PermissionCode ?? '').toUpperCase()
-        )
-        .sort()
+      ...[...this.auth.activePermissions()].sort()
     ].join('|');
 
     if (accessKey !== this.cachedAccessKey) {
@@ -235,18 +230,10 @@ export class AdminLayout implements OnInit {
       }
     ];
 
-    const permissions = new Set(
-      (this.user()?.RolesPermissions ?? [])
-        .flatMap(role => role.Permissions ?? [])
-        .map(permission =>
-          String(permission.PermissionCode ?? '')
-            .trim()
-            .toUpperCase()
-        )
-    );
+    const permissions = this.auth.activePermissions();
 
     const hasPermission = (...codes: string[]): boolean =>
-      codes.some(code => permissions.has(code));
+      this.auth.hasPermission(...codes);
 
     // ==============================
     // TASK MENU
@@ -412,6 +399,7 @@ export class AdminLayout implements OnInit {
     }
 
     if (hasPermission(
+      'DESIGNATION_VIEW',
       'DESIGNATION_ADD',
       'DESIGNATION_EDIT',
       'DESIGNATION_DELETE'
@@ -552,6 +540,11 @@ export class AdminLayout implements OnInit {
   // ==============================
   // SWITCH POSTING
   // ==============================
+
+  /** Several roles or postings: offer to switch the working role / posting. */
+  get canSwitchContext(): boolean {
+    return this.auth.roles().length > 1 || this.postingCount > 1;
+  }
 
   switchPosting(): void {
 

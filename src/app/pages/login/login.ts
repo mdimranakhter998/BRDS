@@ -90,8 +90,10 @@ export class Login {
           this.auth.clearSelectedPosting();
 
           const postings = user.Posting ?? user.UserPosting ?? [];
+          const roleCount = user.RolesPermissions?.length ?? 0;
 
-          if (postings.length > 1) {
+          // Several roles or postings: the backend needs a working role and posting chosen.
+          if (postings.length > 1 || roleCount > 1) {
             void this.router.navigate(['/select-posting']);
           } else {
             if (postings.length === 1) {

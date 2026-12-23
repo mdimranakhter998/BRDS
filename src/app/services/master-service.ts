@@ -434,6 +434,7 @@ private encryptValue(value: any): any {
         forceRefresh: boolean
       ): Observable<ApiResponse<any[]>> {
         const cacheKey = [
+          this.auth.activeRole()?.RoleId ?? '',
           payload.userId,
           payload.userPostingId,
           payload.fromDate,

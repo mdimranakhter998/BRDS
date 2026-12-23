@@ -226,7 +226,7 @@
           </li>
 
           <!-- SWITCH POSTING -->
-          <li *ngIf="(user()?.Posting?.length ?? 0) > 1">
+          <li *ngIf="canSwitchContext">
 
             <button
               type="button"
@@ -238,7 +238,7 @@
               </span>
 
               <span class="profile-menu-text">
-                Switch Posting
+                Switch Role / Posting
               </span>
 
               <i class="fa-solid fa-chevron-right menu-end-arrow"></i>

@@ -42,8 +42,65 @@
         </h2>
 
         <p>
-          Please select your posting to continue to the Inspection Portal.
+          Please select your {{ roles.length > 1 ? 'role and posting' : 'posting' }} to continue to the Inspection Portal.
         </p>
+
+      </div>
+
+    </div>
+
+    <div class="posting-section role-section" *ngIf="roles.length > 1">
+
+      <div class="section-heading">
+
+        <div class="section-title">
+
+          <div class="section-icon">
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+          </div>
+
+          <div>
+            <h3>Select Your Role</h3>
+            <p>The menus and actions you can use depend on the role you work as.</p>
+          </div>
+
+        </div>
+
+        <div class="posting-count">
+          <span>{{ roles.length }}</span>
+          Available
+        </div>
+
+      </div>
+
+      <div class="role-list">
+
+        <div
+          class="posting-card role-card"
+          *ngFor="let role of roles"
+          role="radio"
+          tabindex="0"
+          [attr.aria-checked]="selectedRoleId === role.RoleId"
+          [class.selected]="selectedRoleId === role.RoleId"
+          (click)="selectRole(role.RoleId)"
+          (keydown.enter)="selectRole(role.RoleId)"
+          (keydown.space)="selectRole(role.RoleId); $event.preventDefault()">
+
+          <div class="radio-circle">
+            <span *ngIf="selectedRoleId === role.RoleId"></span>
+          </div>
+
+          <div class="posting-info">
+            <div class="posting-title-row">
+              <h4>{{ role.RoleName }}</h4>
+            </div>
+            <div class="department-name">
+              <span class="material-symbols-outlined">key</span>
+              {{ role.Permissions?.length ?? 0 }} permissions
+            </div>
+          </div>
+
+        </div>
 
       </div>
 
@@ -177,18 +234,18 @@
 
         <div class="action-section">
 
-          <div class="selection-hint">
-            <span class="material-symbols-outlined">info</span>
-            Select a posting to access its dashboard.
+          <div class="selection-hint" [class.selection-error]="error" [attr.role]="error ? 'alert' : null">
+            <span class="material-symbols-outlined">{{ error ? 'error' : 'info' }}</span>
+            {{ error || (roles.length > 1 ? 'Select a role and posting to access the dashboard.' : 'Select a posting to access its dashboard.') }}
           </div>
 
           <button
             type="button"
             class="proceed-btn"
-            [disabled]="!selectedPosting"
+            [disabled]="!selectedPosting || saving"
             (click)="proceedToDashboard()">
 
-            <span>Proceed to Dashboard</span>
+            <span>{{ saving ? 'Please wait…' : 'Proceed to Dashboard' }}</span>
             <span class="material-symbols-outlined">arrow_forward</span>
 
           </button>
