@@ -84,6 +84,45 @@ export class Dashboard implements OnInit {
   loading = false;
   errorMessage = '';
 
+  get firstName(): string {
+    return this.userName.trim().split(/\s+/)[0] || 'there';
+  }
+
+  get greeting(): string {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  }
+
+  get weeklyActivity(): Array<{ label: string; count: number; height: number }> {
+    const today = this.startOfDay(new Date());
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() - (6 - index));
+      const key = date.toDateString();
+      return {
+        label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(date),
+        count: this.tasks.filter(task => task.Created_On &&
+          new Date(task.Created_On).toDateString() === key).length
+      };
+    });
+    const max = Math.max(...days.map(day => day.count), 1);
+    return days.map(day => ({ ...day, height: day.count ? Math.max(18, day.count / max * 100) : 5 }));
+  }
+
+  get weeklyTotal(): number {
+    return this.weeklyActivity.reduce((sum, day) => sum + day.count, 0);
+  }
+
+  categoryShare(count: number): number {
+    const max = Math.max(...this.categories.map(category => category.count), 1);
+    return Math.max(8, count / max * 100);
+  }
+
+  summaryShare(count: number): number {
+    const max = Math.max(...this.taskSummary.map(item => item.count), 1);
+    return count ? Math.max(5, count / max * 100) : 0;
+  }
+
   get userName(): string {
     const user = this.auth.user();
     return user?.Name ||
@@ -110,6 +149,25 @@ export class Dashboard implements OnInit {
 
   get canViewMyTasks(): boolean {
     return this.auth.hasPermission('MY_TASK_VIEW', 'TASK_DELEGATE_VIEW');
+  }
+
+  get canNavigateTaskMetrics(): boolean {
+    return this.auth.hasPermission('TASK_VIEW', 'TASK_EDIT', 'TASK_DELETE', 'TASK_DELEGATE');
+  }
+
+  metricRoute(metric: DashboardMetric): string {
+    return '/admin/tasks';
+  }
+
+  metricFilter(metric: DashboardMetric): string {
+    switch (metric.title) {
+      case 'Pending': return 'pending';
+      case 'In progress': return 'in-progress';
+      case 'Completed': return 'completed';
+      case 'Delegated': return 'delegated';
+      case 'Overdue': return 'overdue';
+      default: return 'all';
+    }
   }
 
   get completedTaskCount(): number {
@@ -307,6 +365,7 @@ export class Dashboard implements OnInit {
     }, forceRefresh).subscribe({
       next: response => {
         try {
+          console.log(response)
           const validResponse = ensureOk(response);
           const data: unknown = validResponse.data;
           const taskData =

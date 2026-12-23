@@ -1,30 +1,46 @@
 <main class="dashboard-page">
-  <header class="dashboard-header">
-   
-
-    <div class="header-actions">
-      <button
-        class="refresh-button"
-        type="button"
-        [disabled]="loading"
-        (click)="loadDashboard(true)">
+  <section class="hero-banner" aria-label="Dashboard introduction">
+    <div class="header-actions hero-refresh">
+      <button class="refresh-button" type="button" [disabled]="loading" (click)="loadDashboard(true)">
         <i class="bi bi-arrow-clockwise" [class.spinning]="loading"></i>
-        <span>{{ loading ? 'Refreshing' : 'Refresh' }}</span>
+        <span>{{ loading ? 'Refreshing' : 'Refresh dashboard' }}</span>
       </button>
     </div>
-  </header>
-
-  <div class="dashboard-error" *ngIf="errorMessage" role="alert">
+    <div class="hero-copy">
+      <span class="hero-overline"><span class="live-dot"></span> YOUR WORK, AT A GLANCE</span>
+      <h2>Every inspection<br><em>moves Bihar forward.</em></h2>
+      <p>Track progress, catch deadlines, and keep your district moving.</p>
+      <div class="hero-posting"><i class="bi bi-geo-alt-fill"></i><span>{{ postingLabel }}</span></div>
+      <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="hero-link">Explore your tasks <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+    <div class="hero-visual" aria-label="Task activity over the last seven days">
+      <div class="visual-caption"><span>WEEKLY ACTIVITY</span><strong>{{ weeklyTotal }} <small>tasks</small></strong></div>
+      <div class="activity-chart">
+        <div class="activity-column" *ngFor="let day of weeklyActivity">
+          <span class="activity-value">{{ day.count || '' }}</span>
+          <div class="activity-bar-track"><i [style.height.%]="day.height"></i></div>
+          <span class="activity-day">{{ day.label }}</span>
+        </div>
+      </div>
+      <span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span>
+    </div>
+    <span class="hero-watermark bi bi-bank"></span>
+  </section>
+  <div class="dashboard-error" *ngIf="errorMessage" role="alert"  style="display: none;">
     <i class="bi bi-exclamation-circle"></i>
     <span>{{ errorMessage }}</span>
     <button type="button" (click)="loadDashboard(true)">Try again</button>
   </div>
 
   <section class="metrics-grid" aria-label="Task overview">
-    <article
+    <a
       class="metric-card"
       *ngFor="let item of stats"
-      [ngClass]="item.tone">
+      [ngClass]="item.tone"
+      [routerLink]="canNavigateTaskMetrics ? metricRoute(item) : null"
+      [queryParams]="{ kpi: metricFilter(item) }"
+      [attr.aria-label]="item.title + ': ' + item.value + '. Open task list.'"
+      [attr.aria-disabled]="!canNavigateTaskMetrics">
       <div class="metric-icon">
         <i class="bi" [ngClass]="item.icon"></i>
       </div>
@@ -33,7 +49,8 @@
         <strong class="metric-value">{{ item.value | number }}</strong>
         <span class="metric-detail">{{ item.detail }}</span>
       </div>
-    </article>
+      <span class="metric-open" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+    </a>
   </section>
 
   <section class="dashboard-grid chart-grid">
@@ -41,7 +58,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">CATEGORY COMPLETION</span>
-          <h2>Task Progress Overview</h2>
+          <h2>Task Progress Overview <span class="chart-heading-icon"><i class="bi bi-bar-chart-line-fill"></i></span></h2>
         </div>
         <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
           View all <i class="bi bi-arrow-right"></i>
@@ -49,18 +66,27 @@
       </div>
 
       <div class="progress-list" *ngIf="categories.length">
-        <div class="progress-row" *ngFor="let item of categories">
-          <div class="progress-label">
-            <strong>{{ item.name }}</strong>
-            <span>{{ item.completed }} of {{ item.count }} completed</span>
+        <article class="progress-row" *ngFor="let item of categories">
+          <div class="progress-donut" [ngClass]="item.name.toLowerCase()" role="img"
+            [attr.aria-label]="item.name + ': ' + (item.completionPercent | number:'1.0-0') + '% complete'">
+            <svg viewBox="0 0 104 104" aria-hidden="true">
+              <circle class="donut-track" cx="52" cy="52" r="40"></circle>
+              <circle class="donut-value" cx="52" cy="52" r="40"
+                [style.stroke-dasharray]="'251.33 251.33'"
+                [style.stroke-dashoffset]="251.33 - (item.completionPercent / 100 * 251.33)"></circle>
+            </svg>
+            <strong>{{ item.completionPercent | number:'1.0-0' }}<small>%</small></strong>
           </div>
-          <div class="progress-track">
-            <span [style.width.%]="item.completionPercent"></span>
+          <div class="progress-info">
+            <span class="progress-category-label">INSPECTION TYPE</span>
+            <h3>{{ item.name }}</h3>
+            <p><strong>{{ item.completed | number }}</strong> of {{ item.count | number }} tasks completed</p>
+            <span class="progress-completion-tag"><i class="bi bi-check2-circle"></i> {{ item.completionPercent | number:'1.0-0' }}% complete</span>
           </div>
-          <strong class="progress-percent">
-            {{ item.completionPercent | number:'1.0-0' }}%
-          </strong>
-        </div>
+          <span class="progress-layer-icon bi bi-layers-fill" aria-hidden="true"></span>
+          <span class="progress-decoration bi bi-clipboard2-check" aria-hidden="true"></span>
+          <span class="progress-wave" aria-hidden="true"></span>
+        </article>
       </div>
 
       <div class="compact-empty" *ngIf="!loading && !categories.length && !errorMessage">
@@ -76,7 +102,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">CURRENT WORKLOAD</span>
-          <h2>Task Status Distribution</h2>
+          <h2>Task Status Distribution <span class="chart-heading-icon"><i class="bi bi-pie-chart-fill"></i></span></h2>
         </div>
       </div>
 
@@ -113,7 +139,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">PERFORMANCE</span>
-          <h2>Overall Task Performance</h2>
+          <h2>Overall Task Performance <span class="chart-heading-icon"><i class="bi bi-graph-up-arrow"></i></span></h2>
         </div>
         <span class="performance-icon"><i class="bi bi-trophy"></i></span>
       </div>
@@ -149,7 +175,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">MY WORK</span>
-          <h2>My Task Summary</h2>
+          <h2>My Task Summary <span class="detail-heading-icon summary-heading-icon"><i class="bi bi-person-lines-fill"></i></span></h2>
         </div>
         <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
           View all <i class="bi bi-arrow-right"></i>
@@ -162,6 +188,7 @@
             <i class="bi" [ngClass]="[item.icon, item.tone]"></i>
             {{ item.label }}
           </span>
+          <span class="summary-meter" [ngClass]="item.tone" aria-hidden="true"><i [style.width.%]="summaryShare(item.count)"></i></span>
           <strong [ngClass]="item.tone">{{ item.count | number }}</strong>
         </div>
       </div>
@@ -171,7 +198,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">INSPECTION AREAS</span>
-          <h2>Tasks by Type</h2>
+          <h2>Tasks by Type <span class="detail-heading-icon type-heading-icon"><i class="bi bi-bar-chart-steps"></i></span></h2>
         </div>
         <i class="bi bi-grid-1x2 heading-symbol"></i>
       </div>
@@ -180,6 +207,7 @@
         <div class="type-row" *ngFor="let item of categories">
           <span class="type-icon"><i class="bi bi-clipboard2-check"></i></span>
           <span class="type-name">{{ item.name }}</span>
+          <span class="type-meter" aria-hidden="true"><i [style.width.%]="categoryShare(item.count)"></i></span>
           <strong>{{ item.count | number }}</strong>
         </div>
       </div>
@@ -192,7 +220,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">LATEST UPDATES</span>
-          <h2>Recent Tasks</h2>
+          <h2>Recent Tasks <span class="detail-heading-icon recent-heading-icon"><i class="bi bi-activity"></i></span></h2>
         </div>
         <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
           View all <i class="bi bi-arrow-right"></i>
@@ -228,7 +256,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">UPCOMING</span>
-          <h2>Task Deadlines</h2>
+          <h2>Task Deadlines <span class="detail-heading-icon deadline-heading-icon"><i class="bi bi-hourglass-split"></i></span></h2>
         </div>
         <span class="heading-icon"><i class="bi bi-calendar2-week"></i></span>
       </div>
@@ -263,7 +291,7 @@
       <div class="card-heading">
         <div>
           <span class="section-kicker">SHORTCUTS</span>
-          <h2>Quick Actions</h2>
+          <h2>Quick Actions <span class="detail-heading-icon actions-heading-icon"><i class="bi bi-lightning-charge-fill"></i></span></h2>
         </div>
       </div>
 
