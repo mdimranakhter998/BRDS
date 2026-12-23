@@ -102,7 +102,7 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
       'block',
       'email',
       'phone',
-      'altPhone'
+      // 'altPhone'
     ];
 
     if (this.canDeleteUser) {

@@ -176,6 +176,8 @@ export class AdminLayout implements OnInit {
   // POSTING COUNT
   // ==============================
 
+  get roleCount(): number { return this.user()?.RolesPermissions?.length ?? 0; }
+
   get postingCount(): number {
     const user = this.user();
 
@@ -192,12 +194,9 @@ export class AdminLayout implements OnInit {
 
   get menuItems(): MenuItem[] {
 
-    const user = this.user();
-
     const accessKey = [
       this.currentRole,
-      ...(user?.RolesPermissions ?? [])
-        .flatMap(role => role.Permissions ?? [])
+      ...this.auth.activePermissions()
         .map(permission =>
           String(permission.PermissionCode ?? '').toUpperCase()
         )
@@ -236,8 +235,7 @@ export class AdminLayout implements OnInit {
     ];
 
     const permissions = new Set(
-      (this.user()?.RolesPermissions ?? [])
-        .flatMap(role => role.Permissions ?? [])
+      this.auth.activePermissions()
         .map(permission =>
           String(permission.PermissionCode ?? '')
             .trim()

@@ -26,29 +26,14 @@ export const permissionGuard: CanActivateFn = route => {
     : router.createUrlTree(['/admin/dashboard']);
 };
 
+export const contextGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.contextReady() ? true : router.createUrlTree(['/select-posting']);
+};
+
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-
-  if (!auth.isLoggedIn()) {
-    return true;
-  }
-
-  const user = auth.user();
-  const roleName =
-    user?.Role?.Name ??
-    user?.RolesPermissions?.[0]?.RoleName;
-
-  const postingRoles = [
-    'STA_Profile',
-    'DST_Profile',
-    'BLK_Profile'
-  ];
-
-  if (postingRoles.includes(roleName ?? '') &&
-      !auth.selectedPosting()) {
-    return router.createUrlTree(['/select-posting']);
-  }
-
-  return router.createUrlTree(['/admin/dashboard']);
+  return !auth.isLoggedIn() ? true : router.createUrlTree([auth.contextReady() ? '/admin/dashboard' : '/select-posting']);
 };

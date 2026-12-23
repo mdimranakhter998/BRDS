@@ -522,6 +522,7 @@ private getLoggedInDistrictCode(): string | null {
       String(districtCode).trim()
     ).subscribe({
       next: response => {
+        console.log("block",response)
         if (requestId !== this.blockRequestId) {
           return;
         }
