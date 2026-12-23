@@ -24,6 +24,7 @@ import {
   type TaskAssignment,
   type TaskRow
 } from '../task.model';
+import { rsaEncrypt } from '../../../core/crypto/client-crypto';
 
 interface MyTaskRow {
   id: number;
@@ -183,6 +184,28 @@ export class MyTask implements OnInit {
     const userPostingId =
       posting?.UserPostingId ?? posting?.Id;
 
+
+
+      console.log('========== TASK DEBUG ==========');
+
+  console.log('User ID:', this.auth.user()?.UserId);
+
+  console.log('Current Posting:', this.auth.currentPosting());
+
+  console.log(
+    'TASK_DELEGATE_VIEW:',
+    this.auth.hasPermission('TASK_DELEGATE_VIEW')
+  );
+
+  console.log(
+    'TASK_DELEGATE:',
+    this.auth.hasPermission('TASK_DELEGATE')
+  );
+
+  console.log('User Posting ID:', userPostingId);
+
+  console.log('================================');
+
     if (
       userId === null ||
       userId === undefined ||
@@ -214,7 +237,7 @@ export class MyTask implements OnInit {
 
       next: response => {
         try {
-
+          console.log(response)
           const validResponse = ensureOk(response);
           const data: any = validResponse.data;
 
@@ -477,7 +500,7 @@ export class MyTask implements OnInit {
       Boolean(assignment) &&
       String(
         assignment?.IsDelegatedToUser ?? 'N'
-      ).trim().toUpperCase() === 'N' &&
+      ).trim().toUpperCase() === 'Y' &&
       !this.delegatedToByTask.has(String(task.task.TaskId));
   }
 
@@ -572,6 +595,8 @@ export class MyTask implements OnInit {
 
       next: response => {
         try {
+          console.log(response)
+         
 
           const validResponse = ensureOk(response);
           const data: any = validResponse.data;
@@ -953,6 +978,8 @@ export class MyTask implements OnInit {
     );
   }
 
+
+  
   setTab(tab: 'Assigned' | 'Delegated'): void {
 
     if (
@@ -1061,4 +1088,6 @@ export class MyTask implements OnInit {
 
     return this.formatDate(dueDate);
   }
+
+  
 }
