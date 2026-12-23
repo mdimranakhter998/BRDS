@@ -176,6 +176,8 @@ export class AdminLayout implements OnInit {
   // POSTING COUNT
   // ==============================
 
+  get roleCount(): number { return this.user()?.RolesPermissions?.length ?? 0; }
+
   get postingCount(): number {
     const user = this.user();
 
@@ -192,11 +194,13 @@ export class AdminLayout implements OnInit {
 
   get menuItems(): MenuItem[] {
 
-    // Only the active (working) role's permissions count, matching the backend.
     const accessKey = [
-      this.auth.activeRole()?.RoleId ?? '',
       this.currentRole,
-      ...[...this.auth.activePermissions()].sort()
+      ...this.auth.activePermissions()
+        .map(permission =>
+          String(permission.PermissionCode ?? '').toUpperCase()
+        )
+        .sort()
     ].join('|');
 
     if (accessKey !== this.cachedAccessKey) {
@@ -230,10 +234,17 @@ export class AdminLayout implements OnInit {
       }
     ];
 
-    const permissions = this.auth.activePermissions();
+    const permissions = new Set(
+      this.auth.activePermissions()
+        .map(permission =>
+          String(permission.PermissionCode ?? '')
+            .trim()
+            .toUpperCase()
+        )
+    );
 
     const hasPermission = (...codes: string[]): boolean =>
-      this.auth.hasPermission(...codes);
+      codes.some(code => permissions.has(code));
 
     // ==============================
     // TASK MENU
@@ -540,11 +551,6 @@ export class AdminLayout implements OnInit {
   // ==============================
   // SWITCH POSTING
   // ==============================
-
-  /** Several roles or postings: offer to switch the working role / posting. */
-  get canSwitchContext(): boolean {
-    return this.auth.roles().length > 1 || this.postingCount > 1;
-  }
 
   switchPosting(): void {
 

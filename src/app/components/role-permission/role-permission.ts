@@ -606,7 +606,6 @@ export class RolePermission implements OnInit, OnDestroy {
       .subscribe({
 
         next: (response: any) => {
-
           this.saving = false;
 
           const responseStatus = response?.status ?? response?.Status;
@@ -646,17 +645,25 @@ export class RolePermission implements OnInit, OnDestroy {
 
         error: (error: any) => {
 
-          this.saving = false;
-          this.cdr.markForCheck();
+      
 
-          Swal.fire(
-            'Save Failed',
-            error?.message ??
-              error?.error?.message ??
-              'Unable to save role permissions.',
-            'error'
-          );
-        }
+      this.saving = false;
+      this.cdr.markForCheck();
+
+      const errorMessage =
+        error?.error?.message ??
+        error?.error?.Message ??
+        error?.message ??
+        'Unable to save role permissions.';
+
+      Swal.fire({
+        icon: 'error',
+        title: 'Save Failed',
+        text: errorMessage,
+        confirmButtonText: 'OK'
+      });
+
+    }
       });
   }
 }

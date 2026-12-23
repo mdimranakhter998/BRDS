@@ -56,7 +56,7 @@ export class LoginComponent {
       .subscribe({
         next: () => {
           this.loading.set(false);
-          void this.router.navigate(['/admin/dashboard']);
+          void this.router.navigate([this.authService.contextReady() ? '/admin/dashboard' : '/select-posting']);
         },
         error: () => {
           this.loading.set(false);
