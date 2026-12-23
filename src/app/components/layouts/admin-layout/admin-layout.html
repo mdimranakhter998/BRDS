@@ -226,7 +226,7 @@
           </li>
 
           <!-- SWITCH POSTING -->
-          <li *ngIf="canSwitchContext">
+          <li *ngIf="postingCount > 1 || roleCount > 1">
 
             <button
               type="button"

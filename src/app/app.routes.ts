@@ -1,14 +1,14 @@
 
 import { Routes } from '@angular/router';
 import { AdminLayout } from './components/layouts/admin-layout/admin-layout';
-import { authGuard, guestGuard, permissionGuard, workingContextGuard } from './core/auth/auth-guard';
+import { authGuard, guestGuard, permissionGuard, contextGuard } from './core/auth/auth-guard';
 import { PublicLayoutComponent } from './pages/public/public-layout/public-layout.component';
 
 export const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayout,
-    canActivate: [authGuard, workingContextGuard],
+    canActivate: [authGuard, contextGuard],
     children: [
 
       {

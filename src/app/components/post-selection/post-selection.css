@@ -678,28 +678,59 @@
   }
 }
 
-/* Role picker (users with several roles) */
-.role-section {
-  padding-bottom: 0;
-}
+/* Working context: retain original BRDS visual language */
+.selection-container { max-width: 1200px; }
+.context-columns { display:grid; grid-template-columns:minmax(0, 35fr) minmax(0, 65fr); gap:24px; align-items:start; }
+.role-section { min-width:0; padding-right:20px; border-right:1px solid #e1eaf3; }
+.posting-column { min-width:0; }
+.role-card { align-items:center; }
+.role-card input { accent-color:#0879df; flex-shrink:0; width:18px; height:18px; }
 
-.role-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.role-card {
-  cursor: pointer;
+.context-error { color:#b91c1c; font-size:12px; margin-top:16px; }
+@media(max-width:900px) { .context-columns { grid-template-columns:1fr; } .role-section { border-right:0; padding-right:0; padding-bottom:20px; border-bottom:1px solid #e1eaf3; } }
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
   align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-.role-card:focus-visible {
-  outline: 2px solid #0879df;
-  outline-offset: 2px;
+.cancel-login-btn {
+  min-height: 48px;
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.selection-hint.selection-error,
-.selection-hint.selection-error .material-symbols-outlined {
-  color: #c62828;
+.cancel-login-btn:hover:not(:disabled) {
+  background: #fff1f2;
+  border-color: #fda4af;
+  color: #be123c;
+}
+
+.cancel-login-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+  .action-buttons {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .action-buttons button {
+    width: 100%;
+  }
 }
