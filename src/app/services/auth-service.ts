@@ -2,7 +2,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, map, switchMap, throwError, forkJoin } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -50,6 +50,8 @@ export interface UserPosting {
   UserPostingId?: number;
   DeptId?: number | string;
   DistrictCode?: number | string | null;
+  BlockCode?: number | string | null;
+  PanchayatCode?: number | string | null;
   Designation?: NamedReference | string | null;
   District?: NamedReference | null;
   Block?: NamedReference | null;
@@ -119,6 +121,7 @@ interface AuthSession {
   authToken: string;
   user: LoggedInUser;
   selectedPosting: UserPosting | null;
+  selectedRoleId?: number;
 }
 
 const STORAGE_KEY = 'brds.auth';
@@ -155,17 +158,19 @@ export class AuthService {
 
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isLoggedIn = computed(() => this.session() !== null);
+  readonly selectedRoleId = computed(() => this.session()?.selectedRoleId ?? null);
+  readonly contextReady = computed(() => !!this.selectedRoleId() && !!this.selectedPosting());
+  readonly activePermissions = computed(() => (this.user()?.RolesPermissions ?? []).filter(r => Number(r.RoleId) === this.selectedRoleId()).flatMap(r => r.Permissions ?? []));
   readonly selectedPosting = computed(() => this.session()?.selectedPosting ?? null);
 
   /** The posting the user works under: the one picked on the posting screen, else their first posting. */
   readonly currentPosting = computed(
-    () => this.selectedPosting() ?? this.user()?.Posting?.[0] ?? null
+    () => this.selectedPosting()
   );
 
   hasPermission(...codes: string[]): boolean {
     const grantedPermissions = new Set(
-      (this.user()?.RolesPermissions ?? [])
-        .flatMap(role => role.Permissions ?? [])
+      this.activePermissions()
         .map(permission =>
           String(permission.PermissionCode ?? '').trim().toUpperCase()
         )
@@ -235,7 +240,7 @@ export class AuthService {
 
             if (typeof loginRes.data === 'string') {
               decryptedData = aesDecrypt(loginRes.data, sessionKey);
-              console.log(decryptedData)
+console.log("decryptedData: "+ JSON.stringify(decryptedData));
             } else {
               decryptedData = loginRes.data;
             }
@@ -302,9 +307,9 @@ export class AuthService {
                 departmentFromList?.Name
             };
 
-            user.Posting = postings.map((posting, index) => ({
+            user.Posting = postings.map((posting) => ({
               ...posting,
-              Id: posting.Id ?? posting.UserPostingId ?? index + 1,
+              Id: posting.Id ?? posting.UserPostingId ?? 0,
               UserPostingId: posting.UserPostingId ?? Number(posting.Id),
               DeptId: posting.DeptId ?? user.DeptId,
               OfficeMobileNo: (posting.OfficeMobileNo ?? posting.officeMobileNo ?? '').trim() || null,
@@ -331,9 +336,7 @@ export class AuthService {
             }));
             user.UserPosting = user.Posting;
 
-            if (!user.Role && user.RolesPermissions?.[0]) {
-              user.Role = { Name: user.RolesPermissions[0].RoleName };
-            }
+            user.Role = null;
 
           user.Profile = {
             ...(user.Profile ?? {}),
@@ -364,12 +367,65 @@ export class AuthService {
 
             return user;
           }),
+          switchMap(() => this.loadWorkingOptions()),
           catchError(err =>
             throwError(() => this.decryptError(err, sessionKey))
           )
         );
       })
     );
+  }
+
+  private contextGet<T>(name: string): Observable<T> {
+    return this.http.get<{status: boolean; message: string; data: string}>(`${this.apiUrl}/Additional/${name}`).pipe(map(r => {
+      if (!r.status || !r.data) throw new Error(this.decryptMessage(r.message) || 'Unable to load working context.');
+      return this.decrypt<T>(r.data);
+    }));
+  }
+
+  private loadWorkingOptions(): Observable<LoggedInUser> {
+    return forkJoin({
+      roles: this.contextGet<{roleId: number; roleName: string}[]>('GetMyRoles'),
+      postings: this.contextGet<{userPostingId: number; districtCode: number; blockCode: number; panchayatCode: number}[]>('GetMyPostings')
+    }).pipe(map(({roles, postings}) => {
+      const session = this.session();
+      if (!session || !roles.length || !postings.length) throw new Error('No active role or valid posting assigned.');
+      const user = {...session.user};
+      user.RolesPermissions = roles.map(r => ({RoleId: r.roleId, RoleName: r.roleName, Permissions: user.RolesPermissions?.find(p => Number(p.RoleId) === r.roleId)?.Permissions ?? []}));
+      user.Posting = postings.map(p => ({...user.Posting?.find(x => Number(x.UserPostingId ?? x.Id) === p.userPostingId), Id: p.userPostingId, UserPostingId: p.userPostingId, DistrictCode: p.districtCode, BlockCode: p.blockCode, PanchayatCode: p.panchayatCode}));
+      user.UserPosting = user.Posting;
+      this.setSession({...session, user});
+      return user;
+    }), switchMap(user => {
+      if (user.RolesPermissions?.length !== 1 || user.Posting?.length !== 1) return new Observable<LoggedInUser>(subscriber => {subscriber.next(user); subscriber.complete();});
+      return this.contextGet<{roleId: number; userPostingId: number}[]>('GetCurrentContext').pipe(map(rows => {
+        const role = user.RolesPermissions![0];
+        const posting = user.Posting![0];
+        if (!rows.some(r => r.roleId === role.RoleId && r.userPostingId === posting.UserPostingId)) throw new Error('Automatic working context could not be verified.');
+        this.applyContext(role.RoleId, posting);
+        return this.user()!;
+      }));
+    }), catchError(err => { this.setSession(null); return throwError(() => err); }));
+  }
+
+  private applyContext(roleId: number, posting: UserPosting, token?: string): void {
+    const session = this.session();
+    const role = session?.user.RolesPermissions?.find(r => r.RoleId === roleId);
+    if (!session || !role) throw new Error('Invalid working role.');
+    this.setSession({...session, authToken: token ?? session.authToken, selectedRoleId: roleId, selectedPosting: posting, user: {...session.user, Role: {Id: roleId, Name: role.RoleName}}});
+  }
+
+  selectWorkingContext(roleId: number, posting: UserPosting): Observable<void> {
+    const session = this.session();
+    const postingId = Number(posting.UserPostingId ?? posting.Id);
+    if (!session || !session.user.RolesPermissions?.some(r => r.RoleId === roleId) || !session.user.Posting?.some(p => Number(p.UserPostingId ?? p.Id) === postingId)) return throwError(() => new Error('Invalid role or posting.'));
+    const endpoint = this.contextReady() ? 'SwitchRolePosting' : 'SelectWorkingContext';
+    return this.http.post<{status: boolean; message: string; data: string}>(`${this.apiUrl}/UserSession/${endpoint}`, {clientKey: session.clientKey, roleId: this.encrypt(String(roleId)), userPostingId: this.encrypt(String(postingId))}).pipe(map(r => {
+      if (!r.status || !r.data) throw new Error(this.decryptMessage(r.message) || 'Context selection failed.');
+      const data = this.decrypt<{authToken: string; roleId: number; userPostingId: number}>(r.data);
+      if (!data.authToken || data.roleId !== roleId || data.userPostingId !== postingId) { this.setSession(null); throw new Error('Invalid context response. Please login again.'); }
+      this.applyContext(roleId, posting, data.authToken);
+    }), catchError(err => throwError(() => this.decryptError(err))));
   }
 
   getCaptcha(): Observable<CaptchaChallenge> {

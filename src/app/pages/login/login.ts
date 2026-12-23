@@ -86,20 +86,8 @@ export class Login {
         finalize(() => this.loading.set(false))
       )
       .subscribe({
-        next: user => {
-          this.auth.clearSelectedPosting();
-
-          const postings = user.Posting ?? user.UserPosting ?? [];
-
-          if (postings.length > 1) {
-            void this.router.navigate(['/select-posting']);
-          } else {
-            if (postings.length === 1) {
-              this.auth.setSelectedPosting(postings[0]);
-            }
-
-            void this.router.navigate(['/admin/dashboard']);
-          }
+        next: () => {
+          void this.router.navigate([this.auth.contextReady() ? '/admin/dashboard' : '/select-posting']);
         },
 
         error: (err: unknown) => {
