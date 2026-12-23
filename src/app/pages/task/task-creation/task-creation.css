@@ -99,6 +99,11 @@ a.btn-map {
   font-weight: 600;
 }
 
+.preview-value.due-done {
+  color: #0e6b39;
+  font-weight: 600;
+}
+
 .preview-value.due-warn {
   color: #b26a00;
   font-weight: 600;

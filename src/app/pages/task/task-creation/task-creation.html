@@ -113,7 +113,7 @@
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Assignment No</div>
-            <div class="preview-value">{{ task.AssignmentNo || '—' }}</div>
+            <div class="preview-value">{{ taskAssignmentNos(task) || '—' }}</div>
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Created On</div>
@@ -199,6 +199,7 @@
               <thead>
                 <tr>
                   <th>S.No.</th>
+                  <th>Assignment No</th>
                   <th>Officer</th>
                   <th>Designation</th>
                   <th>District</th>
@@ -209,6 +210,7 @@
                 @for (a of task.Assignments; track a.TaskAssignmentId; let i = $index) {
                   <tr>
                     <td>{{ i + 1 }}</td>
+                    <td>{{ a.AssignmentNo || '—' }}</td>
                     <td>{{ a.AssignedUserName || '—' }}</td>
                     <td>{{ a.AssignedDesignationName || '—' }}</td>
                     <td>{{ a.AssignedDistrictName || '—' }}</td>

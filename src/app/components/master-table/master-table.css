@@ -218,9 +218,10 @@
   color: #d34444;
 }
 
+/* Finished task: green, a shade stronger than .tone-ok so it stands apart from "x days left". */
 .tone-done {
-  background: #eef2f7;
-  color: #4a5d73;
+  background: #d4f0de;
+  color: #0e6b39;
 }
 
 .action-heading,

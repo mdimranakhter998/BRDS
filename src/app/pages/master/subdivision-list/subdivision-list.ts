@@ -28,6 +28,8 @@ import { District, Subdivision } from '../../../models/master';
           bindValue="Code"
           placeholder="Select District"
           [loading]="districts.loading()"
+          [disabled]="districts.isSingle()"
+          [clearable]="!districts.isSingle()"
           [ngModel]="districtCode()"
           (ngModelChange)="selectDistrict($event)" />
       </div>
@@ -50,7 +52,7 @@ export class SubdivisionList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList());
+    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
   }
 
   selectDistrict(code: number | null): void {
