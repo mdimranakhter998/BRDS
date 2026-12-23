@@ -500,8 +500,8 @@ export class MyTask implements OnInit {
       task.type === 'Assigned' &&
       Boolean(assignment) &&
       String(
-        assignment?.IsDelegatedToUser ?? 'N'
-      ).trim().toUpperCase() === 'Y' &&
+        assignment?.IsDelegatedToUser ?? 'N' 
+      ).trim().toUpperCase() === 'N' &&
       !this.delegatedToByTask.has(String(task.task.TaskId));
   }
 
