@@ -394,30 +394,61 @@
 
           }
 
-          <label for="delegation-user">
-            Select user to delegate <span>*</span>
+          <label for="delegation-employee">
+            Select Employee <span>*</span>
           </label>
 
           <select
-            id="delegation-user"
-            name="delegationUser"
-            [(ngModel)]="selectedDelegationUserKey"
+            id="delegation-employee"
+            name="delegationEmployee"
+            [(ngModel)]="selectedDelegationEmployeeId"
+            (ngModelChange)="onDelegationEmployeeChange()"
             [disabled]="
               loadingDelegationUsers ||
               submittingDelegation ||
-              !delegationUsers.length
+              !delegationEmployees.length
             ">
 
-            <option value="" disabled>Select a user</option>
+            <option value="">Select an employee</option>
 
-            @for (user of delegationUsers; track user.key) {
-              <option [value]="user.key">
-                {{ user.name }}
-                {{ user.designation ? ' (' + user.designation + ')' : '' }}
+            @for (employee of delegationEmployees; track employee.userId) {
+              <option [value]="employee.userId">
+                {{ employee.name }}
               </option>
             }
 
           </select>
+
+          <label for="delegation-posting">
+            Select Posting <span>*</span>
+          </label>
+
+          <select
+            id="delegation-posting"
+            name="delegationPosting"
+            [(ngModel)]="selectedDelegationUserKey"
+            [disabled]="
+              loadingDelegationUsers ||
+              submittingDelegation ||
+              !selectedDelegationEmployeeId ||
+              !delegationPostings.length
+            ">
+
+            <option value="">Select a posting</option>
+
+            @for (posting of delegationPostings; track posting.key) {
+              <option [value]="posting.key">
+                {{ posting.designation || 'Posting' }}
+              </option>
+            }
+
+          </select>
+
+          @if (selectedDelegationEmployeeId && !loadingDelegationUsers && !delegationPostings.length) {
+            <small class="delegation-field-hint">
+              No posting is available for this employee.
+            </small>
+          }
 
           @if (loadingDelegationUsers) {
             <div class="delegation-loading">

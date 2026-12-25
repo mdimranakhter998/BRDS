@@ -79,7 +79,7 @@
             </div>
           </div>
 
-          <div class="col-12 col-md-6 col-lg-4">
+          <div class="col-12 col-md-6 col-lg-4" style="display: none;">
             <label>Date of Birth <span>*</span></label>
 
             <mat-form-field
@@ -133,8 +133,8 @@
               class="form-control"
               formControlName="email"
               placeholder="Enter official email address"
-              maxlength="254"
-              autocomplete="email"
+              maxlength="100"
+              autocomplete="new-password"
               [class.is-invalid]="f['email'].touched && f['email'].invalid">
 
             <div
@@ -191,13 +191,15 @@
               <input
                 [type]="showAadhaar ? 'text' : 'password'"
                 class="form-control"
+                [readonly]="isEditMode"
                 formControlName="aadhaar"
                 maxlength="12"
                 inputmode="numeric"
-                autocomplete="off"
+              autocomplete="new-password"
                 placeholder="Enter 12 digit Aadhaar"
                 (input)="allowOnlyAadhaarNumbers($event)"
                 [class.is-invalid]="f['aadhaar'].touched && f['aadhaar'].invalid">
+                
 
               <button
                 type="button"
@@ -217,7 +219,16 @@
               *ngIf="f['aadhaar'].touched && f['aadhaar'].invalid">
               Enter a valid 12 digit Aadhaar number.
             </div>
+            
           </div>
+
+<div class="aadhaar-notice">
+  <i class="fa-solid fa-circle-info"></i>
+  <span>
+    <strong>Aadhaar Information:</strong>
+   Your Aadhaar number is required for face authentication during inspection tasks. It will be used to verify your identity while performing inspections.
+  </span>
+</div>
 
         </div>
       </section>
@@ -228,7 +239,7 @@
           <span class="section-icon">
             <i class="fa-solid fa-building"></i>
           </span>
-          <span>Official Information</span>
+          <span>Posting Information</span>
         </div>
 
         <div class="row g-3 form-grid">

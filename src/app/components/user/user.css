@@ -513,3 +513,60 @@
     flex: 1;
   }
 }
+
+
+
+.aadhaar-notice {
+  width: 100%;
+  margin-top: 18px;
+  padding: 11px 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f1f7fd;
+  border: 1px solid #dceaf8;
+  border-left: 3px solid #2785d1;
+  border-radius: 6px;
+  color: #496782;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.aadhaar-notice i {
+  flex-shrink: 0;
+  color: #0870c9;
+  font-size: 15px;
+}
+
+.aadhaar-notice strong {
+  color: #164f83;
+  font-weight: 700;
+}
+
+
+
+.form-grid .form-control:disabled,
+.form-grid .form-control[readonly] {
+  background-color: #e9ecef !important;
+  color: #6c757d !important;
+  border: 1px solid #ced4da !important;
+  opacity: 1 !important;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+
+
+.input-eye-wrapper .form-control:disabled + .eye-toggle {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+@media (max-width: 480px) {
+  .aadhaar-notice {
+    align-items: flex-start;
+    padding: 10px;
+    font-size: 10px;
+  }
+}
+

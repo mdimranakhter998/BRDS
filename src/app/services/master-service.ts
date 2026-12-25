@@ -1,7 +1,7 @@
 
     import { Injectable, inject } from '@angular/core';
     import { HttpClient, HttpHeaders } from '@angular/common/http';
-    import { Observable, catchError, map, shareReplay, throwError } from 'rxjs';
+    import { Observable, catchError, map, throwError } from 'rxjs';
 
     import { environment } from '../../environments/environment';
     import { AuthService, ApiResponse } from './auth-service';
@@ -30,8 +30,8 @@ export interface AddProfilePostingRequest {
       private auth = inject(AuthService);
 
       private apiUrl = environment.apiUrl;
-      private taskListCache = new Map<string, Observable<ApiResponse<any[]>>>();
-      private myTaskListCache = new Map<string, Observable<ApiResponse<any[]>>>();
+
+     
 
       private getClientKey(): string {
 
@@ -394,81 +394,43 @@ private encryptValue(value: any): any {
       }
 
       /** Tasks of one officer posting (created by or assigned to them). */
-      getTaskList(payload: {
-        userId: string | number;
-        userPostingId: string | number;
-        fromDate: string;
-        toDate: string;
-      }, forceRefresh = false): Observable<ApiResponse<any[]>> {
-        return this.getCachedTaskList(
-          '/Task/GetTaskList',
-          payload,
-          this.taskListCache,
-          forceRefresh
-        );
-      }
+    getTaskList(payload: {
+  userId: string | number;
+  userPostingId: string | number;
+  fromDate: string;
+  toDate: string;
+}): Observable<ApiResponse<any[]>> {
 
-      getMyTaskList(payload: {
-        userId: string | number;
-        userPostingId: string | number;
-        fromDate: string;
-        toDate: string;
-      }, forceRefresh = false): Observable<ApiResponse<any[]>> {
-        return this.getCachedTaskList(
-          '/Task/GetMyTaskList',
-          payload,
-          this.myTaskListCache,
-          forceRefresh
-        );
-      }
+  return this.post<any[]>(
+    '/Task/GetTaskList',
+    {
+      userId: String(payload.userId),
+      userPostingId: String(payload.userPostingId),
+      fromDate: payload.fromDate,
+      toDate: payload.toDate
+    }
+  );
+}
 
-      private getCachedTaskList(
-        endpoint: string,
-        payload: {
-          userId: string | number;
-          userPostingId: string | number;
-          fromDate: string;
-          toDate: string;
-        },
-        cache: Map<string, Observable<ApiResponse<any[]>>>,
-        forceRefresh: boolean
-      ): Observable<ApiResponse<any[]>> {
-        const cacheKey = [
-          this.auth.selectedRoleId() ?? '',
-          payload.userId,
-          payload.userPostingId,
-          payload.fromDate,
-          payload.toDate
-        ].join(':');
+    getMyTaskList(payload: {
+  userId: string | number;
+  userPostingId: string | number;
+  fromDate: string;
+  toDate: string;
+}): Observable<ApiResponse<any[]>> {
 
-        if (forceRefresh) {
-          cache.delete(cacheKey);
-        }
+  return this.post<any[]>(
+    '/Task/GetMyTaskList',
+    {
+      userId: String(payload.userId),
+      userPostingId: String(payload.userPostingId),
+      fromDate: payload.fromDate,
+      toDate: payload.toDate
+    }
+  );
+}
 
-        const cachedRequest = cache.get(cacheKey);
-        if (cachedRequest) {
-          return cachedRequest;
-        }
-
-        const request = this.post<any[]>(
-          endpoint,
-          {
-            userId: String(payload.userId),
-            userPostingId: String(payload.userPostingId),
-            fromDate: payload.fromDate,
-            toDate: payload.toDate
-          }
-        ).pipe(
-          shareReplay({ bufferSize: 1, refCount: false }),
-          catchError(error => {
-            cache.delete(cacheKey);
-            return throwError(() => error);
-          })
-        );
-
-        cache.set(cacheKey, request);
-        return request;
-      }
+     
 
       getTaskReport(userId: string, taskId: string): Observable<ApiResponse<any>> {
 
@@ -576,22 +538,7 @@ private encryptValue(value: any): any {
     );
   }
 
-// addProfilePosting(
-//   payload: AddProfilePostingRequest[]
-// ): Observable<ApiResponse<any>> {
 
-//   return this.http.post<ApiResponse<any>>(
-//     `${this.apiUrl}/User/AddProfilePosting`,
-//     payload,
-//     {
-//       headers: this.getHeaders()
-//     }
-//   ).pipe(
-//     catchError(err =>
-//       throwError(() => err)
-//     )
-//   );
-// }
 
 addProfilePosting(
   payload: AddProfilePostingRequest[]
