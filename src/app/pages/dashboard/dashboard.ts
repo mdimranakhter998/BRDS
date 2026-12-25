@@ -362,7 +362,7 @@ export class Dashboard implements OnInit {
       userPostingId,
       fromDate: TASK_LIST_FROM_DATE,
       toDate: isoDate(new Date())
-    }, forceRefresh).subscribe({
+    }).subscribe({
       next: response => {
         try {
           console.log(response)

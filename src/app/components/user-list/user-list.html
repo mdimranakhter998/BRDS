@@ -61,14 +61,29 @@
 
     <div class="record-info">
       <i class="fa-solid fa-users"></i>
-      <span>{{ dataSource.filteredData.length }} Records</span>
+      <span *ngIf="!loading">{{ dataSource.filteredData.length }} Records</span>
+      <span *ngIf="loading">Loading records...</span>
     </div>
 
   </div>
 
   <div class="table-wrapper">
 
+    <div class="user-list-loader" *ngIf="loading" role="status" aria-live="polite">
+      <div class="loader-spinner"></div>
+      <h4>Loading users...</h4>
+      <p>Please wait while user records are being loaded.</p>
+    </div>
+
+    <div class="user-list-error" *ngIf="!loading && loadError">
+      <mat-icon>error_outline</mat-icon>
+      <h4>Unable to load users</h4>
+      <p>Please check your connection and try again.</p>
+      <button type="button" class="retry-btn" (click)="loadUsers()">Try Again</button>
+    </div>
+
     <table
+      *ngIf="!loading && !loadError"
       mat-table
       [dataSource]="dataSource"
       matSort
@@ -184,11 +199,22 @@
         </td>
 
       </ng-container>
+      <ng-container matColumnDef="panchayat">
+
+  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+    Panchayat
+  </th>
+
+  <td mat-cell *matCellDef="let user">
+    {{ user.panchayat || '-' }}
+  </td>
+
+</ng-container>
 
       <ng-container matColumnDef="email">
 
         <th mat-header-cell *matHeaderCellDef mat-sort-header>
-          Email Address
+          Official Email Address
         </th>
 
         <td mat-cell *matCellDef="let user">
@@ -209,7 +235,7 @@
 
       </ng-container>
 
-      <!-- <ng-container matColumnDef="altPhone">
+      <ng-container matColumnDef="altPhone">
 
         <th mat-header-cell *matHeaderCellDef>
           Alternative Phone
@@ -219,7 +245,7 @@
           {{ user.altPhone || '-' }}
         </td>
 
-      </ng-container> -->
+      </ng-container>
 
     <ng-container matColumnDef="status" *ngIf="canDeleteUser">
 
@@ -306,9 +332,9 @@
 
             <mat-icon>person_search</mat-icon>
 
-            <h4>No users found</h4>
+            <h4>{{ searchTerm ? 'No users found' : 'No users available' }}</h4>
 
-            <p>Try changing your search keyword.</p>
+            <p>{{ searchTerm ? 'Try changing your search keyword.' : 'There are no user records to display.' }}</p>
 
           </div>
 

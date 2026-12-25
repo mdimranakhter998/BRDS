@@ -7,7 +7,6 @@ import {
   OnChanges,
   SimpleChanges,
   ViewChild,
-  AfterViewInit,
   OnInit
 } from '@angular/core';
 
@@ -58,7 +57,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
   templateUrl: './user-list.html',
   styleUrl: './user-list.css'
 })
-export class UserList implements OnInit, OnChanges, AfterViewInit {
+export class UserList implements OnInit, OnChanges {
 
   constructor(
     private masterService: MasterService,
@@ -95,11 +94,12 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
       'department',
       'username',
       'name',
-      'dob',
+      // 'dob',
       'gender',
       'designation',
       'district',
       'block',
+       'panchayat',
       'email',
       'phone',
       // 'altPhone'
@@ -119,10 +119,25 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
   dataSource = new MatTableDataSource<UserRecord>([]);
 
   searchTerm = '';
-  loading = false;
+  loading = true;
+  loadError = false;
 
-  @ViewChild(MatSort) sort!: MatSort;
-  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort)
+  set matSort(sort: MatSort | undefined) {
+    if (sort) {
+      this.dataSource.sort = sort;
+    }
+  }
+
+  paginator?: MatPaginator;
+
+  @ViewChild(MatPaginator)
+  set matPaginator(paginator: MatPaginator | undefined) {
+    if (paginator) {
+      this.paginator = paginator;
+      this.dataSource.paginator = paginator;
+    }
+  }
 
   ngOnInit(): void {
 
@@ -133,16 +148,18 @@ export class UserList implements OnInit, OnChanges, AfterViewInit {
 
       const searchData = [
         data.department,
+        data.username,
         data.name,
         data.designation,
         data.district,
         data.block,
+        data.panchayat,
         data.gender,
         data.email,
         data.phone,
         data.altPhone,
         data.dob,
-        (data as any).isActive
+        data.isActive
       ].join(' ').toLowerCase();
 
       return searchData.includes(filter);
@@ -270,89 +287,111 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
     }
   }
 
-  loadUsers(): void {
+  private extractUserArray(response: any): any[] {
+    let payload: any = response?.data ?? response;
 
-    this.loading = true;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        return [];
+      }
+    }
 
-    const loggedInUser = this.auth.user() as any;
-    const loggedInDeptId = loggedInUser?.Department?.Id ?? '';
+    if (Array.isArray(payload)) {
+      return payload;
+    }
 
-    console.log('Logged-in Department ID:', loggedInDeptId);
+    if (payload && typeof payload === 'object') {
+      const possibleLists = [
+        payload.data,
+        payload.Data,
+        payload.users,
+        payload.Users,
+        payload.items,
+        payload.Items,
+        payload.list,
+        payload.List,
+        payload.records,
+        payload.Records
+      ];
 
-    this.masterService.getUserProfileList().subscribe({
+      for (const value of possibleLists) {
+        if (Array.isArray(value)) {
+          return value;
+        }
 
-      next: response => {
-
-        const list = Array.isArray(response.data)
-          ? response.data
-          : [];
-
-        const mappedUsers = list.map((item: any) => {
-
-          return {
-
-            id: item.Id ?? item.id,
-            username: item.UserId  || '-',
-            profileId: item.ProfileId ?? item.profileId,
-
-            deptId: String(loggedInDeptId),
-
-            profileTypeId: item.ProfileTypeId,
-
-            department: item.DepName || '-',
-
-            name: item.Name?.trim() || '-',
-
-            gender: this.getGender(item.Gender),
-
-            dob: item.DOB || null,
-
-            designation: item.DesignationName || '-',
-
-            district: item.DistName || '-',
-
-            block: item.BlokName || '-',
-
-            panchayat: '-',
-
-            email: item.Email?.trim() || '-',
-
-            phone: item.MobileNo?.trim() || '-',
-
-            altPhone: item.AlternateMobileNo?.trim() || '-',
-
-            aadhaar: '',
-
-            employmentType: item.IsPermanent,
-
-            isActive: item.IsActive
-
-          } as UserRecord;
-
-        });
-
-        this.users = mappedUsers;
-        this.dataSource.data = mappedUsers;
-
-        this.loading = false;
-
-        console.log('Mapped User List:', mappedUsers);
-
-      },
-
-      error: error => {
-
-        console.error('User List API Error:', error);
-
-        this.users = [];
-        this.dataSource.data = [];
-
-        this.loading = false;
-
+        if (typeof value === 'string') {
+          try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed)) {
+              return parsed;
+            }
+          } catch {
+            // Continue checking the other known response properties.
+          }
+        }
       }
 
-    });
+      if (payload.Id || payload.UserRecordId || payload.UserId) {
+        return [payload];
+      }
+    }
 
+    return [];
+  }
+
+  loadUsers(): void {
+    this.loading = true;
+    this.loadError = false;
+
+    this.masterService.getUserProfileList().subscribe({
+      next: response => {
+        console.log('GetUserProfileList API Response:', response);
+
+        const list = this.extractUserArray(response);
+
+        const mappedUsers = list.map((item: any) => ({
+          id: Number(item.Id ?? item.UserRecordId ?? item.id ?? 0),
+          username: item.UserId ?? item.Username ?? item.username ?? '-',
+          profileId: item.ProfileId ?? item.profileId ?? item.UserRecordId,
+          deptId: item.DeptId ?? item.deptId ?? '',
+          profileTypeId: item.ProfileTypeId ?? item.profileTypeId,
+          department: item.DepName ?? item.DepartmentName ?? item.department ?? '-',
+          name: String(item.Name ?? item.name ?? '').trim() || '-',
+          gender: this.getGender(item.Gender ?? item.gender),
+          dob: item.DOB ?? item.Dob ?? item.dob ?? null,
+          designation: item.DesignationName ?? item.designationName ?? '-',
+          district: item.DistName ?? item.DistrictName ?? item.districtName ?? '-',
+          block: item.BlokName ?? item.BlockName ?? item.blockName ?? '-',
+          panchayat: item.PanchayatName ?? item.panchayatName ?? '-',
+          email: String(item.Email ?? item.email ?? '').trim() || '-',
+          phone: String(item.MobileNo ?? item.Phone ?? item.mobileNo ?? '').trim() || '-',
+          altPhone: String(item.AlternateMobileNo ?? item.alternateMobileNo ?? '').trim() || '-',
+          aadhaar: '',
+          employmentType: item.IsPermanent ?? item.isPermanent ?? '',
+          isActive: item.IsActive ?? item.isActive ?? 'N'
+        } as UserRecord));
+
+        this.users = mappedUsers;
+        this.dataSource.data = [...mappedUsers];
+        this.dataSource.filter = this.searchTerm.trim().toLowerCase();
+        this.loading = false;
+
+        if (this.paginator) {
+          this.paginator.firstPage();
+        }
+
+        console.log('Mapped User List:', mappedUsers);
+      },
+      error: error => {
+        console.error('User List API Error:', error);
+        this.users = [];
+        this.dataSource.data = [];
+        this.loadError = true;
+        this.loading = false;
+      }
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -362,13 +401,6 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
       this.dataSource.data = [...this.users];
 
     }
-
-  }
-
-  ngAfterViewInit(): void {
-
-    this.dataSource.sort = this.sort;
-    this.dataSource.paginator = this.paginator;
 
   }
 

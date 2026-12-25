@@ -102,6 +102,7 @@ export interface UserRecord {
   district: string;
   block: string;
   panchayat: string;
+  panchayatName?: string;
   isActive?: string;
 }
 
@@ -174,8 +175,10 @@ export class User implements OnInit {
   ];
 
   employmentTypes = [
-    { value: 'Y', label: 'Permanent' },
-    { value: 'N', label: 'Contractual' }
+    { value: 'R', label: 'Regular' },
+    { value: 'C', label: 'Contractual' },
+    { value: 'O', label: 'OutSource' }
+
   ];
 
   get f() {
@@ -225,8 +228,8 @@ export class User implements OnInit {
         ]
       ],
       gender: [null, Validators.required],
-      employmentType: ['Y', Validators.required],
-      dob: [null, Validators.required],
+      employmentType: [null, Validators.required],
+      dob: [null],
       email: [
         '',
         [
@@ -647,6 +650,7 @@ private getLoggedInDistrictCode(): string | null {
 
     this.resetDependentLists();
     this.userForm.reset(this.defaultFormValues());
+    this.userForm.get('aadhaar')?.enable();
 
     if (this.isDistrictAssigned) {
       this.onDistrictChange();
@@ -655,62 +659,104 @@ private getLoggedInDistrictCode(): string | null {
     this.showForm = true;
   }
 
-  private loadEditDependentLists(user: UserRecord): void {
 
-    const districtCode = user.district;
+private loadEditDependentLists(user: UserRecord): void {
+  const districtCode = String(user.district ?? '').trim();
+  const blockCode = String(user.block ?? '').trim();
+  const panchayatCode = String(user.panchayat ?? '').trim();
+  const panchayatName = String(user.panchayatName ?? '').trim();
 
-    if (!districtCode || districtCode === '0' || districtCode === 'ALL') {
-      this.blockList = this.addAllOption([]);
-      this.panchayatList = this.addAllOption([]);
-      return;
-    }
+  this.resetDependentLists();
 
-    const requestId = ++this.blockRequestId;
-    this.masterService.getBlockList(districtCode).subscribe({
-      next: response => {
-
-        if (requestId !== this.blockRequestId) return;
-
-        this.blockList = this.addAllOption(
-          this.normalizeBlocks(response)
-        );
-       if (!user.block || user.block === '0' || user.block === 'ALL') return;
-
-        this.userForm.patchValue({
-          block: user.block
-        });
-
-        const panchayatId = ++this.panchayatRequestId;
-        this.masterService.getPanchayatList(
-          user.block
-        ).subscribe({
-          next: panchayatResponse => {
-
-            if (panchayatId !== this.panchayatRequestId) return;
-
-            const panchayats = this.normalizeList(
-              panchayatResponse,
-              ['Code'],
-              ['Name']
-            );
-
-            this.panchayatList = this.addAllOption(panchayats);
-            this.userForm.patchValue({
-              panchayat: user.panchayat || 'ALL'
-            });
-          },
-
-          error: error => {
-            console.error('Panchayat API Error:', error);
-          }
-        });
-      },
-
-      error: error => {
-        console.error('Block API Error:', error);
-      }
-    });
+  if (!districtCode || districtCode === '0' || districtCode.toUpperCase() === 'ALL') {
+    return;
   }
+
+  const blockRequestId = ++this.blockRequestId;
+
+  this.masterService.getBlockList(districtCode).subscribe({
+    next: response => {
+      if (blockRequestId !== this.blockRequestId) return;
+
+      const blocks = this.normalizeBlocks(response);
+      this.blockList = this.addAllOption(blocks);
+
+      const selectedBlock = blocks.find(
+        x => String(x.code).trim() === blockCode
+      );
+
+      if (!selectedBlock) {
+        console.error('Block not found in block master:', blockCode, response);
+        return;
+      }
+
+      this.userForm.patchValue({
+        block: selectedBlock.code
+      }, { emitEvent: false });
+
+      if (!panchayatCode || panchayatCode === '0' || panchayatCode.toUpperCase() === 'ALL') {
+        return;
+      }
+
+      const profilePanchayat: MasterOption = {
+        code: panchayatCode,
+        name: panchayatName || 'Selected Panchayat'
+      };
+
+      // Display the profile's Panchayat immediately while the master list loads.
+      this.panchayatList = this.addAllOption([profilePanchayat]);
+      this.userForm.patchValue({
+        panchayat: panchayatCode
+      }, { emitEvent: false });
+
+      const panchayatRequestId = ++this.panchayatRequestId;
+
+      this.masterService.getPanchayatList(selectedBlock.code).subscribe({
+        next: panchayatResponse => {
+          if (panchayatRequestId !== this.panchayatRequestId) return;
+
+          const masterPanchayats = this.normalizeList(
+            panchayatResponse,
+            ['Code', 'PanchayatCode', 'PanchayatId', 'Id'],
+            ['Name', 'PanchayatName']
+          );
+
+          const matchedPanchayat = masterPanchayats.find(
+            x => String(x.code).trim() === panchayatCode
+          );
+
+          const finalPanchayats = matchedPanchayat
+            ? masterPanchayats
+            : [...masterPanchayats, profilePanchayat];
+
+          this.panchayatList = this.addAllOption(finalPanchayats);
+          this.userForm.patchValue({
+            panchayat: matchedPanchayat?.code ?? profilePanchayat.code
+          }, { emitEvent: false });
+
+          if (!matchedPanchayat) {
+            console.warn(
+              'Selected Panchayat not found in master API; using profile value.',
+              profilePanchayat,
+              panchayatResponse
+            );
+          }
+        },
+        error: error => {
+          console.error('Panchayat API Error:', error);
+          this.panchayatList = this.addAllOption([profilePanchayat]);
+          this.userForm.patchValue({
+            panchayat: profilePanchayat.code
+          }, { emitEvent: false });
+        }
+      });
+    },
+    error: error => {
+      console.error('Block API Error:', error);
+      this.blockList = this.addAllOption([]);
+    }
+  });
+}
 
   openUserPosting(user: UserRecord): void {
 
@@ -753,7 +799,7 @@ private getLoggedInDistrictCode(): string | null {
         String(user.id)
     ).subscribe({
       next: response => {
-
+        console.log("profile",response)
         const item = response.data;
         console.log('Fetched User Details:', item);
         if (!item) {
@@ -784,7 +830,7 @@ private getLoggedInDistrictCode(): string | null {
           block: item.BlockId
             ? String(item.BlockId)
             : '0',
-          panchayat: item.PanchayatId
+         panchayat: item.PanchayatId
             ? String(item.PanchayatId)
             : '0'
         });
@@ -801,7 +847,8 @@ private getLoggedInDistrictCode(): string | null {
             : '0',
           panchayat: item.PanchayatId
             ? String(item.PanchayatId)
-            : '0'
+            : '0',
+          panchayatName: item.PanchayatName ?? ''
         };
 
         this.loadEditDependentLists(editRecord);
@@ -835,7 +882,7 @@ private getLoggedInDistrictCode(): string | null {
   return {
     name: '',
     gender: null,
-   employmentType: 'Y',
+   employmentType: null,
     dob: null,
     email: '',
     phone: '',
@@ -1211,7 +1258,7 @@ validateDobInput(event: Event): void {
     this.isSaving = false;
 
     this.userForm.reset(this.defaultFormValues());
-
+     this.userForm.get('aadhaar')?.enable();
     this.resetDependentLists();
 
     this.showAadhaar = false;

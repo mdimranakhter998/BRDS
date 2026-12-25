@@ -72,6 +72,7 @@ interface ChecklistItemView {
 
 interface TaskDetailsView {
   refNo: string;
+   assignmentNo: string;
   title: string;
   description: string;
   scheme: string;
@@ -406,7 +407,9 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
       refNo:
         task.TaskRefNo || `TASK-${task.TaskId}`,
-
+assignmentNo: String(
+  (task as any).AssignmentNo ?? ''
+).trim() || 'Not available',
       title:
         task.Subject || 'Untitled Task',
 
@@ -551,6 +554,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
       next: response => {
 
         try {
+          console.log("task result",response)
 
           const validResponse = ensureOk(response);
 
