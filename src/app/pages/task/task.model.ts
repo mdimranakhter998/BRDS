@@ -13,7 +13,10 @@ export interface TaskAssignment {
   AssignedDistrictName: string | null;
   AssignedBlockCode: number | null;
   AssignedPanchayatCode: number | null;
+  /** Y when this assignment has been handed on to someone else. */
   IsDelegatedToUser: 'Y' | 'N' | null;
+  /** The "Can this task be delegated?" choice made when the task was created. */
+  CanDelegateTask?: 'Y' | 'N' | null;
   AssignmentStatusId: number | null;
   AssignmentStatusName: string | null;
 }
@@ -103,7 +106,10 @@ export interface TaskRow {
   SchemeId: number | null;
   SchemeName: string | null;
   DurationInDays: number | null;
+  /** Y when at least one assignment has actually been delegated. Not the "can be delegated" setting. */
   IsDelegated: 'Y' | 'N';
+  /** The "can be delegated" setting. Sent by GetMyTaskList; GetTaskList only has it per assignment. */
+  CanDelegateTask?: 'Y' | 'N' | null;
   CategoryId: number | null;
   CategoryName: string | null;
   Created_On: string | null;
@@ -330,6 +336,20 @@ export const taskStatusSummary = (task: TaskRow): string => {
  */
 export const taskAssignmentNos = (task: TaskRow): string =>
   distinctJoin(task.Assignments.map(a => a.AssignmentNo).sort()) || task.AssignmentNo?.trim() || '';
+
+/**
+ * The "Can this task be delegated?" choice made at creation, or null when the response does not say.
+ * GetTaskList carries it only on each assignment (CanDelegateTask); the task-level IsDelegated means
+ * "has been delegated", which is a different thing.
+ */
+export const taskCanBeDelegated = (task: TaskRow): 'Y' | 'N' | null => {
+  const flag = (v: unknown) => {
+    const f = String(v ?? '').trim().toUpperCase();
+    return f === 'Y' || f === 'N' ? f : null;
+  };
+  const values = [flag(task.CanDelegateTask), ...task.Assignments.map(a => flag(a.CanDelegateTask))];
+  return values.includes('Y') ? 'Y' : values.includes('N') ? 'N' : null;
+};
 
 /**
  * Due date = creation date + duration, counting the creation day as day 1

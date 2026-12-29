@@ -421,6 +421,18 @@ export class MasterService {
     );
   }
 
+  /**
+   * Every checklist answer submitted for a task, by any officer (assignee or delegate).
+   * Unlike GetTaskDetailsWithDocs, this does not need the submitter's userId.
+   */
+  getTaskResultsByTaskId(taskId: string | number): Observable<ApiResponse<any[]>> {
+    return this.get<any[]>(
+      '/TaskResult/GetByTaskId',
+      { taskId: this.auth.encrypt(String(taskId)) }
+    );
+  }
+
+  /** Note: returns answers only when userId is the officer who submitted them (404 otherwise). */
   getTaskReport(
     userId: string,
     taskId: string

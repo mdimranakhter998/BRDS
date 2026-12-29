@@ -43,13 +43,15 @@
         <div class="master-filter task-filter">
           <label>Category</label>
           <ng-select [items]="categories" bindLabel="Name" bindValue="Id" placeholder="All"
-            [ngModel]="filters().category" (ngModelChange)="setFilter('category', $event)"></ng-select>
+            [ngModel]="onlyOption(categories, 'Id') ?? filters().category" (ngModelChange)="setFilter('category', $event)"
+            [disabled]="onlyOption(categories, 'Id') !== null" [clearable]="onlyOption(categories, 'Id') === null"></ng-select>
         </div>
 
         <div class="master-filter task-filter">
           <label>Scheme</label>
           <ng-select [items]="schemes" bindLabel="Name" bindValue="Id" placeholder="All"
-            [ngModel]="filters().scheme" (ngModelChange)="setFilter('scheme', $event)"></ng-select>
+            [ngModel]="onlyOption(schemes, 'Id') ?? filters().scheme" (ngModelChange)="setFilter('scheme', $event)"
+            [disabled]="onlyOption(schemes, 'Id') !== null" [clearable]="onlyOption(schemes, 'Id') === null"></ng-select>
         </div>
 
         <div class="master-filter task-filter">
@@ -61,13 +63,15 @@
         <div class="master-filter task-filter">
           <label>Location Type</label>
           <ng-select [items]="locationTypes" bindLabel="Name" bindValue="Id" placeholder="All"
-            [ngModel]="filters().locationType" (ngModelChange)="setFilter('locationType', $event)"></ng-select>
+            [ngModel]="onlyOption(locationTypes, 'Id') ?? filters().locationType" (ngModelChange)="setFilter('locationType', $event)"
+            [disabled]="onlyOption(locationTypes, 'Id') !== null" [clearable]="onlyOption(locationTypes, 'Id') === null"></ng-select>
         </div>
 
         <div class="master-filter task-filter">
           <label>District</label>
           <ng-select [items]="districtOptions()" placeholder="All"
-            [ngModel]="filters().district" (ngModelChange)="setFilter('district', $event)"></ng-select>
+            [ngModel]="onlyOption(districtOptions()) ?? filters().district" (ngModelChange)="setFilter('district', $event)"
+            [disabled]="onlyOption(districtOptions()) !== null" [clearable]="onlyOption(districtOptions()) === null"></ng-select>
         </div>
 
         <div class="master-filter task-filter">
@@ -167,7 +171,7 @@
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Can be Delegated</div>
-            <div class="preview-value">{{ task.IsDelegated === 'Y' ? 'Yes' : 'No' }}</div>
+            <div class="preview-value">{{ canBeDelegatedLabel(task) }}</div>
           </div>
           <div class="col-12 col-md-6 col-lg-4">
             <div class="preview-label">Created By</div>

@@ -16,7 +16,7 @@ import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ActivatedRoute } from '@angular/router';
 import {
-  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isDoneStatus, isoDate, taskAssignmentNos, taskChecklist, taskDue, toTaskRows
+  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isDoneStatus, isoDate, taskAssignmentNos, taskCanBeDelegated, taskChecklist, taskDue, toTaskRows
 } from '../task.model';
 
 const countWords = (value: string | null): number =>
@@ -155,7 +155,7 @@ export class TaskCreation implements OnInit {
     { key: 'Subject', label: 'Subject' },
     { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).Assignments.map(a => a.AssignedUserName)) },
     { key: 'DurationInDays', label: 'Duration (Days)' },
-    { key: 'IsDelegated', label: 'Can be Delegated?', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
+    { key: 'CanDelegateTask', label: 'Can be Delegated?', format: row => this.canBeDelegatedLabel(row as TaskRow) },
     { key: 'Created_On', label: 'Created On', type: 'date' }
   ];
 
@@ -202,9 +202,9 @@ export class TaskCreation implements OnInit {
       (f.category === null || t.CategoryId === f.category) &&
       (f.scheme === null || t.SchemeId === f.scheme) &&
       (f.status === null || t.Assignments.some(a => a.AssignmentStatusName?.trim() === f.status)) &&
-      (f.delegated === null || t.IsDelegated === f.delegated) &&
-      (f.locationType === null || t.Locations.some(l => String(l.LocationType ?? '').trim() === String(f.locationType))) &&
-      (f.district === null || t.Locations.some(l => l.DistrictName?.trim() === f.district)) &&
+      (f.delegated === null || taskCanBeDelegated(t) === f.delegated) &&
+      (f.locationType === null || t.Locations.some(l => this.locationTypeId(l.LocationType) === String(f.locationType))) &&
+      (f.district === null || this.onlyOption(this.districtOptions()) !== null || t.Locations.some(l => l.DistrictName?.trim() === f.district)) &&
       (!f.from || (t.Created_On ?? '').slice(0, 10) >= f.from) &&
       (!f.to || (t.Created_On ?? '').slice(0, 10) <= f.to)
     );
@@ -220,6 +220,12 @@ export class TaskCreation implements OnInit {
     };
     return [...rows].sort(compare[this.sortBy()]);
   });
+
+  /** Yes / No from the creation setting; '—' when the task list returned no assignment details for the task. */
+  canBeDelegatedLabel(task: TaskRow): string {
+    const value = taskCanBeDelegated(task);
+    return value === 'Y' ? 'Yes' : value === 'N' ? 'No' : '—';
+  }
 
   setFilter<K extends keyof TaskFilters>(key: K, value: TaskFilters[K] | undefined): void {
     this.filters.update(f => ({ ...f, [key]: value ?? (key === 'from' || key === 'to' ? '' : null) }));
@@ -370,7 +376,7 @@ export class TaskCreation implements OnInit {
 
   locationItems(location: TaskLocation): { label: string; value: string; full?: boolean }[] {
     const items = [
-      { label: 'Location Type', value: this.nameById(this.locationTypes, location.LocationType) },
+      { label: 'Location Type', value: this.nameById(this.locationTypes, this.locationTypeId(location.LocationType)) },
       { label: 'District', value: location.DistrictName },
       { label: 'Block', value: location.BlockName },
       { label: 'Panchayat', value: location.PanchayatName },
@@ -395,6 +401,29 @@ export class TaskCreation implements OnInit {
 
   closeDetails(): void {
     this.selected.set(null);
+  }
+
+  /**
+   * Tasks store the location type as CODE (district/block/panchayat address) or GEO (lat/lng), while the
+   * form and filter use the Master ids 1 (Address) / 2 (GIS) / 3 (Building). Returns the id as a string.
+   */
+  locationTypeId(value: unknown): string {
+    const type = String(value ?? '').trim().toUpperCase();
+    return type === 'CODE' ? String(this.addressLocationId)
+      : type === 'GEO' ? String(this.gisLocationId)
+      : type;
+  }
+
+  /**
+   * The value of a filter dropdown that has exactly one option, else null. The template shows that
+   * option selected and locked. It never narrows the list, so tasks without the value (e.g. GEO tasks,
+   * which have no district) stay visible.
+   */
+  onlyOption<T>(items: T[] | null | undefined, key?: keyof T): unknown {
+    if (items?.length !== 1) {
+      return null;
+    }
+    return key === undefined ? items[0] : items[0][key];
   }
 
   nameById(list: any[], id: unknown): string {

@@ -6,21 +6,45 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Observable, Subscription, catchError, defer, finalize, forkJoin, from, map, mergeMap, of, switchMap, tap, toArray } from 'rxjs';
+import { EMPTY, Observable, Subscription, catchError, defer, expand, finalize, forkJoin, from, map, mergeMap, of, reduce, switchMap, tap, toArray } from 'rxjs';
 
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
+import { JsonRow, parseDetails } from '../../dashboard/dashboard-data';
 import {
-  MasterChecklist, TASK_LIST_FROM_DATE, TaskRow, distinctJoin, ensureOk, isoDate, taskChecklist, toTaskRows
+  TASK_LIST_FROM_DATE, TaskRow, distinctJoin, ensureOk, isDoneStatus, isoDate, toTaskRows
 } from '../task.model';
 
-interface ReportChecklist {
-  CheckListId: number;
-  ResponseRemarks?: string | null;
-  /** Older name of ResponseRemarks. */
-  Response?: string | null;
-  Documents?: Array<{ Base64Data?: string | null }> | null;
+/** One answer from TaskResult/GetByTaskId. */
+interface TaskResultRow {
+  taskAssignmentNo?: string | null;
+  officerName?: string | null;
+  createdOn?: string | null;
+  modifiedOn?: string | null;
 }
+
+/** Task state as Dashboard/GetDashboardDetails (reportType TASK) reports it: the dashboard's own source. */
+interface TaskStateRow {
+  state: string;
+  totalAssignments: number;
+  disposedAssignments: number;
+}
+
+/** Dashboard TaskState values (Pending, Working, Partially Disposed, Disposed, Conflict) mapped to report statuses. */
+const statusFromState = (state: string): TaskStatus | null => {
+  switch (state.trim().toLowerCase()) {
+    case 'disposed': return 'completed';
+    case 'pending': return 'pending';
+    case 'working':
+    case 'partially disposed':
+    case 'conflict': return 'in-progress';
+    default: return null;
+  }
+};
+
+const STATUS_RANK: Record<string, number> = { pending: 0, 'in-progress': 1, completed: 2 };
+
+const DETAILS_PAGE_SIZE = 100;
 
 type TaskStatus = 'completed' | 'in-progress' | 'pending';
 type StatusFilter = TaskStatus | 'overdue' | null;
@@ -31,15 +55,19 @@ interface ReportRow {
   subject: string;
   assignedTo: string;
   dueOn: Date | null;
+  /** Assignments (officers) on the task, and how many of them are disposed / done. */
   total: number;
   done: number;
   status: TaskStatus;
   overdue: boolean;
+  /** Officers who submitted the work on the completed assignments ('' when none yet). */
+  completedBy: string;
+  completedOn: Date | null;
 }
 
 interface TaskReportData {
   task: TaskRow;
-  results: ReportChecklist[];
+  results: TaskResultRow[];
 }
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -47,8 +75,6 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
   'in-progress': 'In Progress',
   pending: 'Pending'
 };
-
-const keyOf = (name: string | null | undefined) => (name ?? '').trim().toLowerCase();
 
 @Component({
   selector: 'app-task-report',
@@ -91,7 +117,7 @@ export class TaskReport implements OnInit {
     };
   });
 
-  readonly displayedColumns = computed(() => ['serial', 'refNo', 'subject', 'assignedTo', 'dueOn', 'status']);
+  readonly displayedColumns = computed(() => ['serial', 'refNo', 'subject', 'assignedTo', 'dueOn', 'status', 'completedBy']);
 
   readonly dataSource = new MatTableDataSource<ReportRow>([]);
   readonly paginator = viewChild(MatPaginator);
@@ -113,7 +139,7 @@ export class TaskReport implements OnInit {
         recentWeek: boolean;
       };
       const statusOk = !status || (status === 'overdue' ? row.overdue : row.status === status);
-      const textOk = !text || [row.refNo, row.subject, row.assignedTo, STATUS_LABELS[row.status]].some(v => v.toLowerCase().includes(text));
+      const textOk = !text || [row.refNo, row.subject, row.assignedTo, row.completedBy, STATUS_LABELS[row.status]].some(v => v.toLowerCase().includes(text));
       const delegatedOk = !delegated || row.task.IsDelegated === 'Y';
       const categoryOk = categoryId == null || row.task.CategoryId === categoryId;
       const taskOk = taskId == null || row.task.TaskId === taskId;
@@ -140,7 +166,8 @@ export class TaskReport implements OnInit {
         case 'subject': return row.subject.toLowerCase();
         case 'assignedTo': return row.assignedTo.toLowerCase();
         case 'dueOn': return row.dueOn?.getTime() ?? 0;
-        case 'status': return row.total ? row.done / row.total : -1;
+        case 'status': return STATUS_RANK[row.status] + (row.total ? row.done / row.total / 10 : 0);
+        case 'completedBy': return row.completedOn?.getTime() ?? 0;
         default: return '';
       }
     };
@@ -209,11 +236,6 @@ export class TaskReport implements OnInit {
     this.loaded.set(0);
     this.totalToLoad.set(0);
 
-    const masterChecklists$ = this.timedApi(`TaskReport#${runId} GetCheckList`, this.master.getCheckList(this.deptId)).pipe(
-      map(res => (Array.isArray(res.data) ? res.data : []) as MasterChecklist[]),
-      catchError(() => of([] as MasterChecklist[]))
-    );
-
     const userId = this.auth.user()?.UserId;
     const posting = this.auth.currentPosting();
     const userPostingId = posting?.UserPostingId ?? posting?.Id;
@@ -241,23 +263,31 @@ export class TaskReport implements OnInit {
       })
     );
 
+    // Status comes from the same API as the dashboard, so both pages always agree.
+    // If it is unavailable, build() falls back to the assignment statuses in the task list.
+    const states$ = this.timedApi(`TaskReport#${runId} GetDashboardDetails`, this.taskStates()).pipe(
+      catchError(() => of(new Map<number, TaskStateRow>()))
+    );
+
     const totalTimer = `TaskReport#${runId} total`;
     console.time(totalTimer);
-    this.loadSub = forkJoin({ masterChecklists: masterChecklists$, tasks: tasks$ }).pipe(
-      tap(({ tasks }) => this.totalToLoad.set(tasks.length)),
-      switchMap(({ masterChecklists, tasks }) =>
-        (tasks.length ? from(tasks).pipe(
-          mergeMap(task => this.loadTask(task, runId), tasks.length),
+    this.loadSub = forkJoin({ states: states$, tasks: tasks$ }).pipe(
+      switchMap(({ states, tasks }) => {
+        // Only tasks with a completed assignment need the "Completed By" lookup.
+        const completed = tasks.filter(task => this.doneCount(task, states.get(task.TaskId)) > 0);
+        this.totalToLoad.set(completed.length);
+        return (completed.length ? from(completed).pipe(
+          mergeMap(task => this.loadResults(task, runId), 6),
           tap(() => this.loaded.update(n => n + 1)),
           toArray()
         ) : of([] as TaskReportData[])).pipe(
-          map(data => ({ masterChecklists, data }))
-        )
-      ),
+          map(data => ({ states, tasks, results: new Map(data.map(d => [d.task.TaskId, d.results])) }))
+        );
+      }),
       finalize(() => console.timeEnd(totalTimer))
     ).subscribe({
-      next: ({ masterChecklists, data }) => {
-        this.build(masterChecklists, data);
+      next: ({ states, tasks, results }) => {
+        this.build(tasks, states, results);
         this.loading.set(false);
       },
       error: err => {
@@ -277,44 +307,75 @@ export class TaskReport implements OnInit {
     });
   }
 
-  private loadTask(task: TaskRow, runId: number): Observable<TaskReportData> {
-    return this.timedApi(`TaskReport#${runId} GetTaskDetailsWithDocs task ${task.TaskId}`,
-      this.master.getTaskReport(String(this.auth.user()?.UserId ?? ''), String(task.TaskId))).pipe(
-      map(res => ((res.data as { Checklists?: ReportChecklist[] } | null)?.Checklists ?? [])),
-      catchError(() => of([] as ReportChecklist[])),
+  /** TaskState of every task the user can see, from Dashboard/GetDashboardDetails (all pages). */
+  private taskStates(): Observable<Map<number, TaskStateRow>> {
+    const page = (pageNo: number) => this.master.getDashboardDetails({
+      reportType: 'TASK', pageNo, pageSize: DETAILS_PAGE_SIZE, sortDirection: 'DESC'
+    }).pipe(
+      map(res => {
+        const ok = ensureOk(res);
+        if (String(ok.statuscode) !== '200') throw new Error(ok.message || 'Task states unavailable');
+        return { pageNo, ...parseDetails(ok.data) };
+      })
+    );
+    return page(1).pipe(
+      expand(p => p.records.length && p.pageNo * DETAILS_PAGE_SIZE < p.totalRecords ? page(p.pageNo + 1) : EMPTY),
+      reduce((states, p) => {
+        for (const r of p.records) {
+          const taskId = Number(r['TaskId']);
+          if (taskId) states.set(taskId, this.toTaskState(r));
+        }
+        return states;
+      }, new Map<number, TaskStateRow>())
+    );
+  }
+
+  private toTaskState(r: JsonRow): TaskStateRow {
+    return {
+      state: String(r['TaskState'] ?? ''),
+      totalAssignments: Number(r['TotalAssignments']) || 0,
+      disposedAssignments: Number(r['DisposedAssignments']) || 0
+    };
+  }
+
+  private doneCount(task: TaskRow, state: TaskStateRow | undefined): number {
+    return state ? state.disposedAssignments
+      : task.Assignments.filter(a => isDoneStatus(a.AssignmentStatusName)).length;
+  }
+
+  private loadResults(task: TaskRow, runId: number): Observable<TaskReportData> {
+    return this.timedApi(`TaskReport#${runId} GetByTaskId task ${task.TaskId}`,
+      this.master.getTaskResultsByTaskId(task.TaskId)).pipe(
+      map(res => (Array.isArray(res.data) ? res.data : []) as TaskResultRow[]),
+      catchError(() => of([] as TaskResultRow[])),
       map(results => ({ task, results }))
     );
   }
 
-  private build(masterChecklists: MasterChecklist[], data: TaskReportData[]): void {
+  private build(tasks: TaskRow[], states: Map<number, TaskStateRow>, results: Map<number, TaskResultRow[]>): void {
     const now = new Date();
 
-    const rows = data.map(({ task, results }): ReportRow => {
-      const checklist = taskChecklist(task, masterChecklists);
-      const checklistByName = new Map<string, typeof checklist[number]>();
-      for (const c of checklist) {
-        const name = keyOf(c.CheckListName);
-        if (!checklistByName.has(name)) checklistByName.set(name, c);
-      }
+    const rows = tasks.map((task): ReportRow => {
+      const state = states.get(task.TaskId);
+      const total = state?.totalAssignments || task.Assignments.length || task.NoOfAssignments || 0;
+      const done = this.doneCount(task, state);
+      const startedFallback = task.Assignments.some(a => /progress|working/i.test(a.AssignmentStatusName ?? ''));
+      const status: TaskStatus = (state && statusFromState(state.state))
+        ?? (total && done >= total ? 'completed' : done || startedFallback ? 'in-progress' : 'pending');
 
-      const completedChecklistNames = new Set<string>();
-      for (const r of results) {
-        const masterItem = masterChecklists.find(m => m.Id === r.CheckListId);
-        const taskItem = checklist.find(c => keyOf(c.CheckListName) === keyOf(masterItem?.Name))
-          ?? checklist.find(c => c.CheckListId === r.CheckListId);
-        const name = taskItem?.CheckListName ?? masterItem?.Name ?? `Checklist #${r.CheckListId}`;
-        const key = keyOf(name);
-        if (!checklistByName.has(key)) checklistByName.set(key, taskItem ?? { CheckListId: r.CheckListId, CheckListName: name, TypeOfField: masterItem?.TypeOfField ?? '' });
-        const response = (r.ResponseRemarks ?? r.Response)?.trim();
-        const hasDocument = (r.Documents ?? []).some(document => Boolean(document.Base64Data));
-        if (response || hasDocument) {
-          completedChecklistNames.add(key);
-        }
-      }
+      // Who did the work: the officers whose answers belong to a done assignment. If the task list
+      // has no assignment details for this task (it omits them for some GEO tasks), use every answer.
+      const doneNos = new Set(task.Assignments
+        .filter(a => isDoneStatus(a.AssignmentStatusName))
+        .map(a => a.AssignmentNo?.trim())
+        .filter((no): no is string => !!no));
+      const answers = (results.get(task.TaskId) ?? [])
+        .filter(r => !doneNos.size || doneNos.has(r.taskAssignmentNo?.trim() ?? ''));
+      const completedOn = answers
+        .map(r => new Date(r.modifiedOn || r.createdOn || ''))
+        .filter(d => !Number.isNaN(d.getTime()))
+        .reduce<Date | null>((latest, d) => !latest || d > latest ? d : latest, null);
 
-      const total = checklistByName.size;
-      const done = [...completedChecklistNames].filter(name => checklistByName.has(name)).length;
-      const status: TaskStatus = total && done === total ? 'completed' : done ? 'in-progress' : 'pending';
       const dueOn = this.dueDate(task);
 
       return {
@@ -326,7 +387,12 @@ export class TaskReport implements OnInit {
         total,
         done,
         status,
-        overdue: !!dueOn && dueOn < now && status !== 'completed'
+        overdue: !!dueOn && dueOn < now && status !== 'completed',
+        completedBy: done
+          ? distinctJoin(answers.map(r => r.officerName ?? null))
+            || distinctJoin(task.Assignments.filter(a => isDoneStatus(a.AssignmentStatusName)).map(a => a.AssignedUserName))
+          : '',
+        completedOn: done ? completedOn : null
       };
     });
 

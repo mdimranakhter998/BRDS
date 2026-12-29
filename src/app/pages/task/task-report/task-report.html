@@ -159,6 +159,23 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
           <td mat-cell *matCellDef="let row">
             <span class="status-chip" [ngClass]="row.status">{{ statusLabel(row.status) }}</span>
+            @if (row.total > 1 && row.done && row.done < row.total) {
+              <span class="status-progress">{{ row.done }} of {{ row.total }} done</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="completedBy">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Completed By</th>
+          <td mat-cell *matCellDef="let row">
+            @if (row.completedBy) {
+              <div class="completed-by">{{ row.completedBy }}</div>
+              @if (row.completedOn) {
+                <div class="completed-on">{{ row.completedOn | date: 'dd/MM/yyyy, h:mm a' }}</div>
+              }
+            } @else {
+              -
+            }
           </td>
         </ng-container>
 

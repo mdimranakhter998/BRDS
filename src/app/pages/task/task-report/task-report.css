@@ -316,6 +316,24 @@
   color: #b45309;
 }
 
+.status-progress {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #5b6b7d;
+}
+
+.completed-by {
+  font-weight: 600;
+  color: #16834a;
+}
+
+.completed-on {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #5b6b7d;
+}
+
 .report-ref-link {
   display: inline-flex;
   align-items: center;
