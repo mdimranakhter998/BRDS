@@ -1,11 +1,12 @@
-import { Component, DestroyRef, HostListener, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Observable, Subscription, catchError, forkJoin, from, map, mergeMap, of, switchMap, tap, toArray } from 'rxjs';
+import { Observable, Subscription, catchError, defer, finalize, forkJoin, from, map, mergeMap, of, switchMap, tap, toArray } from 'rxjs';
 
 import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
@@ -13,43 +14,16 @@ import {
   MasterChecklist, TASK_LIST_FROM_DATE, TaskRow, distinctJoin, ensureOk, isoDate, taskChecklist, toTaskRows
 } from '../task.model';
 
-interface ReportDocument {
-  FileName: string;
-  FileType: string | null;
-  Extension: string | null;
-  Base64Data: string | null;
-}
-
 interface ReportChecklist {
   CheckListId: number;
   ResponseRemarks?: string | null;
   /** Older name of ResponseRemarks. */
   Response?: string | null;
-  Documents: ReportDocument[] | null;
+  Documents?: Array<{ Base64Data?: string | null }> | null;
 }
 
-type DocKind = 'image' | 'pdf' | 'video' | 'other';
 type TaskStatus = 'completed' | 'in-progress' | 'pending';
 type StatusFilter = TaskStatus | 'overdue' | null;
-
-interface ViewDoc {
-  name: string;
-  kind: DocKind;
-  mime: string;
-  base64: string;
-}
-
-interface ChecklistColumn {
-  key: string;
-  name: string;
-  type: string;
-}
-
-interface ReportCell {
-  state: 'na' | 'pending' | 'done';
-  responses: string[];
-  documents: ViewDoc[];
-}
 
 interface ReportRow {
   task: TaskRow;
@@ -61,26 +35,12 @@ interface ReportRow {
   done: number;
   status: TaskStatus;
   overdue: boolean;
-  cells: Record<string, ReportCell>;
 }
 
 interface TaskReportData {
   task: TaskRow;
   results: ReportChecklist[];
 }
-
-const MIME: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
-  pdf: 'application/pdf',
-  mp4: 'video/mp4', webm: 'video/webm', ogg: 'video/ogg', mov: 'video/quicktime', '3gp': 'video/3gpp', mkv: 'video/x-matroska', avi: 'video/x-msvideo'
-};
-
-const FIELD_ICONS: Record<string, string> = {
-  I: 'fa-solid fa-image',
-  P: 'fa-solid fa-file-pdf',
-  V: 'fa-solid fa-video',
-  T: 'fa-solid fa-font'
-};
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
   completed: 'Completed',
@@ -90,30 +50,10 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
 
 const keyOf = (name: string | null | undefined) => (name ?? '').trim().toLowerCase();
 
-const toViewDoc = (doc: ReportDocument): ViewDoc => {
-  const ext = (doc.Extension || doc.FileName?.split('.').pop() || '').replace('.', '').trim().toLowerCase();
-  const type = (doc.FileType ?? '').trim().toLowerCase();
-  const mime = MIME[ext] ?? (type === 'pdf' ? 'application/pdf' : 'application/octet-stream');
-  const kind: DocKind = mime.startsWith('image/') || type === 'image' ? 'image'
-    : mime === 'application/pdf' ? 'pdf'
-    : mime.startsWith('video/') || type === 'video' ? 'video'
-    : 'other';
-  return { name: doc.FileName || 'Document', kind, mime, base64: doc.Base64Data ?? '' };
-};
-
-const base64ToBlob = (base64: string, mime: string): Blob => {
-  const bytes = atob(base64.replace(/^data:[^,]*,/, '').replace(/\s/g, ''));
-  const buffer = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i++) {
-    buffer[i] = bytes.charCodeAt(i);
-  }
-  return new Blob([buffer], { type: mime });
-};
-
 @Component({
   selector: 'app-task-report',
   standalone: true,
-  imports: [CommonModule, MatTableModule, MatSortModule, MatPaginatorModule, MatProgressBarModule],
+  imports: [CommonModule, RouterModule, MatTableModule, MatSortModule, MatPaginatorModule, MatProgressBarModule],
   templateUrl: './task-report.html',
   styleUrls: ['../../../components/master-table/master-table.css', '../../../components/user/user.css', './task-report.css']
 })
@@ -121,7 +61,7 @@ export class TaskReport implements OnInit {
 
   private auth = inject(AuthService);
   private master = inject(MasterService);
-  private sanitizer = inject(DomSanitizer);
+  private route = inject(ActivatedRoute);
 
   readonly loading = signal(false);
   readonly loaded = signal(0);
@@ -130,10 +70,15 @@ export class TaskReport implements OnInit {
     this.totalToLoad() ? Math.round(this.loaded() / this.totalToLoad() * 100) : 0);
   readonly error = signal('');
 
-  readonly checklistColumns = signal<ChecklistColumn[]>([]);
   readonly rows = signal<ReportRow[]>([]);
   readonly statusFilter = signal<StatusFilter>(null);
   readonly searchTerm = signal('');
+  readonly delegatedOnly = signal(false);
+  readonly categoryFilter = signal<number | null>(null);
+  readonly taskFilter = signal<number | null>(null);
+  readonly assignmentFilter = signal<'me' | 'delegated-by-me' | null>(null);
+  readonly dueFilter = signal<'today' | null>(null);
+  readonly recentWeekOnly = signal(false);
 
   readonly summary = computed(() => {
     const rows = this.rows();
@@ -146,27 +91,47 @@ export class TaskReport implements OnInit {
     };
   });
 
-  readonly displayedColumns = computed(() => [
-    'serial', 'refNo', 'subject', 'assignedTo', 'dueOn', 'status',
-    ...this.checklistColumns().map(c => c.key)
-  ]);
+  readonly displayedColumns = computed(() => ['serial', 'refNo', 'subject', 'assignedTo', 'dueOn', 'status']);
 
   readonly dataSource = new MatTableDataSource<ReportRow>([]);
   readonly paginator = viewChild(MatPaginator);
   private sort = viewChild(MatSort);
 
-  readonly viewing = signal<{ doc: ViewDoc; docs: ViewDoc[]; title: string } | null>(null);
-  readonly viewUrl = signal<SafeResourceUrl | null>(null);
-  readonly viewError = signal('');
-  private objectUrl: string | null = null;
   private loadSub?: Subscription;
+  private loadRun = 0;
 
   constructor() {
     this.dataSource.filterPredicate = (row, filter) => {
-      const { status, text } = JSON.parse(filter) as { status: StatusFilter; text: string };
+      const { status, text, delegated, categoryId, taskId, assignment, dueToday, recentWeek } = JSON.parse(filter) as {
+        status: StatusFilter;
+        text: string;
+        delegated: boolean;
+        categoryId: number | null;
+        taskId: number | null;
+        assignment: 'me' | 'delegated-by-me' | null;
+        dueToday: boolean;
+        recentWeek: boolean;
+      };
       const statusOk = !status || (status === 'overdue' ? row.overdue : row.status === status);
       const textOk = !text || [row.refNo, row.subject, row.assignedTo, STATUS_LABELS[row.status]].some(v => v.toLowerCase().includes(text));
-      return statusOk && textOk;
+      const delegatedOk = !delegated || row.task.IsDelegated === 'Y';
+      const categoryOk = categoryId == null || row.task.CategoryId === categoryId;
+      const taskOk = taskId == null || row.task.TaskId === taskId;
+      const currentUserId = this.auth.user()?.UserId;
+      const posting = this.auth.currentPosting();
+      const currentPostingId = posting?.UserPostingId ?? posting?.Id;
+      const assignmentOk = !assignment || (assignment === 'me'
+        ? row.task.Assignments.some(a => String(a.AssignedUserId) === String(currentUserId)
+          || String(a.AssignedUserPostingId) === String(currentPostingId))
+        : row.task.IsDelegated === 'Y' && String(row.task.UserID) === String(currentUserId));
+      const dueOk = !dueToday || (!!row.dueOn && row.dueOn.getFullYear() === new Date().getFullYear()
+        && row.dueOn.getMonth() === new Date().getMonth() && row.dueOn.getDate() === new Date().getDate());
+      const createdOn = row.task.Created_On ? new Date(row.task.Created_On) : null;
+      const today = new Date();
+      const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+      const recentWeekOk = !recentWeek || (!!createdOn && !Number.isNaN(createdOn.getTime())
+        && createdOn >= weekStart && createdOn <= today);
+      return statusOk && textOk && delegatedOk && categoryOk && taskOk && assignmentOk && dueOk && recentWeekOk;
     };
 
     this.dataSource.sortingDataAccessor = (row, key) => {
@@ -191,13 +156,21 @@ export class TaskReport implements OnInit {
     });
 
     effect(() => {
-      this.dataSource.filter = JSON.stringify({ status: this.statusFilter(), text: this.searchTerm().trim().toLowerCase() });
+      this.dataSource.filter = JSON.stringify({
+        status: this.statusFilter(),
+        text: this.searchTerm().trim().toLowerCase(),
+        delegated: this.delegatedOnly(),
+        categoryId: this.categoryFilter(),
+        taskId: this.taskFilter(),
+        assignment: this.assignmentFilter(),
+        dueToday: this.dueFilter() === 'today',
+        recentWeek: this.recentWeekOnly()
+      });
       this.paginator()?.firstPage();
     });
 
     inject(DestroyRef).onDestroy(() => {
       this.loadSub?.unsubscribe();
-      this.revokeUrl();
     });
   }
 
@@ -206,17 +179,37 @@ export class TaskReport implements OnInit {
   }
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const kpi = params.get('kpi')?.trim().toLowerCase();
+    const status: StatusFilter = kpi === 'completed' || kpi === 'in-progress' || kpi === 'pending' || kpi === 'overdue'
+      ? kpi
+      : null;
+    this.statusFilter.set(status);
+    this.delegatedOnly.set(kpi === 'delegated');
+    this.categoryFilter.set(this.queryNumber(params.get('categoryId')));
+    this.taskFilter.set(this.queryNumber(params.get('taskId')));
+    const assignment = params.get('assignment');
+    this.assignmentFilter.set(assignment === 'me' || assignment === 'delegated-by-me' ? assignment : null);
+    this.dueFilter.set(params.get('due') === 'today' ? 'today' : null);
+    this.recentWeekOnly.set(params.get('range') === 'week');
     this.load();
+  }
+
+  private queryNumber(value: string | null): number | null {
+    if (!value) return null;
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
   }
 
   load(): void {
     this.loadSub?.unsubscribe();
+    const runId = ++this.loadRun;
     this.loading.set(true);
     this.error.set('');
     this.loaded.set(0);
     this.totalToLoad.set(0);
 
-    const masterChecklists$ = this.master.getCheckList(this.deptId).pipe(
+    const masterChecklists$ = this.timedApi(`TaskReport#${runId} GetCheckList`, this.master.getCheckList(this.deptId)).pipe(
       map(res => (Array.isArray(res.data) ? res.data : []) as MasterChecklist[]),
       catchError(() => of([] as MasterChecklist[]))
     );
@@ -232,27 +225,36 @@ export class TaskReport implements OnInit {
       return;
     }
 
-    const tasks$ = this.master.getTaskList({
+    const tasks$ = this.timedApi(`TaskReport#${runId} GetTaskList`, this.master.getTaskList({
       userId,
       userPostingId,
       fromDate: TASK_LIST_FROM_DATE,
       toDate: isoDate(new Date())
-    }).pipe(
+    })).pipe(
       map(ensureOk),
-      map(res => toTaskRows(res.data))
+      map(res => {
+        const uniqueTasks = new Map<number, TaskRow>();
+        for (const task of toTaskRows(res.data)) {
+          if (!uniqueTasks.has(task.TaskId)) uniqueTasks.set(task.TaskId, task);
+        }
+        return [...uniqueTasks.values()];
+      })
     );
 
+    const totalTimer = `TaskReport#${runId} total`;
+    console.time(totalTimer);
     this.loadSub = forkJoin({ masterChecklists: masterChecklists$, tasks: tasks$ }).pipe(
       tap(({ tasks }) => this.totalToLoad.set(tasks.length)),
       switchMap(({ masterChecklists, tasks }) =>
         (tasks.length ? from(tasks).pipe(
-          mergeMap(task => this.loadTask(task), 4),
+          mergeMap(task => this.loadTask(task, runId), tasks.length),
           tap(() => this.loaded.update(n => n + 1)),
           toArray()
         ) : of([] as TaskReportData[])).pipe(
           map(data => ({ masterChecklists, data }))
         )
-      )
+      ),
+      finalize(() => console.timeEnd(totalTimer))
     ).subscribe({
       next: ({ masterChecklists, data }) => {
         this.build(masterChecklists, data);
@@ -268,8 +270,16 @@ export class TaskReport implements OnInit {
     });
   }
 
-  private loadTask(task: TaskRow): Observable<TaskReportData> {
-    return this.master.getTaskReport(String(this.auth.user()?.UserId ?? ''), String(task.TaskId)).pipe(
+  private timedApi<T>(label: string, request: Observable<T>): Observable<T> {
+    return defer(() => {
+      console.time(label);
+      return request.pipe(finalize(() => console.timeEnd(label)));
+    });
+  }
+
+  private loadTask(task: TaskRow, runId: number): Observable<TaskReportData> {
+    return this.timedApi(`TaskReport#${runId} GetTaskDetailsWithDocs task ${task.TaskId}`,
+      this.master.getTaskReport(String(this.auth.user()?.UserId ?? ''), String(task.TaskId))).pipe(
       map(res => ((res.data as { Checklists?: ReportChecklist[] } | null)?.Checklists ?? [])),
       catchError(() => of([] as ReportChecklist[])),
       map(results => ({ task, results }))
@@ -277,58 +287,34 @@ export class TaskReport implements OnInit {
   }
 
   private build(masterChecklists: MasterChecklist[], data: TaskReportData[]): void {
-    const columns = new Map<string, ChecklistColumn>();
-    const byName = new Map<string, string>();
-
-    for (const m of masterChecklists.filter(m => m.IsActive !== 'N')) {
-      const key = `cl_${m.Id}`;
-      columns.set(key, { key, name: String(m.Name).trim(), type: m.TypeOfField });
-      byName.set(keyOf(m.Name), key);
-    }
-
-    const columnFor = (name: string, type: string): string => {
-      const existing = byName.get(keyOf(name));
-      if (existing) {
-        return existing;
-      }
-      const key = `cl_x${byName.size}`;
-      columns.set(key, { key, name: name.trim(), type });
-      byName.set(keyOf(name), key);
-      return key;
-    };
-
     const now = new Date();
 
     const rows = data.map(({ task, results }): ReportRow => {
-      const cells: Record<string, ReportCell> = {};
-      // Which checklist items a task has comes from the task; their names and field types from Master/GetCheckList.
       const checklist = taskChecklist(task, masterChecklists);
-
+      const checklistByName = new Map<string, typeof checklist[number]>();
       for (const c of checklist) {
-        cells[columnFor(c.CheckListName, c.TypeOfField)] = { state: 'pending', responses: [], documents: [] };
+        const name = keyOf(c.CheckListName);
+        if (!checklistByName.has(name)) checklistByName.set(name, c);
       }
 
+      const completedChecklistNames = new Set<string>();
       for (const r of results) {
         const masterItem = masterChecklists.find(m => m.Id === r.CheckListId);
         const taskItem = checklist.find(c => keyOf(c.CheckListName) === keyOf(masterItem?.Name))
           ?? checklist.find(c => c.CheckListId === r.CheckListId);
         const name = taskItem?.CheckListName ?? masterItem?.Name ?? `Checklist #${r.CheckListId}`;
-        const key = columnFor(name, taskItem?.TypeOfField ?? masterItem?.TypeOfField ?? '');
-        const cell = cells[key] ??= { state: 'pending', responses: [], documents: [] };
-
+        const key = keyOf(name);
+        if (!checklistByName.has(key)) checklistByName.set(key, taskItem ?? { CheckListId: r.CheckListId, CheckListName: name, TypeOfField: masterItem?.TypeOfField ?? '' });
         const response = (r.ResponseRemarks ?? r.Response)?.trim();
-        if (response) {
-          cell.responses.push(response);
-        }
-        cell.documents.push(...(r.Documents ?? []).filter(d => d.Base64Data).map(toViewDoc));
-        if (cell.responses.length || cell.documents.length) {
-          cell.state = 'done';
+        const hasDocument = (r.Documents ?? []).some(document => Boolean(document.Base64Data));
+        if (response || hasDocument) {
+          completedChecklistNames.add(key);
         }
       }
 
-      const assigned = Object.values(cells);
-      const done = assigned.filter(c => c.state === 'done').length;
-      const status: TaskStatus = assigned.length && done === assigned.length ? 'completed' : done ? 'in-progress' : 'pending';
+      const total = checklistByName.size;
+      const done = [...completedChecklistNames].filter(name => checklistByName.has(name)).length;
+      const status: TaskStatus = total && done === total ? 'completed' : done ? 'in-progress' : 'pending';
       const dueOn = this.dueDate(task);
 
       return {
@@ -337,17 +323,15 @@ export class TaskReport implements OnInit {
         subject: task.Subject ?? '',
         assignedTo: distinctJoin(task.Assignments.map(a => a.AssignedUserName)),
         dueOn,
-        total: assigned.length,
+        total,
         done,
         status,
-        overdue: !!dueOn && dueOn < now && status !== 'completed',
-        cells
+        overdue: !!dueOn && dueOn < now && status !== 'completed'
       };
     });
 
     rows.sort((a, b) => (b.task.Created_On ?? '').localeCompare(a.task.Created_On ?? ''));
 
-    this.checklistColumns.set([...columns.values()]);
     this.rows.set(rows);
   }
 
@@ -360,24 +344,8 @@ export class TaskReport implements OnInit {
     return due;
   }
 
-  cell(row: ReportRow, key: string): ReportCell {
-    return row.cells[key] ?? { state: 'na', responses: [], documents: [] };
-  }
-
   statusLabel(status: TaskStatus): string {
     return STATUS_LABELS[status];
-  }
-
-  fieldIcon(type: string): string {
-    return FIELD_ICONS[(type ?? '').trim().toUpperCase()] ?? 'fa-solid fa-clipboard-check';
-  }
-
-  docIcon(doc: ViewDoc): string {
-    return { image: 'fa-solid fa-image', pdf: 'fa-solid fa-file-pdf', video: 'fa-solid fa-circle-play', other: 'fa-solid fa-file' }[doc.kind];
-  }
-
-  thumbnail(doc: ViewDoc): string {
-    return `data:${doc.mime};base64,${doc.base64}`;
   }
 
   setStatusFilter(status: StatusFilter): void {
@@ -386,70 +354,5 @@ export class TaskReport implements OnInit {
 
   search(value: string): void {
     this.searchTerm.set(value);
-  }
-
-  openViewer(row: ReportRow, column: ChecklistColumn, doc: ViewDoc): void {
-    this.show(doc, this.cell(row, column.key).documents, `${row.refNo} · ${column.name}`);
-  }
-
-  private show(doc: ViewDoc, docs: ViewDoc[], title: string): void {
-    this.revokeUrl();
-    this.viewError.set('');
-    this.viewUrl.set(null);
-    this.viewing.set({ doc, docs, title });
-
-    try {
-      this.objectUrl = URL.createObjectURL(base64ToBlob(doc.base64, doc.mime));
-      this.viewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl));
-    } catch {
-      this.viewError.set('This file could not be opened. It may be damaged.');
-    }
-  }
-
-  closeViewer(): void {
-    this.viewing.set(null);
-    this.viewUrl.set(null);
-    this.revokeUrl();
-  }
-
-  step(offset: number): void {
-    const current = this.viewing();
-    if (!current || current.docs.length < 2) {
-      return;
-    }
-    const index = current.docs.indexOf(current.doc);
-    this.show(current.docs[(index + offset + current.docs.length) % current.docs.length], current.docs, current.title);
-  }
-
-  download(): void {
-    const current = this.viewing();
-    if (!current || !this.objectUrl) {
-      return;
-    }
-    const link = document.createElement('a');
-    link.href = this.objectUrl;
-    link.download = current.doc.name;
-    link.click();
-  }
-
-  @HostListener('document:keydown', ['$event'])
-  onKey(event: KeyboardEvent): void {
-    if (!this.viewing()) {
-      return;
-    }
-    if (event.key === 'Escape') {
-      this.closeViewer();
-    } else if (event.key === 'ArrowRight') {
-      this.step(1);
-    } else if (event.key === 'ArrowLeft') {
-      this.step(-1);
-    }
-  }
-
-  private revokeUrl(): void {
-    if (this.objectUrl) {
-      URL.revokeObjectURL(this.objectUrl);
-      this.objectUrl = null;
-    }
   }
 }

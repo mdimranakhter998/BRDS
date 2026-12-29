@@ -8,7 +8,7 @@
       </div>
       <div>
         <h2>Role Assignment</h2>
-        <p>Manage user access and role permissions.</p>
+        <p>Assign roles to a user for a specific posting.</p>
       </div>
     </div>
   </div>
@@ -21,79 +21,35 @@
           <i class="fa-solid fa-user-shield me-2"></i>
           User Role Mapping
         </h5>
-        <p>Select users and map the required roles.</p>
+        <p>
+          Select a user, load their postings, then assign roles to the selected posting.
+        </p>
       </div>
     </div>
 
-    <div class="mode-selection">
+    <div class="selection-grid role-step-grid">
 
-      <label
-        class="mode-option"
-        [class.active]="mode === 'single'">
+      <!-- STEP 1: SELECT USER -->
 
-        <input
-          type="radio"
-          name="assignmentMode"
-          [checked]="mode === 'single'"
-          (change)="changeMode('single')">
-
-        <span class="mode-icon">
-          <i class="fa-solid fa-user"></i>
-        </span>
-
-        <span class="mode-content">
-          <strong>Single User</strong>
-          <small>Assign multiple roles to one user.</small>
-        </span>
-
-      </label>
-
-      <label
-        class="mode-option"
-        [class.active]="mode === 'multiple'">
-
-        <input
-          type="radio"
-          name="assignmentMode"
-          [checked]="mode === 'multiple'"
-          (change)="changeMode('multiple')">
-
-        <span class="mode-icon">
-          <i class="fa-solid fa-users"></i>
-        </span>
-
-        <span class="mode-content">
-          <strong>Multiple Users</strong>
-          <small>Assign common roles to multiple users.</small>
-        </span>
-
-      </label>
-
-    </div>
-
-    <div class="selection-grid">
-
-      <div class="selection-panel">
+      <section class="selection-panel">
 
         <div class="panel-heading">
 
           <div class="panel-title">
+
             <span class="panel-icon user-icon">
-              <i class="fa-solid fa-users"></i>
+              <i class="fa-solid fa-user"></i>
             </span>
 
             <div>
-              <h6>Select Users</h6>
-              <p>
-                {{ mode === 'single'
-                  ? 'Select one user'
-                  : 'Select one or multiple users' }}
-              </p>
+              <h6>1. Select User</h6>
+              <p>Choose one user</p>
             </div>
+
           </div>
 
           <span class="count-badge">
-            {{ selectedUsers.length }} Selected
+            {{ selectedUserId ? '1 Selected' : 'No Selection' }}
           </span>
 
         </div>
@@ -110,51 +66,42 @@
               placeholder="Search by User ID or Name">
           </div>
 
-          <div class="select-all-row">
-
-            <label>
-              <input
-                type="checkbox"
-                [checked]="mode === 'multiple' &&
-                  filteredUsers.length > 0 &&
-                  filteredUsers.every(u => selectedUserIds.includes(u.userId))"
-                [disabled]="mode === 'single' || filteredUsers.length === 0"
-                (change)="selectAllUsers()">
-
-              <span>Select All</span>
-            </label>
-
-          </div>
-
           <div class="checkbox-list">
 
             <label
               class="checkbox-option"
               *ngFor="let user of filteredUsers"
-              [class.selected]="isUserSelected(user.userId)">
+              [class.selected]="selectedUserId === user.id">
 
               <input
-                type="checkbox"
-                [checked]="isUserSelected(user.userId)"
-                (change)="toggleUser(user.userId)">
-
-              <span class="custom-checkbox"></span>
+                type="radio"
+                name="selectedUser"
+                [value]="user.id"
+                [checked]="selectedUserId === user.id"
+                (change)="onUserChange(user.id)">
 
               <span class="option-content">
+
                 <strong>{{ user.name }}</strong>
+
                 <small>User ID: {{ user.userId }}</small>
-                <small
-                  class="assigned-role-count"
-                  *ngIf="getAssignedRoleCount(user.userId) > 0">
-                  {{ getAssignedRoleCount(user.userId) }} role(s) already assigned
-                </small>
+
               </span>
 
             </label>
 
             <div
               class="empty-state"
-              *ngIf="filteredUsers.length === 0">
+              *ngIf="usersLoading">
+
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              <span>Loading users...</span>
+
+            </div>
+
+            <div
+              class="empty-state"
+              *ngIf="!usersLoading && filteredUsers.length === 0">
 
               <i class="fa-solid fa-user-slash"></i>
               <span>No users found</span>
@@ -169,21 +116,168 @@
           Showing {{ filteredUsers.length }} of {{ users.length }} users
         </div>
 
-      </div>
+      </section>
 
-      <div class="selection-panel">
+      <!-- STEP 2: SELECT POSTING -->
+
+      <section class="selection-panel">
 
         <div class="panel-heading">
 
           <div class="panel-title">
+
+            <span class="panel-icon posting-icon">
+              <i class="fa-solid fa-location-dot"></i>
+            </span>
+
+            <div>
+              <h6>2. Select Posting</h6>
+              <p>Postings for selected user</p>
+            </div>
+
+          </div>
+
+          <span class="count-badge">
+            {{ postings.length }} Available
+          </span>
+
+        </div>
+
+        <div class="panel-body">
+
+          <div
+            class="selected-user-strip"
+            *ngIf="selectedUser">
+
+            <i class="fa-solid fa-user-check"></i>
+
+            <span>
+              Postings for:
+              <strong>{{ selectedUser.name }}</strong>
+            </span>
+
+          </div>
+
+          <div
+            class="search-box"
+            *ngIf="postings.length > 0">
+
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <input
+              type="text"
+              [(ngModel)]="postingSearch"
+              name="postingSearch"
+              placeholder="Search district, block or panchayat">
+
+          </div>
+
+          <div class="checkbox-list">
+
+            <label
+              class="checkbox-option posting-option"
+              *ngFor="let posting of filteredPostings"
+              [class.selected]="selectedPostingId === posting.userPostingId">
+
+              <input
+                type="radio"
+                name="selectedPosting"
+                [value]="posting.userPostingId"
+                [checked]="selectedPostingId === posting.userPostingId"
+                (change)="onPostingChange(posting.userPostingId)">
+
+              <span class="option-content">
+
+                <strong>{{ posting.designation }}</strong>
+
+                <small>
+
+                  {{ posting.districtName || 'District not specified' }}
+
+                  <span *ngIf="posting.blockName">
+                    | {{ posting.blockName }}
+                  </span>
+
+                  <span *ngIf="posting.panchayatName">
+                    | {{ posting.panchayatName }}
+                  </span>
+
+                </small>
+
+                <small>
+
+                  <span
+                    class="primary-tag"
+                    *ngIf="posting.isPrimaryPosting === 'Y'">
+
+                    Primary
+
+                  </span>
+
+                </small>
+
+                <small class="assigned-role-count">
+                  {{ posting.roles.length }} existing role(s)
+                </small>
+
+              </span>
+
+            </label>
+
+            <div
+              class="empty-state"
+              *ngIf="postingsLoading">
+
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              <span>Loading user postings...</span>
+
+            </div>
+
+            <div
+              class="empty-state"
+              *ngIf="selectedUserId && !postingsLoading && postings.length === 0">
+
+              <i class="fa-solid fa-map-location-dot"></i>
+              <span>No active postings found for this user</span>
+
+            </div>
+
+            <div
+              class="empty-state"
+              *ngIf="!selectedUserId && !postingsLoading">
+
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Select a user to load postings</span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="panel-footer">
+          Showing {{ filteredPostings.length }} of {{ postings.length }} postings
+        </div>
+
+      </section>
+
+      <!-- STEP 3: ASSIGN ROLES -->
+
+      <section class="selection-panel">
+
+        <div class="panel-heading">
+
+          <div class="panel-title">
+
             <span class="panel-icon role-icon">
               <i class="fa-solid fa-shield-halved"></i>
             </span>
 
             <div>
-              <h6>Select Roles</h6>
-              <p>Select one or multiple roles</p>
+              <h6>3. Assign Roles</h6>
+              <p>Roles for selected posting</p>
             </div>
+
           </div>
 
           <span class="count-badge role-count">
@@ -194,7 +288,27 @@
 
         <div class="panel-body">
 
-          <div class="search-box">
+          <!-- Selected posting information -->
+
+          <div
+            class="selected-user-strip"
+            *ngIf="selectedPosting">
+
+            <i class="fa-solid fa-location-dot"></i>
+
+            <span>
+              Roles for:
+              <strong>{{ selectedPosting.designation }}</strong>
+            </span>
+
+          </div>
+
+          <!-- Role search -->
+
+          <div
+            class="search-box"
+            *ngIf="selectedPosting">
+
             <i class="fa-solid fa-magnifying-glass"></i>
 
             <input
@@ -202,24 +316,80 @@
               [(ngModel)]="roleSearch"
               name="roleSearch"
               placeholder="Search roles">
+
           </div>
 
-          <div class="select-all-row">
+          <!-- Select all -->
+
+          <div
+            class="select-all-row"
+            *ngIf="selectedPosting">
 
             <label>
+
               <input
                 type="checkbox"
-                [checked]="filteredRoles.length > 0 &&
-                  filteredRoles.every(r => selectedRoleIds.includes(r.id))"
-                [disabled]="filteredRoles.length === 0"
+                [checked]="filteredRoles.length > 0 && filteredRoles.every(role => selectedRoleIds.includes(role.id))"
+                [disabled]="!selectedPostingId || rolesLoading || filteredRoles.length === 0"
                 (change)="selectAllRoles()">
 
               <span>Select All</span>
+
             </label>
+
+            <small>
+              Existing roles are pre-selected
+            </small>
 
           </div>
 
+          <!-- Role list and empty states -->
+
           <div class="checkbox-list">
+
+            <!-- No user selected -->
+
+            <div
+              class="empty-state"
+              *ngIf="!selectedUserId && !postingsLoading">
+
+              <i class="fa-solid fa-user"></i>
+
+              <span>
+                Select a user to load postings
+              </span>
+
+            </div>
+
+            <!-- User selected but posting not selected -->
+
+            <div
+              class="empty-state"
+              *ngIf="selectedUserId && !selectedPostingId && !postingsLoading && !rolesLoading && postings.length > 0">
+
+              <i class="fa-solid fa-location-dot"></i>
+
+              <span>
+                Select a posting to get roles
+              </span>
+
+            </div>
+
+            <!-- Loading roles -->
+
+            <div
+              class="empty-state"
+              *ngIf="rolesLoading">
+
+              <i class="fa-solid fa-spinner fa-spin"></i>
+
+              <span>
+                Loading assigned roles...
+              </span>
+
+            </div>
+
+            <!-- Role list -->
 
             <label
               class="checkbox-option"
@@ -229,23 +399,32 @@
               <input
                 type="checkbox"
                 [checked]="isRoleSelected(role.id)"
+                [disabled]="!selectedPostingId || rolesLoading"
                 (change)="toggleRole(role.id)">
 
-              <span class="custom-checkbox"></span>
-
               <span class="option-content">
+
                 <strong>{{ role.name }}</strong>
-                <small>Role ID: {{ role.id }}</small>
+
+                <small>
+                  Role ID: {{ role.id }}
+                </small>
+
               </span>
 
             </label>
 
+            <!-- No roles available -->
+
             <div
               class="empty-state"
-              *ngIf="filteredRoles.length === 0">
+              *ngIf="selectedPostingId && !rolesLoading && filteredRoles.length === 0">
 
               <i class="fa-solid fa-shield-halved"></i>
-              <span>No roles found</span>
+
+              <span>
+                No roles available for this posting
+              </span>
 
             </div>
 
@@ -254,153 +433,164 @@
         </div>
 
         <div class="panel-footer">
-          Showing {{ filteredRoles.length }} of {{ roles.length }} roles
+
+          Showing {{ filteredRoles.length }} of {{ filteredRoles.length }} roles
+
         </div>
 
-      </div>
+      </section>
 
     </div>
+
+    <!-- ASSIGNMENT SUMMARY -->
 
     <div class="summary-section">
 
       <h6>
-        <i class="fa-solid fa-chart-column me-2"></i>
+        <i class="fa-solid fa-clipboard-list me-2"></i>
         Assignment Summary
       </h6>
 
       <div class="summary-grid">
 
         <div class="summary-card">
+
           <span class="summary-icon users-summary">
-            <i class="fa-solid fa-users"></i>
+            <i class="fa-solid fa-user"></i>
           </span>
 
           <div>
-            <small>Selected Users</small>
-            <strong>{{ selectedUsers.length }}</strong>
+
+            <small>Selected User</small>
+
+            <strong class="summary-text">
+              {{ selectedUser?.name || 'Not selected' }}
+            </strong>
+
           </div>
+
         </div>
 
         <div class="summary-card">
+
+          <span class="summary-icon posting-summary">
+            <i class="fa-solid fa-location-dot"></i>
+          </span>
+
+          <div>
+
+            <small>Selected Posting</small>
+
+            <strong class="summary-text">
+              {{ selectedPosting?.designation || 'Not selected' }}
+            </strong>
+
+          </div>
+
+        </div>
+
+        <div class="summary-card">
+
           <span class="summary-icon roles-summary">
-            <i class="fa-solid fa-user-shield"></i>
+            <i class="fa-solid fa-shield-halved"></i>
           </span>
 
           <div>
+
             <small>Selected Roles</small>
-            <strong>{{ selectedRoleIds.length }}</strong>
-          </div>
-        </div>
 
-        <div class="summary-card">
-          <span class="summary-icon assignment-summary">
-            <i class="fa-solid fa-link"></i>
-          </span>
+            <strong>
+              {{ selectedRoleIds.length }}
+            </strong>
 
-          <div>
-            <small>Total Assignments</small>
-            <strong>{{ totalAssignments }}</strong>
           </div>
+
         </div>
 
       </div>
 
-    </div>
+      <div
+        class="summary-detail"
+        *ngIf="selectedPosting">
 
-    <div
-      class="preview-section"
-      *ngIf="selectedUsers.length > 0">
+        <strong>
+          {{ selectedUser?.name }}
+        </strong>
 
-      <div class="section-title">
+        <span>→</span>
 
-        <div>
-          <h6>
-            <i class="fa-solid fa-list-check me-2"></i>
-            Assignment List
-          </h6>
+        <span>
+          {{ selectedPosting.districtName }}
+        </span>
 
-          <p>
-            Review selected users and their assigned roles.
-          </p>
-        </div>
+        <span *ngIf="selectedPosting.blockName">
+          → {{ selectedPosting.blockName }}
+        </span>
 
-        <span class="preview-count">
-          {{ selectedUsers.length }} Users
+        <span *ngIf="selectedPosting.panchayatName">
+          → {{ selectedPosting.panchayatName }}
+        </span>
+
+        <span>→</span>
+
+        <span class="role-tags">
+
+          <span *ngFor="let role of selectedRoles">
+            {{ role.name }}
+          </span>
+
+          <em *ngIf="selectedRoles.length === 0">
+            No roles selected (save will remove existing roles if API supports replacement).
+          </em>
+
         </span>
 
       </div>
 
-      <div class="assignment-list">
-
-        <div
-          class="assignment-list-item"
-          *ngFor="let user of selectedUsers; let i = index">
-
-          <div class="assignment-user-info">
-
-            <span class="user-number">
-              {{ i + 1 }}
-            </span>
-
-            <div class="assignment-user-details">
-              <strong>{{ user.name }}</strong>
-              <small>User ID: {{ user.userId }}</small>
-            </div>
-
-          </div>
-
-          <div class="assignment-role-info">
-
-            <span class="role-label">Selected Roles</span>
-
-            <div class="role-tags" *ngIf="selectedRoles.length > 0">
-
-              <span *ngFor="let role of selectedRoles">
-                <i class="fa-solid fa-shield-halved me-1"></i>
-                {{ role.name }}
-              </span>
-
-            </div>
-
-            <span
-              class="no-role-text"
-              *ngIf="selectedRoles.length === 0">
-              No roles selected
-            </span>
-
-          </div>
-
-        </div>
-
-      </div>
-
     </div>
+
+    <!-- FOOTER ACTIONS -->
 
     <div class="form-footer">
 
       <div class="required-note">
+
         <i class="fa-solid fa-circle-info me-1"></i>
-        Select at least one user. Select no roles to remove all existing roles from the selected user(s).
+
+        Select a user, one posting and the roles to assign.
+        Roles are saved against the selected Posting ID.
+
       </div>
 
       <div class="footer-actions">
 
-       <button
-  *ngIf="canAssignRoles"
-  type="button"
-  class="btn-submit"
-  (click)="submitAssignment()">
+        <button
+          type="button"
+          class="btn-reset"
+          (click)="resetSelection()"
+          [disabled]="saving">
 
-  <i
-    class="fa-solid me-2"
-    [ngClass]="saving
-      ? 'fa-spinner fa-spin'
-      : 'fa-floppy-disk'">
-  </i>
+          <i class="fa-solid fa-rotate-left me-2"></i>
 
-  {{ saving ? 'Saving...' : 'Save Assignments' }}
+          Reset
 
-</button>
+        </button>
+
+        <button
+          *ngIf="canAssignRoles"
+          type="button"
+          class="btn-submit"
+          (click)="submitAssignment()"
+          [disabled]="saving || !selectedUserId || !selectedPostingId || rolesLoading">
+
+          <i
+            class="fa-solid me-2"
+            [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'">
+          </i>
+
+          {{ saving ? 'Saving...' : 'Save Role Assignment' }}
+
+        </button>
 
       </div>
 

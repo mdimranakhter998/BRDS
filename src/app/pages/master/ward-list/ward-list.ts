@@ -86,7 +86,7 @@ export class WardList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
+    this.districts.load(this.master.getDropdownDistrictList(), only => this.selectDistrict(Number(only.Code)));
   }
 
   selectDistrict(code: number | null): void {
@@ -97,7 +97,7 @@ export class WardList {
       this.blocks.clear();
       return;
     }
-    this.blocks.load(this.master.getBlockList(String(code)), only => this.selectBlock(only.BlockCode));
+    this.blocks.load(this.master.getDropdownBlockList(String(code)), only => this.selectBlock(String(only.BlockCode)));
   }
 
   selectBlock(code: string | null): void {
@@ -109,7 +109,7 @@ export class WardList {
       this.panchayats.clear();
       return;
     }
-    this.panchayats.load(this.master.getPanchayatList(code.trim()), only => this.selectPanchayat(only.Code));
+    this.panchayats.load(this.master.getDropdownPanchayatList(code.trim()), only => this.selectPanchayat(Number(only.Code)));
   }
 
   selectPanchayat(code: number | null): void {
@@ -121,7 +121,7 @@ export class WardList {
       this.list.clear();
       return;
     }
-    this.list.load(this.master.getWardList({
+    this.list.load(this.master.getDropdownWardList({
       districtCode: String(districtCode),
       blockCode: blockCode.trim(),
       panchayatCode: String(code)

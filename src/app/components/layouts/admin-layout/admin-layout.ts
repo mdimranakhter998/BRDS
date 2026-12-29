@@ -262,9 +262,9 @@ export class AdminLayout implements OnInit {
 
     if (hasPermission(
       'TASK_VIEW',
-      'TASK_EDIT',
-      'TASK_DELETE',
-      'TASK_DELEGATE'
+      // 'TASK_EDIT',
+      // 'TASK_DELETE',
+      // 'TASK_DELEGATE'
     )) {
       taskItems.push({
         label: 'Task List',
@@ -273,13 +273,13 @@ export class AdminLayout implements OnInit {
       });
     }
 
-    if (hasPermission('TASK_VIEW')) {
+    // if (hasPermission('TASK_RESULT_VIEW')) {
       taskItems.push({
         label: 'Task Report',
         icon: 'fa-solid fa-chart-column',
         route: '/admin/tasks/report'
       });
-    }
+    //}
 
     if (taskItems.length) {
       menu.push({

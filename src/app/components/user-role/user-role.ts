@@ -8,39 +8,49 @@ import {
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
 import { MasterService } from '../../services/master-service';
 import { AuthService } from '../../services/auth-service';
-
 import Swal from 'sweetalert2';
 
-export interface UserOption {
-  userRecordId: string;
+interface UserOption {
+  id: string;
   userId: string;
   name: string;
   email?: string;
-  deptId?: number;
-  primaryRoleId?: number;
-  stateId?: number;
-  districtId?: number;
-  blockId?: number;
-  panchayatId?: number;
+  deptId: string;
 }
 
-export interface RoleOption {
+interface PostingRole {
+  roleId: string;
+  roleName: string;
+}
+
+interface UserPosting {
+  userPostingId: string;
+  userId: string;
+  designation: string;
+  districtCode: string;
+  districtName: string;
+  blockCode: string;
+  blockName: string;
+  panchayatCode: string;
+  panchayatName: string;
+  isPrimaryPosting: string;
+  isActive: string;
+  roles: PostingRole[];
+}
+
+interface RoleOption {
   id: string;
   name: string;
-  deptId?: number;
-  roleRank?: number;
+  deptId: string;
+  roleRank: number;
 }
 
 @Component({
   selector: 'app-user-role',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
+  imports: [CommonModule, FormsModule],
   templateUrl: './user-role.html',
   styleUrl: './user-role.css'
 })
@@ -51,38 +61,45 @@ export class UserRole implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   saving = false;
-  loading = false;
+  usersLoading = false;
+  postingsLoading = false;
+  rolesLoading = false;
 
   users: UserOption[] = [];
+  postings: UserPosting[] = [];
   roles: RoleOption[] = [];
-  assignedRoles: any[] = [];
 
-  usersLoaded = false;
-  rolesLoaded = false;
-  assignedRolesLoaded = false;
+  selectedUserId = '';
+  selectedPostingId = '';
+  selectedRoleIds: string[] = [];
 
-  userRoleMap = new Map<string, string[]>();
+  userSearch = '';
+  postingSearch = '';
+  roleSearch = '';
+
+  selectedUserDetails: any = null;
 
   get canAssignRoles(): boolean {
     return this.auth.hasPermission('USER_ROLE');
   }
 
-  mode: 'single' | 'multiple' = 'single';
-
-  userSearch = '';
-  roleSearch = '';
-
-  selectedUserIds: string[] = [];
-  selectedRoleIds: string[] = [];
-
   ngOnInit(): void {
     this.loadUsers();
     this.loadRoles();
-    this.loadAssignedRoles();
   }
 
   private normalizeId(value: any): string {
     return String(value ?? '').trim();
+  }
+
+  private responseData(response: any): any[] {
+    let data = response?.data ?? response?.Data ?? response;
+
+    if (!Array.isArray(data)) {
+      data = data?.data ?? data?.Data ?? [];
+    }
+
+    return Array.isArray(data) ? data : [];
   }
 
   private getBrowserType(): string {
@@ -90,7 +107,6 @@ export class UserRole implements OnInit {
 
     if (/Edg\//i.test(userAgent)) return 'Edge';
     if (/OPR\//i.test(userAgent)) return 'Opera';
-    if (/SamsungBrowser\//i.test(userAgent)) return 'Samsung Internet';
     if (/Firefox\//i.test(userAgent)) return 'Firefox';
     if (/Chrome\//i.test(userAgent)) return 'Chrome';
     if (/Safari\//i.test(userAgent)) return 'Safari';
@@ -98,519 +114,876 @@ export class UserRole implements OnInit {
     return 'Unknown';
   }
 
+  // Load unique users
+
   loadUsers(): void {
+    this.usersLoading = true;
 
     this.masterService.getUsers().subscribe({
+      next: response => {
 
-      next: (response: any) => {
+        const data = this.responseData(response);
 
-        const data = response?.data ?? response?.Data ?? [];
+        const uniqueUsers = new Map<string, UserOption>();
 
-        this.users = Array.isArray(data)
-          ? data.map((item: any) => ({
-              userRecordId: this.normalizeId(
-                item.userRecordId ??
-                item.UserRecordId ??
-                item.id ??
-                item.Id ??
-                item.userId ??
-                item.UserId
-              ),
-              userId: this.normalizeId(
-                item.userId ?? item.UserId ?? item.id ?? item.Id
-              ),
-              name:
-                item.userName ??
-                item.UserName ??
-                item.name ??
-                item.Name ??
-                '',
-              email:
-                item.email ??
-                item.Email ??
-                '',
-              deptId: item.deptId ?? item.DeptId,
-              primaryRoleId:
-                item.primaryRoleId ?? item.PrimaryRoleId,
-              stateId: item.stateId ?? item.StateId,
-              districtId: item.districtId ?? item.DistrictId,
-              blockId: item.blockId ?? item.BlockId,
-              panchayatId:
-                item.panchayatId ?? item.PanchayatId
-            }))
-          : [];
+        data.forEach((item: any) => {
 
-        this.usersLoaded = true;
+          const userId = this.normalizeId(
+            item.userRecordId
+          );
 
-        this.initializeRoleSelection();
+          const loginId = this.normalizeId(
+            item.userId
+          );
 
-        this.cdr.detectChanges();
+          const userName = String(
+            item.userName ?? ''
+          ).trim();
 
-      },
+          if (!userId || !userName) return;
 
-      error: (error) => {
+          if (!uniqueUsers.has(userId)) {
 
-        this.usersLoaded = true;
+            uniqueUsers.set(userId, {
+              id: userId,
+              userId: loginId,
+              name: userName,
+              email: item.email ?? '',
+              deptId: this.normalizeId(
+                item.deptId ?? this.auth.deptId
+              )
+            });
 
-        console.error('Users API Error:', error);
-
-        this.users = [];
-
-        this.cdr.detectChanges();
-
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: 'Unable to load users.'
+          }
         });
 
+        this.users = Array.from(
+          uniqueUsers.values()
+        );
+
+        this.usersLoading = false;
+        this.cdr.detectChanges();
+      },
+
+      error: error => {
+
+        console.error('GetUsers Error:', error);
+
+        this.users = [];
+        this.usersLoading = false;
+
+        this.cdr.detectChanges();
+
+        Swal.fire(
+          'Error',
+          'Unable to load users.',
+          'error'
+        );
       }
-
     });
-
   }
+
+  // Load all role master records
 
   loadRoles(): void {
 
+    this.rolesLoading = true;
+
     this.masterService.getRoles().subscribe({
+      next: response => {
 
-      next: (response: any) => {
+        const data = this.responseData(response);
 
-        const data = response?.data ?? response?.Data ?? [];
+        this.roles = data.map((item: any) => ({
 
-        this.roles = Array.isArray(data)
-          ? data.map((item: any) => ({
-              id: this.normalizeId(
-                item.roleId ?? item.RoleId
-              ),
-              name:
-                item.roleName ??
-                item.RoleName ??
-                '',
-              deptId: item.deptId ?? item.DeptId,
-              roleRank: item.roleRank ?? item.RoleRank
-            }))
-          : [];
+          id: this.normalizeId(
+            item.roleId ??
+            item.RoleId ??
+            item.id ??
+            item.Id
+          ),
 
-        this.rolesLoaded = true;
+          name: String(
+            item.roleName ??
+            item.RoleName ??
+            item.name ??
+            item.Name ??
+            ''
+          ).trim(),
 
-        this.syncSelectedRoles();
+          deptId: this.normalizeId(
+            item.deptId ??
+            item.DeptId
+          ),
 
+          roleRank: Number(
+            item.roleRank ??
+            item.RoleRank ??
+            0
+          )
+
+        })).filter((role: RoleOption) =>
+          role.id && role.name
+        );
+
+        this.rolesLoading = false;
         this.cdr.detectChanges();
-
       },
 
-      error: (error) => {
+      error: error => {
 
-        this.rolesLoaded = true;
-
-        console.error('Roles API Error:', error);
+        console.error('GetRoles Error:', error);
 
         this.roles = [];
+        this.rolesLoading = false;
 
         this.cdr.detectChanges();
 
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: 'Unable to load roles.'
-        });
-
+        Swal.fire(
+          'Error',
+          'Unable to load roles.',
+          'error'
+        );
       }
-
     });
-
   }
 
-  loadAssignedRoles(): void {
+  // User selection
 
-    this.loading = true;
+  onUserChange(userId: string): void {
 
-    this.masterService.getAssignedRoles().subscribe({
+    this.selectedUserId = this.normalizeId(userId);
 
-      next: (response: any) => {
+    this.selectedUserDetails =
+      this.users.find(user =>
+        user.id === this.selectedUserId
+      ) ?? null;
 
-        this.loading = false;
+    this.postings = [];
+    this.selectedPostingId = '';
+    this.selectedRoleIds = [];
 
-        const data = response?.data ?? response?.Data ?? [];
+    this.postingSearch = '';
+    this.roleSearch = '';
 
-        this.assignedRoles = Array.isArray(data)
-          ? data
-          : [];
-
-        this.assignedRolesLoaded = true;
-
-        this.buildUserRoleMap();
-
-        this.initializeRoleSelection();
-
-        this.cdr.detectChanges();
-
-      },
-
-      error: (error) => {
-
-        this.loading = false;
-        this.assignedRolesLoaded = true;
-
-        console.error('Assigned Roles API Error:', error);
-
-        this.assignedRoles = [];
-        this.userRoleMap.clear();
-
-        this.cdr.detectChanges();
-
-        Swal.fire({
-          icon: 'error',
-          title: 'Error',
-          text: 'Unable to load assigned roles.'
-        });
-
-      }
-
-    });
-
-  }
-
-  buildUserRoleMap(): void {
-
-    this.userRoleMap.clear();
-
-    this.assignedRoles.forEach((item: any) => {
-
-      const userId = this.normalizeId(
-        item.userId ?? item.UserId
-      );
-
-      const roleId = this.normalizeId(
-        item.roleId ?? item.RoleId
-      );
-
-      if (!userId || !roleId) {
-        return;
-      }
-
-      if (!this.userRoleMap.has(userId)) {
-        this.userRoleMap.set(userId, []);
-      }
-
-      const existingRoles = this.userRoleMap.get(userId)!;
-
-      if (!existingRoles.includes(roleId)) {
-        existingRoles.push(roleId);
-      }
-
-    });
-
-  }
-
-  initializeRoleSelection(): void {
-
-    if (!this.usersLoaded || !this.assignedRolesLoaded) {
+    if (
+      !this.selectedUserId ||
+      !this.selectedUserDetails
+    ) {
+      this.cdr.detectChanges();
       return;
     }
 
-    if (this.users.length === 0) {
-      return;
-    }
-
-    if (this.selectedUserIds.length === 0) {
-      const loggedInUser = this.auth.user();
-      const loggedInUserId = this.normalizeId(loggedInUser?.UserId);
-      const loggedInRecordId = this.normalizeId(
-        loggedInUser?.Id ?? loggedInUser?.UserId
-      );
-      const currentUser = this.users.find(user =>
-        user.userId === loggedInUserId ||
-        user.userRecordId === loggedInRecordId
-      );
-      const firstAssignedUser = this.users.find(user =>
-        this.userRoleMap.has(user.userId)
-      );
-      const defaultUser = currentUser ?? firstAssignedUser;
-
-      if (defaultUser) {
-        this.selectedUserIds = [defaultUser.userId];
-      }
-    }
-
-    this.syncSelectedRoles();
-  }
-
-  getAssignedRoleCount(userId: string): number {
-    return this.userRoleMap.get(this.normalizeId(userId))?.length ?? 0;
-  }
-
-  get filteredUsers(): UserOption[] {
-
-    const search = this.userSearch.trim().toLowerCase();
-
-    if (!search) {
-      return this.users;
-    }
-
-    return this.users.filter(user =>
-      user.userId.toLowerCase().includes(search) ||
-      user.name.toLowerCase().includes(search)
+    const deptId = this.normalizeId(
+      this.selectedUserDetails.deptId ||
+      this.auth.deptId
     );
 
+    if (!deptId) {
+
+      Swal.fire(
+        'Missing Department',
+        'Department ID is not available for this user.',
+        'warning'
+      );
+
+      return;
+    }
+
+    this.loadUserPostings(
+      deptId,
+      this.selectedUserId
+    );
   }
+
+  // Load user postings
+
+  private loadUserPostings(
+    deptId: string,
+    userId: string
+  ): void {
+
+    this.postingsLoading = true;
+
+    this.masterService.getUserProfilePosting(
+      deptId,
+      userId
+    ).subscribe({
+
+      next: response => {
+
+        const data = this.responseData(response);
+
+        const userData = data.find((item: any) =>
+          this.normalizeId(
+            item.UserId ?? item.userId
+          ) === userId
+        ) ?? data[0];
+
+        this.selectedUserDetails = {
+          ...this.selectedUserDetails,
+          ...(userData ?? {})
+        };
+
+        const postingList =
+          userData?.UserPostings ??
+          userData?.userPostings ??
+          [];
+
+        this.postings = Array.isArray(postingList)
+
+          ? postingList.map((item: any) => ({
+
+              userPostingId: this.normalizeId(
+                item.UserPostingId ??
+                item.userPostingId
+              ),
+
+              userId: this.normalizeId(
+                item.UserId ??
+                item.userId ??
+                userId
+              ),
+
+              designation: String(
+                item.Designation ??
+                item.designation ??
+                '-'
+              ),
+
+              districtCode: this.normalizeId(
+                item.DistrictCode ??
+                item.districtCode
+              ),
+
+              districtName: String(
+                item.DistrictName ??
+                item.districtName ??
+                ''
+              ),
+
+              blockCode: this.normalizeId(
+                item.BlockCode ??
+                item.blockCode
+              ),
+
+              blockName: String(
+                item.BlockName ??
+                item.blockName ??
+                ''
+              ),
+
+              panchayatCode: this.normalizeId(
+                item.PanchayatCode ??
+                item.panchayatCode
+              ),
+
+              panchayatName: String(
+                item.PanchayatName ??
+                item.panchayatName ??
+                ''
+              ),
+
+              isPrimaryPosting: String(
+                item.IsPrimaryPosting ??
+                item.isPrimaryPosting ??
+                'N'
+              ).toUpperCase(),
+
+              isActive: String(
+                item.IsActive ??
+                item.isActive ??
+                'Y'
+              ).toUpperCase(),
+
+              roles: this.normalizePostingRoles(
+                item.Roles ??
+                item.roles
+              )
+
+            })).filter((posting: UserPosting) =>
+              posting.userPostingId &&
+              posting.isActive !== 'N'
+            )
+
+          : [];
+
+        this.selectedPostingId = '';
+        this.selectedRoleIds = [];
+
+        this.postingsLoading = false;
+        this.cdr.detectChanges();
+      },
+
+      error: error => {
+
+        console.error(
+          'GetProfilePosting Error:',
+          error
+        );
+
+        this.postings = [];
+        this.selectedPostingId = '';
+        this.selectedRoleIds = [];
+
+        this.postingsLoading = false;
+
+        this.cdr.detectChanges();
+
+        Swal.fire(
+          'Error',
+          'Unable to fetch user posting details.',
+          'error'
+        );
+      }
+    });
+  }
+
+  private normalizePostingRoles(
+    roles: any
+  ): PostingRole[] {
+
+    if (!Array.isArray(roles)) return [];
+
+    return roles.map((item: any) => ({
+
+      roleId: this.normalizeId(
+        item.RoleId ??
+        item.roleId
+      ),
+
+      roleName: String(
+        item.RoleName ??
+        item.roleName ??
+        ''
+      )
+
+    })).filter((role: PostingRole) =>
+      role.roleId
+    );
+  }
+
+  // Determine posting level
+
+  private getPostingLevel(
+    posting: UserPosting
+  ): string {
+
+    if (
+      posting.panchayatCode &&
+      posting.panchayatCode !== '0'
+    ) {
+      return 'Panchayat';
+    }
+
+    if (
+      posting.blockCode &&
+      posting.blockCode !== '0'
+    ) {
+      return 'Block';
+    }
+
+    if (
+      posting.districtCode &&
+      posting.districtCode !== '0'
+    ) {
+      return 'District';
+    }
+
+    return 'State';
+  }
+
+  // Load roles for selected posting
 
   get filteredRoles(): RoleOption[] {
 
-    const search = this.roleSearch.trim().toLowerCase();
+    const posting = this.selectedPosting;
 
-    if (!search) {
-      return this.roles;
-    }
+    if (!posting) return [];
 
-    return this.roles.filter(role =>
-      role.name.toLowerCase().includes(search) ||
-      role.id.toLowerCase().includes(search)
+    const level = this.getPostingLevel(posting);
+
+    const prefixMap: Record<string, string> = {
+      State: 'STA_',
+      District: 'DST_',
+      Block: 'BLK_',
+      Panchayat: 'Panchayat_'
+    };
+
+    const allowedPrefix = prefixMap[level];
+
+    const search = this.roleSearch
+      .trim()
+      .toLowerCase();
+
+    return this.roles.filter(role => {
+
+      const matchesLevel =
+        role.name.startsWith(allowedPrefix);
+
+      const matchesDepartment =
+        !role.deptId ||
+        role.deptId === this.selectedUser?.deptId;
+
+      const matchesSearch =
+        !search ||
+        role.name.toLowerCase().includes(search) ||
+        role.id.toLowerCase().includes(search);
+
+      return (
+        matchesLevel &&
+        matchesDepartment &&
+        matchesSearch
+      );
+    });
+  }
+
+  // Selected user
+
+  get selectedUser(): UserOption | undefined {
+
+    return this.users.find(user =>
+      user.id === this.selectedUserId
+    );
+  }
+
+  // Selected posting
+
+  get selectedPosting(): UserPosting | undefined {
+
+    return this.postings.find(posting =>
+      posting.userPostingId === this.selectedPostingId
+    );
+  }
+
+  // Assigned role IDs from flat API response
+
+  private extractAssignedRoleIds(
+    response: any
+  ): string[] {
+
+    const data = this.responseData(response);
+
+    const selectedPostingId = this.selectedPostingId;
+
+    return [
+      ...new Set(
+
+        data
+          .filter((item: any) =>
+            this.normalizeId(
+              item.userPostingId ??
+              item.UserPostingId
+            ) === selectedPostingId
+          )
+
+          .map((item: any) =>
+            this.normalizeId(
+              item.roleId ??
+              item.RoleId
+            )
+          )
+
+          .filter((id: string) => id !== '')
+
+      )
+    ];
+  }
+
+  // Posting selection
+
+  onPostingChange(postingId: string): void {
+
+    this.selectedPostingId = this.normalizeId(
+      postingId
     );
 
-  }
-
-  get selectedUsers(): UserOption[] {
-
-    return this.users.filter(user =>
-      this.selectedUserIds.includes(user.userId)
-    );
-
-  }
-
-  get selectedRoles(): RoleOption[] {
-
-    return this.roles.filter(role =>
-      this.selectedRoleIds.includes(role.id)
-    );
-
-  }
-
-  get totalAssignments(): number {
-
-    return this.selectedUsers.length *
-      this.selectedRoleIds.length;
-
-  }
-
-  changeMode(mode: 'single' | 'multiple'): void {
-
-    this.mode = mode;
-
-    this.selectedUserIds = [];
     this.selectedRoleIds = [];
+    this.roleSearch = '';
 
-  }
-
-  isUserSelected(userId: string): boolean {
-
-    return this.selectedUserIds.includes(userId);
-
-  }
-
-  toggleUser(userId: string): void {
-
-    if (this.mode === 'single') {
-
-      this.selectedUserIds = [userId];
-
-    } else {
-
-      if (this.selectedUserIds.includes(userId)) {
-
-        this.selectedUserIds =
-          this.selectedUserIds.filter(id => id !== userId);
-
-      } else {
-
-        this.selectedUserIds = [
-          ...this.selectedUserIds,
-          userId
-        ];
-
-      }
-
-    }
-
-    this.syncSelectedRoles();
-
-  }
-
-  selectAllUsers(): void {
-
-    if (this.mode === 'single') {
+    if (
+      !this.selectedPostingId ||
+      !this.selectedUserId
+    ) {
+      this.cdr.detectChanges();
       return;
     }
 
-    const filteredIds =
-      this.filteredUsers.map(user => user.userId);
+    this.rolesLoading = true;
 
-    const allSelected =
-      filteredIds.length > 0 &&
-      filteredIds.every(id =>
-        this.selectedUserIds.includes(id)
-      );
+    const requestedPostingId =
+      this.selectedPostingId;
 
-    if (allSelected) {
+    this.masterService.getUserAssignedRoles(
+      this.selectedUserId,
+      requestedPostingId
+    ).subscribe({
 
-      this.selectedUserIds =
-        this.selectedUserIds.filter(
-          id => !filteredIds.includes(id)
+      next: response => {
+
+        if (
+          this.selectedPostingId !== requestedPostingId
+        ) {
+          return;
+        }
+
+        const assignedRoleIds =
+          this.extractAssignedRoleIds(response);
+
+        const allowedRoleIds = this.roles
+          .filter(role => {
+            const posting = this.selectedPosting;
+
+            if (!posting) return false;
+
+            const level = this.getPostingLevel(posting);
+
+            const prefixMap: Record<string, string> = {
+              State: 'STA_',
+              District: 'DST_',
+              Block: 'BLK_',
+              Panchayat: 'Panchayat_'
+            };
+
+            return role.name.startsWith(
+              prefixMap[level]
+            );
+          })
+          .map(role => role.id);
+
+        this.selectedRoleIds =
+          assignedRoleIds.filter(id =>
+            allowedRoleIds.includes(id)
+          );
+
+        this.rolesLoading = false;
+        this.cdr.detectChanges();
+      },
+
+      error: error => {
+
+        console.error(
+          'GetUserAssignedRoles Error:',
+          error
         );
 
-    } else {
+        this.selectedRoleIds = [];
+        this.rolesLoading = false;
 
-      this.selectedUserIds = [
-        ...new Set([
-          ...this.selectedUserIds,
-          ...filteredIds
-        ])
-      ];
+        this.cdr.detectChanges();
 
-    }
-
-    this.syncSelectedRoles();
-
+        Swal.fire(
+          'Error',
+          'Unable to load assigned roles for this posting.',
+          'error'
+        );
+      }
+    });
   }
+
+  // Search users
+
+  get filteredUsers(): UserOption[] {
+
+    const search = this.userSearch
+      .trim()
+      .toLowerCase();
+
+    if (!search) return this.users;
+
+    return this.users.filter(user =>
+
+      user.name.toLowerCase().includes(search) ||
+
+      user.userId.toLowerCase().includes(search) ||
+
+      user.id.toLowerCase().includes(search)
+
+    );
+  }
+
+  // Search postings
+
+  get filteredPostings(): UserPosting[] {
+
+    const search = this.postingSearch
+      .trim()
+      .toLowerCase();
+
+    if (!search) return this.postings;
+
+    return this.postings.filter(posting =>
+
+      posting.designation.toLowerCase().includes(search) ||
+
+      posting.districtName.toLowerCase().includes(search) ||
+
+      posting.blockName.toLowerCase().includes(search) ||
+
+      posting.panchayatName.toLowerCase().includes(search)
+
+    );
+  }
+
+  // Check role selected
 
   isRoleSelected(roleId: string): boolean {
 
     return this.selectedRoleIds.includes(
       this.normalizeId(roleId)
     );
-
   }
+
+  // Toggle role
 
   toggleRole(roleId: string): void {
 
-    roleId = this.normalizeId(roleId);
+    const id = this.normalizeId(roleId);
 
-    if (this.selectedRoleIds.includes(roleId)) {
-
-      this.selectedRoleIds =
-        this.selectedRoleIds.filter(id => id !== roleId);
-
-    } else {
-
-      this.selectedRoleIds = [
-        ...this.selectedRoleIds,
-        roleId
-      ];
-
+    if (
+      !id ||
+      !this.selectedPostingId ||
+      this.rolesLoading
+    ) {
+      return;
     }
 
+    const allowedIds = this.filteredRoles.map(
+      role => role.id
+    );
+
+    if (!allowedIds.includes(id)) return;
+
+    this.selectedRoleIds =
+      this.selectedRoleIds.includes(id)
+
+        ? this.selectedRoleIds.filter(
+            x => x !== id
+          )
+
+        : [
+            ...this.selectedRoleIds,
+            id
+          ];
   }
+
+  // Select all roles
 
   selectAllRoles(): void {
 
-    const filteredIds =
-      this.filteredRoles.map(role => role.id);
+    if (
+      !this.selectedPostingId ||
+      this.rolesLoading
+    ) {
+      return;
+    }
+
+    const ids = this.filteredRoles.map(
+      role => role.id
+    );
 
     const allSelected =
-      filteredIds.length > 0 &&
-      filteredIds.every(id =>
+      ids.length > 0 &&
+      ids.every(id =>
         this.selectedRoleIds.includes(id)
       );
 
-    if (allSelected) {
+    this.selectedRoleIds = allSelected
 
-      this.selectedRoleIds =
-        this.selectedRoleIds.filter(
-          id => !filteredIds.includes(id)
-        );
+      ? this.selectedRoleIds.filter(
+          id => !ids.includes(id)
+        )
 
-    } else {
-
-      this.selectedRoleIds = [
-        ...new Set([
-          ...this.selectedRoleIds,
-          ...filteredIds
-        ])
-      ];
-
-    }
-
+      : [
+          ...new Set([
+            ...this.selectedRoleIds,
+            ...ids
+          ])
+        ];
   }
 
-  syncSelectedRoles(): void {
+  // Selected roles
 
-    const selectedUsers = this.selectedUsers;
+  get selectedRoles(): RoleOption[] {
 
-    if (selectedUsers.length === 0) {
-
-      this.selectedRoleIds = [];
-      return;
-
-    }
-
-    const userRoleLists = selectedUsers.map(user =>
-      this.userRoleMap.get(
-        this.normalizeId(user.userId)
-      ) ?? []
+    return this.roles.filter(role =>
+      this.selectedRoleIds.includes(role.id)
     );
+  }
 
-    this.selectedRoleIds = userRoleLists[0].filter(roleId =>
-      userRoleLists.every(roles =>
-        roles.includes(roleId)
-      )
-    );
+  get totalAssignments(): number {
+    return this.selectedRoleIds.length;
+  }
+
+  // Reset
+
+  resetSelection(): void {
+
+    this.selectedUserId = '';
+    this.selectedPostingId = '';
+    this.selectedRoleIds = [];
+
+    this.selectedUserDetails = null;
+    this.postings = [];
+
+    this.userSearch = '';
+    this.postingSearch = '';
+    this.roleSearch = '';
 
     this.cdr.detectChanges();
-
   }
 
+  // Save role assignment
+
   submitAssignment(): void {
-    if (!this.canAssignRoles) {
-      return;
-    }
 
+    if (!this.canAssignRoles) return;
 
-    if (this.selectedUserIds.length === 0) {
+    if (!this.selectedUserId) {
 
-      Swal.fire({
-        icon: 'warning',
-        title: 'Required!',
-        text: 'Please select at least one user.'
-      });
+      Swal.fire(
+        'Required',
+        'Please select a user.',
+        'warning'
+      );
 
       return;
-
     }
-
-    if (this.saving) {
-      return;
-    }
-
-    const userIds = this.selectedUsers
-      .map(user => Number(user.userRecordId));
-
-    const roleIds = this.selectedRoleIds
-      .map(id => Number(id));
 
     if (
-      userIds.some(id => !Number.isSafeInteger(id) || id <= 0) ||
-      roleIds.some(id => !Number.isSafeInteger(id) || id <= 0)
+      !this.selectedPostingId ||
+      !this.selectedPosting
     ) {
 
-      Swal.fire({
-        icon: 'error',
-        title: 'Invalid Selection',
-        text: 'Valid User IDs or Role IDs were not found.'
-      });
+      Swal.fire(
+        'Required',
+        'Please select a posting.',
+        'warning'
+      );
 
       return;
+    }
 
+    if (this.rolesLoading) {
+
+      Swal.fire(
+        'Please wait',
+        'Posting roles are still loading.',
+        'info'
+      );
+
+      return;
+    }
+
+    if (this.saving) return;
+
+    const userId = Number(
+      this.selectedUserId
+    );
+
+    const userPostingId = Number(
+      this.selectedPostingId
+    );
+
+    const roleIds = this.selectedRoleIds.map(
+      id => Number(id)
+    );
+
+    const allowedRoleIds = this.filteredRoles.map(
+      role => Number(role.id)
+    );
+
+    if (
+      !Number.isSafeInteger(userId) ||
+      userId <= 0
+    ) {
+
+      Swal.fire(
+        'Invalid User',
+        'Invalid user ID.',
+        'error'
+      );
+
+      return;
+    }
+
+    if (
+      !Number.isSafeInteger(userPostingId) ||
+      userPostingId <= 0
+    ) {
+
+      Swal.fire(
+        'Invalid Posting',
+        'Invalid posting ID.',
+        'error'
+      );
+
+      return;
+    }
+
+    if (
+      roleIds.some(id =>
+        !Number.isSafeInteger(id) || id <= 0
+      )
+    ) {
+
+      Swal.fire(
+        'Invalid Role',
+        'One or more role IDs are invalid.',
+        'error'
+      );
+
+      return;
+    }
+
+    if (
+      roleIds.some(id =>
+        !allowedRoleIds.includes(id)
+      )
+    ) {
+
+      Swal.fire(
+        'Invalid Role',
+        'Selected roles do not belong to this posting level.',
+        'error'
+      );
+
+      return;
     }
 
     const loggedInUser = this.auth.user();
 
+    const createdModifiedById =
+      loggedInUser?.Id ??
+      loggedInUser?.UserId ??
+      '';
+
+    if (!createdModifiedById) {
+
+      Swal.fire(
+        'Login Required',
+        'Logged-in user information is not available.',
+        'warning'
+      );
+
+      return;
+    }
+
     const payload = {
-      userIds,
+
+      userIds: [userId],
+
+      userPostingId,
+
       roleIds,
-      createdModifiedById: loggedInUser?.UserId ?? '',
+
+      createdModifiedById,
+
       createdModifiedAppType: 'W',
-      createdModifiedBrowserType: this.getBrowserType()
+
+      createdModifiedBrowserType:
+        this.getBrowserType()
+
     };
 
     this.saving = true;
@@ -621,60 +994,64 @@ export class UserRole implements OnInit {
 
         this.saving = false;
 
-        const succeeded = response?.status === true ||
+        const statusCode = String(
+          response?.statuscode ??
+          response?.statusCode ??
+          ''
+        );
+
+        const succeeded =
+          response?.status === true ||
           (
             response?.status !== false &&
-            (
-              response?.statuscode === '200' ||
-              response?.statusCode === '200' ||
-              response?.statusCode === 200
-            )
+            statusCode === '200'
           );
 
         if (succeeded) {
 
           Swal.fire({
-          icon: 'success',
-          title: 'Success!',
-          text: response.message ||
-            'Roles saved successfully.',
-          confirmButtonText: 'OK'
-        });
+            icon: 'success',
+            title: 'Saved!',
+            text: response?.message ??
+              'Posting roles saved successfully.'
+          });
 
-        this.loadAssignedRoles();
+          this.onPostingChange(
+            this.selectedPostingId
+          );
 
         } else {
 
-          Swal.fire({
-            icon: 'warning',
-            title: 'Unable to Save',
-            text: response?.message ||
-              'Role assignment failed.'
-          });
-
+          Swal.fire(
+            'Unable to Save',
+            response?.message ??
+              'Role assignment failed.',
+            'warning'
+          );
         }
 
+        this.cdr.detectChanges();
       },
 
-      error: (error: any) => {
+      error: error => {
 
         this.saving = false;
 
-        console.error('Save Roles API Error:', error);
+        console.error(
+          'SaveRoles API Error:',
+          error
+        );
 
-        Swal.fire({
-          icon: 'error',
-          title: 'Error!',
-          text:
-            error?.error?.message ||
-            error?.message ||
-            'Something went wrong while saving roles.'
-        });
+        Swal.fire(
+          'Error',
+          error?.error?.message ??
+          error?.message ??
+          'Unable to save posting roles.',
+          'error'
+        );
 
+        this.cdr.detectChanges();
       }
-
     });
-
   }
-
 }

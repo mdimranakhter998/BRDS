@@ -1,35 +1,37 @@
 <main class="dashboard-page">
   <section class="hero-banner" aria-label="Dashboard introduction">
     <div class="header-actions hero-refresh">
-      <button class="refresh-button" type="button" [disabled]="loading" (click)="loadDashboard(true)">
+      <button class="refresh-button" type="button" [disabled]="loading" (click)="loadDashboard()">
         <i class="bi bi-arrow-clockwise" [class.spinning]="loading"></i>
         <span>{{ loading ? 'Refreshing' : 'Refresh dashboard' }}</span>
       </button>
     </div>
     <div class="hero-copy">
-      <span class="hero-overline"><span class="live-dot"></span> YOUR WORK, AT A GLANCE</span>
-      <h2>Every inspection<br><em>moves Bihar forward.</em></h2>
-      <p>Track progress, catch deadlines, and keep your district moving.</p>
+      <span class="hero-overline"><span class="live-dot"></span> INSPECTION DASHBOARD</span>
+      <h2>Monitor Progress.<br><em>Ensure Accountability.</em></h2>
+      <p>Track inspections, manage assignments and ensure timely completion through effective monitoring.</p>
       <div class="hero-posting"><i class="bi bi-geo-alt-fill"></i><span>{{ postingLabel }}</span></div>
       <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="hero-link">Explore your tasks <i class="bi bi-arrow-up-right"></i></a>
     </div>
-    <div class="hero-visual" aria-label="Task activity over the last seven days">
-      <div class="visual-caption"><span>WEEKLY ACTIVITY</span><strong>{{ weeklyTotal }} <small>tasks</small></strong></div>
-      <div class="activity-chart">
-        <div class="activity-column" *ngFor="let day of weeklyActivity">
+    <div class="hero-visual report-clickable" role="link" tabindex="0" [attr.aria-label]="weeklyReady ? 'Tasks created in the last seven days. Open tasks.' : 'Weekly activity'" [attr.aria-disabled]="!weeklyReady"
+      (click)="openWeekly()" (keydown.enter)="openWeekly()">
+      <div class="visual-caption"><span>WEEKLY ACTIVITY</span><strong *ngIf="weeklyReady">{{ weeklyTotal }} <small>tasks</small></strong><strong *ngIf="!weeklyReady">—</strong></div>
+      <div class="activity-chart" *ngIf="weeklyReady">
+        <div class="activity-column" *ngFor="let day of weeklyActivity" role="button" tabindex="0" (click)="$event.stopPropagation(); openWeekly(day.key)" (keydown.enter)="$event.stopPropagation(); openWeekly(day.key)" [attr.aria-label]="day.label + ': ' + day.count + ' tasks'">
           <span class="activity-value">{{ day.count || '' }}</span>
           <div class="activity-bar-track"><i [style.height.%]="day.height"></i></div>
           <span class="activity-day">{{ day.label }}</span>
         </div>
       </div>
+      <p class="weekly-message" *ngIf="weeklyLoading">Loading weekly tasks…</p><p class="weekly-message" *ngIf="weeklyError">{{ weeklyError }}</p>
       <span class="hero-orbit orbit-one"></span><span class="hero-orbit orbit-two"></span>
     </div>
     <span class="hero-watermark bi bi-bank"></span>
   </section>
-  <div class="dashboard-error" *ngIf="errorMessage" role="alert"  style="display: none;">
+  <div class="dashboard-error" *ngIf="errorMessage" role="alert">
     <i class="bi bi-exclamation-circle"></i>
     <span>{{ errorMessage }}</span>
-    <button type="button" (click)="loadDashboard(true)">Try again</button>
+    <button type="button" (click)="loadDashboard()">Try again</button>
   </div>
 
   <section class="metrics-grid" aria-label="Task overview">
@@ -37,10 +39,9 @@
       class="metric-card"
       *ngFor="let item of stats"
       [ngClass]="item.tone"
-      [routerLink]="canNavigateTaskMetrics ? metricRoute(item) : null"
-      [queryParams]="{ kpi: metricFilter(item) }"
-      [attr.aria-label]="item.title + ': ' + item.value + '. Open task list.'"
-      [attr.aria-disabled]="!canNavigateTaskMetrics">
+      role="button" [attr.tabindex]="canViewDashboardDetails ? 0 : null" (click)="openDetails(item.drill)" (keydown.enter)="openDetails(item.drill)" (keydown.space)="$event.preventDefault(); openDetails(item.drill)"
+      [attr.aria-label]="item.title + ': ' + item.value + '. Open task report.'"
+      [attr.aria-disabled]="!canViewDashboardDetails">
       <div class="metric-icon">
         <i class="bi" [ngClass]="item.icon"></i>
       </div>
@@ -53,20 +54,137 @@
     </a>
   </section>
 
-  <section class="dashboard-grid chart-grid">
-    <article class="dashboard-card progress-card">
+  <section class="dashboard-scope-grid" *ngIf="dashboard" aria-label="Task and assignment scope">
+    <button type="button" class="scope-card scope-area" *ngIf="area as a" (click)="openDetails(a.drill)">
+      <span class="scope-icon"><i class="bi bi-geo-alt-fill"></i></span>
+      <span class="scope-copy"><span class="scope-title">Area Tasks</span><strong>{{ a.count | number }}</strong><small>Tasks located in your selected area</small></span>
+      <span class="scope-arrow"><i class="bi bi-arrow-up-right"></i></span>
+    </button>
+    <button type="button" class="scope-card scope-assigned" *ngIf="canViewMyTasks && dashboard.myTaskSummary" (click)="openMyAssigned()">
+      <span class="scope-icon"><i class="bi bi-person-check-fill"></i></span>
+      <span class="scope-copy"><span class="scope-title">My Assigned Tasks</span><strong>{{ dashboard.myTaskSummary?.assignedToMe | number }}</strong><small>Tasks assigned or delegated to you</small></span>
+      <span class="scope-arrow"><i class="bi bi-arrow-up-right"></i></span>
+    </button>
+    <button type="button" class="scope-card scope-all" *ngIf="assignmentSummary as a" (click)="openAssignment()">
+      <span class="scope-icon"><i class="bi bi-list-check"></i></span>
+      <span class="scope-copy"><span class="scope-title">All Assignments</span><strong>{{ a.totalAssignments | number }}</strong><small>Within all accessible tasks</small></span>
+      <span class="scope-arrow"><i class="bi bi-arrow-up-right"></i></span>
+    </button>
+  </section>
+  <section class="dashboard-grid paired-distribution">
+    <article class="dashboard-card status-card report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">CURRENT WORKLOAD</span>
+          <h2>Task Status Distribution <span class="chart-heading-icon"><i class="bi bi-pie-chart-fill"></i></span></h2>
+        </div>
+      </div>
+
+      <div class="status-content" *ngIf="dashboard">
+        <div class="donut-chart" [style.background]="statusGradient">
+          <div class="donut-center">
+            <strong>{{ totalTaskCount | number }}</strong>
+            <span>Total tasks</span>
+          </div>
+        </div>
+        <div class="status-list">
+          <div class="status-row" *ngFor="let item of taskStatus"
+            [attr.role]="canViewDashboardDetails ? 'link' : null"
+            [attr.tabindex]="canViewDashboardDetails ? 0 : null"
+            (click)="$event.stopPropagation(); openStatus(item.name)"
+            (keydown.enter)="$event.stopPropagation(); openStatus(item.name)">
+            <div class="status-label">
+              <span class="status-dot" [style.background]="item.color"></span>
+              <span>{{ item.name }}</span>
+            </div>
+            <div class="status-amount">
+              <strong>{{ item.count | number }}</strong>
+              <span>{{ item.percent | number:'1.0-0' }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="compact-empty" *ngIf="!loading && !dashboard && !errorMessage">
+        No task status data available.
+      </div>
+      <div class="loading-state compact-loading" *ngIf="loading && !dashboard">
+        <span class="loading-spinner"></span>
+      </div>
+    </article>
+
+    <article class="dashboard-card status-card report-clickable" role="link" tabindex="0"
+      (click)="openAssignment()" (keydown.enter)="openAssignment()">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">CURRENT WORKLOAD</span>
+          <h2>Assignment Status Distribution <span class="chart-heading-icon"><i class="bi bi-pie-chart-fill"></i></span></h2>
+        </div>
+      </div>
+
+      <div class="status-content" *ngIf="dashboard">
+        <div class="donut-chart" [style.background]="assignmentGradient">
+          <div class="donut-center">
+            <strong>{{ assignmentSummary?.totalAssignments | number }}</strong>
+            <span>Total assignments</span>
+          </div>
+        </div>
+        <div class="status-list">
+          <div class="status-row" *ngFor="let item of assignmentStatus"
+            [attr.role]="canViewDashboardDetails ? 'link' : null"
+            [attr.tabindex]="canViewDashboardDetails ? 0 : null"
+            (click)="$event.stopPropagation(); openAssignment(item.name)"
+            (keydown.enter)="$event.stopPropagation(); openAssignment(item.name)">
+            <div class="status-label">
+              <span class="status-dot" [style.background]="item.color"></span>
+              <span>{{ item.name }}</span>
+            </div>
+            <div class="status-amount">
+              <strong>{{ item.count | number }}</strong>
+              <span>{{ item.percent | number:'1.0-0' }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="compact-empty" *ngIf="!loading && !dashboard && !errorMessage">
+        No task status data available.
+      </div>
+      <div class="loading-state compact-loading" *ngIf="loading && !dashboard">
+        <span class="loading-spinner"></span>
+      </div>
+
+    </article>
+
+  <article class="dashboard-card monitoring-panel" *ngIf="dashboard && canViewDashboardDetails">
+    <div class="card-heading"><h2>Task &amp; Assignment Monitoring</h2><div class="monitor-tabs"><button type="button" [class.active]="monitoringTab==='TASK'" (click)="loadMonitoring('TASK')">Task List</button><button type="button" [class.active]="monitoringTab==='ASSIGNMENT'" (click)="loadMonitoring('ASSIGNMENT')">Assignment List</button></div></div>
+    <div class="monitor-indicators" *ngIf="assignmentSummary as a">
+      <button type="button" class="monitor-delegated" (click)="openDetails({title:'Delegated assignments',reportType:'DELEGATED',filter:'Y',grain:'Assignments'})"><i class="bi bi-people-fill"></i><span>Delegated</span><strong>{{ a.delegated | number }}</strong></button>
+      <button type="button" class="monitor-overdue" (click)="openDetails({title:'Overdue assignments',reportType:'OVERDUE',filter:'Y',grain:'Assignments'})"><i class="bi bi-clock-history"></i><span>Overdue</span><strong>{{ a.overdue | number }}</strong></button>
+    </div>
+    <p *ngIf="monitoringLoading">Loading records…</p><p *ngIf="monitoringError" role="alert">{{ monitoringError }} <button (click)="loadMonitoring(monitoringTab,monitoringPage)">Retry</button></p>
+    <div class="detail-table-wrap" *ngIf="!monitoringLoading && !monitoringError"><table class="detail-table"><thead><tr><th>Task reference / subject</th><ng-container *ngIf="monitoringTab==='TASK'; else assignmentHeaders"><th>Assignments</th><th>Pending</th><th>Working</th><th>Disposed</th><th>Conflict</th></ng-container><ng-template #assignmentHeaders><th>Assignment</th><th>Officer</th><th>Posting</th><th>Delegated</th></ng-template><th>Status</th><th>Date</th></tr></thead><tbody><tr *ngFor="let row of monitoringRows"><td><button class="detail-open" (click)="openTask(row.refNo)">{{ row.refNo || row.taskId }}</button><small class="monitor-subject">{{ row.subject }}</small></td><ng-container *ngIf="monitoringTab==='TASK'; else assignmentCells"><td><button class="detail-open" [disabled]="!row.refNo || !row.assigned" (click)="openAssignedUsers(row)">{{ row.assigned || '—' }}</button></td><td>{{ row.pending || '—' }}</td><td>{{ row.working || '—' }}</td><td>{{ row.disposed || '—' }}</td><td>{{ row.conflict || '—' }}</td></ng-container><ng-template #assignmentCells><td>{{ row.assignmentNo || '—' }}</td><td>{{ row.officer || '—' }}</td><td>{{ row.posting || '—' }}</td><td>{{ row.delegated || '—' }}</td></ng-template><td><span class="task-status" [ngClass]="statusClass(row.status)">{{ row.status || '—' }}</span></td><td>{{ row.date }}</td></tr></tbody></table><p *ngIf="!monitoringRows.length">No records available.</p></div>
+    <footer class="detail-footer"><button [disabled]="monitoringLoading || monitoringPage<=1" (click)="loadMonitoring(monitoringTab,monitoringPage-1)">Previous</button><span>{{ monitoringTotal }} records · {{ monitoringPage }} / {{ monitoringPages }}</span><button [disabled]="monitoringLoading || monitoringPage>=monitoringPages" (click)="loadMonitoring(monitoringTab,monitoringPage+1)">Next</button></footer>
+  </article>
+  </section>
+  <section class="dashboard-grid final-progress-grid">
+    <article class="dashboard-card progress-card visual-category report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
       <div class="card-heading">
         <div>
           <span class="section-kicker">CATEGORY COMPLETION</span>
           <h2>Task Progress Overview <span class="chart-heading-icon"><i class="bi bi-bar-chart-line-fill"></i></span></h2>
         </div>
-        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+        <a *ngIf="canNavigateTaskMetrics" routerLink="/admin/tasks" class="text-link" (click)="$event.stopPropagation()">
           View all <i class="bi bi-arrow-right"></i>
         </a>
       </div>
 
       <div class="progress-list" *ngIf="categories.length">
-        <article class="progress-row" *ngFor="let item of categories">
+        <article class="progress-row" *ngFor="let item of categories" role="link" tabindex="0"
+          (click)="$event.stopPropagation(); openCategory(item.categoryId)"
+          (keydown.enter)="$event.stopPropagation(); openCategory(item.categoryId)">
           <div class="progress-donut" [ngClass]="item.name.toLowerCase()" role="img"
             [attr.aria-label]="item.name + ': ' + (item.completionPercent | number:'1.0-0') + '% complete'">
             <svg viewBox="0 0 104 104" aria-hidden="true">
@@ -78,7 +196,7 @@
             <strong>{{ item.completionPercent | number:'1.0-0' }}<small>%</small></strong>
           </div>
           <div class="progress-info">
-            <span class="progress-category-label">INSPECTION TYPE</span>
+            <span class="progress-category-label">TASK CATEGORY</span>
             <h3>{{ item.name }}</h3>
             <p><strong>{{ item.completed | number }}</strong> of {{ item.count | number }} tasks completed</p>
             <span class="progress-completion-tag"><i class="bi bi-check2-circle"></i> {{ item.completionPercent | number:'1.0-0' }}% complete</span>
@@ -92,50 +210,14 @@
       <div class="compact-empty" *ngIf="!loading && !categories.length && !errorMessage">
         Category progress will appear when tasks are available.
       </div>
-      <div class="loading-state" *ngIf="loading && !tasks.length">
+      <div class="loading-state" *ngIf="loading && !dashboard">
         <span class="loading-spinner"></span>
         <span>Loading task data…</span>
       </div>
     </article>
 
-    <article class="dashboard-card status-card">
-      <div class="card-heading">
-        <div>
-          <span class="section-kicker">CURRENT WORKLOAD</span>
-          <h2>Task Status Distribution <span class="chart-heading-icon"><i class="bi bi-pie-chart-fill"></i></span></h2>
-        </div>
-      </div>
-
-      <div class="status-content" *ngIf="tasks.length">
-        <div class="donut-chart" [style.background]="statusGradient">
-          <div class="donut-center">
-            <strong>{{ tasks.length | number }}</strong>
-            <span>Total tasks</span>
-          </div>
-        </div>
-        <div class="status-list">
-          <div class="status-row" *ngFor="let item of taskStatus">
-            <div class="status-label">
-              <span class="status-dot" [style.background]="item.color"></span>
-              <span>{{ item.name }}</span>
-            </div>
-            <div class="status-amount">
-              <strong>{{ item.count | number }}</strong>
-              <span>{{ item.percent | number:'1.0-0' }}%</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="compact-empty" *ngIf="!loading && !tasks.length && !errorMessage">
-        No task status data available.
-      </div>
-      <div class="loading-state compact-loading" *ngIf="loading && !tasks.length">
-        <span class="loading-spinner"></span>
-      </div>
-    </article>
-
-    <article class="dashboard-card performance-card">
+    <article class="dashboard-card performance-card visual-task report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
       <div class="card-heading">
         <div>
           <span class="section-kicker">PERFORMANCE</span>
@@ -144,46 +226,71 @@
         <span class="performance-icon"><i class="bi bi-trophy"></i></span>
       </div>
 
-      <div class="performance-score">
-        <strong>{{ completionRate }}%</strong>
-        <span>Completion rate</span>
+      <div class="visual-gauge" *ngIf="dashboard" role="img" [attr.aria-label]="'Task completion rate: ' + completionRate + '%'">
+        <svg viewBox="0 0 240 150" aria-hidden="true">
+          <path class="gauge-track" d="M30 120 A90 90 0 0 1 210 120" pathLength="100" />
+          <path class="gauge-fill" d="M30 120 A90 90 0 0 1 210 120" pathLength="100" stroke-dasharray="100" [attr.stroke-dashoffset]="100 - (completionRate ?? 0)" />
+          <text x="30" y="143" text-anchor="middle">0%</text><text x="210" y="143" text-anchor="middle">100%</text>
+        </svg>
+        <div class="visual-rate"><strong>{{ completionRate | number:'1.0-2' }}%</strong><span>Completion rate</span></div>
       </div>
-      <div
-        class="performance-track"
-        role="progressbar"
-        aria-label="Task completion rate"
-        [attr.aria-valuenow]="completionRate"
-        aria-valuemin="0"
-        aria-valuemax="100">
-        <span [style.width.%]="completionRate"></span>
-      </div>
-      <div class="performance-summary">
+      <div class="performance-summary" *ngIf="dashboard">
         <div>
           <i class="bi bi-check-circle-fill"></i>
           <span><strong>{{ completedTaskCount | number }}</strong> Completed</span>
         </div>
         <div>
           <i class="bi bi-layers-fill"></i>
-          <span><strong>{{ tasks.length | number }}</strong> Total tasks</span>
+          <span><strong>{{ totalTaskCount | number }}</strong> Total tasks</span>
+        </div>
+      </div>
+    </article>
+    <article class="dashboard-card performance-card visual-assignment report-clickable" role="link" tabindex="0"
+      (click)="openAssignment()" (keydown.enter)="openAssignment()">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">PERFORMANCE</span>
+          <h2>Overall Assignment Performance <span class="chart-heading-icon"><i class="bi bi-graph-up-arrow"></i></span></h2>
+        </div>
+        <span class="performance-icon"><i class="bi bi-trophy"></i></span>
+      </div>
+
+      <div class="visual-segments" *ngIf="dashboard" role="img" [attr.aria-label]="'Assignment completion rate: ' + assignmentCompletionRate + '%'">
+        <div class="visual-rate"><strong>{{ assignmentCompletionRate | number:'1.0-2' }}%</strong><span>Completion rate</span></div>
+        <div class="segment-grid" aria-hidden="true"><span *ngFor="let segment of [0,1,2,3,4,5,6,7,8,9]" class="segment"><i [style.width.%]="(assignmentCompletionRate ?? 0) >= (segment + 1) * 10 ? 100 : ((assignmentCompletionRate ?? 0) <= segment * 10 ? 0 : ((assignmentCompletionRate ?? 0) - segment * 10) * 10)"></i></span></div>
+        <small>{{ assignmentSummary?.disposed | number }} of {{ assignmentSummary?.totalAssignments | number }} assignments disposed</small>
+      </div>
+      <div class="performance-summary" *ngIf="dashboard">
+        <div>
+          <i class="bi bi-check-circle-fill"></i>
+          <span><strong>{{ assignmentSummary?.disposed | number }}</strong> Disposed</span>
+        </div>
+        <div>
+          <i class="bi bi-layers-fill"></i>
+          <span><strong>{{ assignmentSummary?.totalAssignments | number }}</strong> Total assignments</span>
         </div>
       </div>
     </article>
   </section>
 
-  <section class="dashboard-grid detail-grid">
-    <article class="dashboard-card summary-card">
+  <section class="dashboard-grid detail-grid six-card-grid">
+    <article *ngIf="canViewMyTasks" class="dashboard-card summary-card report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
       <div class="card-heading">
         <div>
           <span class="section-kicker">MY WORK</span>
           <h2>My Task Summary <span class="detail-heading-icon summary-heading-icon"><i class="bi bi-person-lines-fill"></i></span></h2>
         </div>
-        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link" (click)="$event.stopPropagation()">
           View all <i class="bi bi-arrow-right"></i>
         </a>
       </div>
 
+      <div class="compact-empty" *ngIf="dashboard && !dashboard.myTaskSummary">Personal summary is unavailable.</div>
       <div class="summary-list">
-        <div class="summary-row" *ngFor="let item of taskSummary">
+        <div class="summary-row" *ngFor="let item of taskSummary" role="link" tabindex="0"
+          (click)="$event.stopPropagation(); openMySummary(item)"
+          (keydown.enter)="$event.stopPropagation(); openMySummary(item)">
           <span class="summary-label">
             <i class="bi" [ngClass]="[item.icon, item.tone]"></i>
             {{ item.label }}
@@ -194,41 +301,48 @@
       </div>
     </article>
 
-    <article class="dashboard-card category-card">
+    <article class="dashboard-card category-card assignment-type-card report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
       <div class="card-heading">
         <div>
-          <span class="section-kicker">INSPECTION AREAS</span>
-          <h2>Tasks by Type <span class="detail-heading-icon type-heading-icon"><i class="bi bi-bar-chart-steps"></i></span></h2>
+          <span class="section-kicker">SINGLE / MULTIPLE ASSIGNMENTS</span>
+          <h2>Assignment Type <span class="detail-heading-icon type-heading-icon"><i class="bi bi-bar-chart-steps"></i></span></h2>
         </div>
         <i class="bi bi-grid-1x2 heading-symbol"></i>
       </div>
 
-      <div class="type-list" *ngIf="categories.length">
-        <div class="type-row" *ngFor="let item of categories">
+      <div class="type-list" *ngIf="assignmentTypes.length">
+        <div class="type-row" *ngFor="let item of assignmentTypes" role="link" tabindex="0"
+          (click)="$event.stopPropagation(); openAssignmentType(item.name)"
+          (keydown.enter)="$event.stopPropagation(); openAssignmentType(item.name)">
           <span class="type-icon"><i class="bi bi-clipboard2-check"></i></span>
           <span class="type-name">{{ item.name }}</span>
-          <span class="type-meter" aria-hidden="true"><i [style.width.%]="categoryShare(item.count)"></i></span>
+          <span class="type-meter" aria-hidden="true"><i [style.width.%]="assignmentTypeShare(item.count)"></i></span>
           <strong>{{ item.count | number }}</strong>
         </div>
       </div>
-      <div class="compact-empty" *ngIf="!loading && !categories.length && !errorMessage">
-        Task types will appear here.
+      <div class="compact-empty" *ngIf="!loading && !assignmentTypes.length && !errorMessage">
+        Assignment types will appear here.
       </div>
     </article>
 
-    <article class="dashboard-card recent-card">
+    <article *ngIf="canViewDashboardDetails" class="dashboard-card recent-card report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
       <div class="card-heading">
         <div>
           <span class="section-kicker">LATEST UPDATES</span>
           <h2>Recent Tasks <span class="detail-heading-icon recent-heading-icon"><i class="bi bi-activity"></i></span></h2>
         </div>
-        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+        <a *ngIf="canNavigateTaskMetrics" routerLink="/admin/tasks" class="text-link" (click)="$event.stopPropagation()">
           View all <i class="bi bi-arrow-right"></i>
         </a>
+      <a *ngIf="!canNavigateTaskMetrics && canViewMyTasks" routerLink="/admin/my-tasks" class="text-link" (click)="$event.stopPropagation()">View my tasks <i class="bi bi-arrow-right"></i></a>
       </div>
 
       <div class="recent-list" *ngIf="recentTasks.length">
-        <div class="recent-row" *ngFor="let task of recentTasks">
+        <div class="recent-row" *ngFor="let task of recentTasks" role="link" tabindex="0"
+          (click)="$event.stopPropagation(); openTask(task.refNo)"
+          (keydown.enter)="$event.stopPropagation(); openTask(task.refNo)">
           <span class="recent-icon"><i class="bi bi-clipboard2-check"></i></span>
           <div class="recent-main">
             <div class="recent-title-line">
@@ -249,20 +363,59 @@
         Recent tasks will be listed here.
       </div>
     </article>
-  </section>
-
-  <section class="dashboard-grid utility-grid">
-    <article class="dashboard-card deadline-card">
+    <article *ngIf="canViewMyTasks" class="dashboard-card my-recent-card">
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">PERSONAL ACTIVITY</span>
+          <h2>My Recent Tasks <span class="detail-heading-icon my-recent-heading-icon"><i class="bi bi-person-check"></i></span></h2>
+        </div>
+        <a *ngIf="canViewMyTasks" routerLink="/admin/my-tasks" class="text-link">
+          View all <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="recent-list" *ngIf="myRecentTasks.length">
+        <div class="recent-row" *ngFor="let task of myRecentTasks" role="link" tabindex="0"
+          (click)="openTask(task.refNo)"
+          (keydown.enter)="openTask(task.refNo)">
+          <span class="recent-icon"><i class="bi bi-clipboard2-check"></i></span>
+          <div class="recent-main">
+            <div class="recent-title-line">
+              <strong>{{ task.title }}</strong>
+              <span class="task-status" [ngClass]="statusClass(task.status)">{{ task.status }}</span>
+            </div>
+            <div class="recent-meta">
+              <span>{{ task.refNo }}</span>
+              <span>{{ task.category }}</span>
+              <span>{{ task.createdOn }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="compact-empty" *ngIf="personalLoading">Loading your recent tasks…</div>
+      <div class="compact-empty" *ngIf="personalError">{{ personalError }}</div>
+      <div class="compact-empty my-recent-empty" *ngIf="!loading && !personalLoading && !personalError && !myRecentTasks.length">
+        Your recent tasks will appear here.
+      </div>
+    </article>
+    <article class="dashboard-card deadline-card report-clickable" role="link" tabindex="0"
+      (click)="openTaskReport()" (keydown.enter)="openTaskReport()">
       <div class="card-heading">
         <div>
           <span class="section-kicker">UPCOMING</span>
           <h2>Task Deadlines <span class="detail-heading-icon deadline-heading-icon"><i class="bi bi-hourglass-split"></i></span></h2>
         </div>
-        <span class="heading-icon"><i class="bi bi-calendar2-week"></i></span>
+        <div class="d-flex align-items-center gap-2">
+          <a *ngIf="canNavigateTaskMetrics" routerLink="/admin/tasks" class="text-link" (click)="$event.stopPropagation()">
+            View all <i class="bi bi-arrow-right"></i>
+          </a>
+          <span class="heading-icon"><i class="bi bi-calendar2-week"></i></span>
+        </div>
       </div>
 
       <div class="deadline-list" *ngIf="upcomingTasks.length">
-        <div class="deadline-row" *ngFor="let task of upcomingTasks">
+        <div class="deadline-row" *ngFor="let task of upcomingTasks" role="link" tabindex="0"
+          (click)="$event.stopPropagation(); openTask(task.refNo)"
+          (keydown.enter)="$event.stopPropagation(); openTask(task.refNo)">
           <span class="deadline-date">
             <i class="bi bi-calendar-event"></i>
             {{ task.dueDate }}
@@ -283,11 +436,11 @@
         </div>
       </div>
       <div class="compact-empty" *ngIf="!loading && !upcomingTasks.length && !errorMessage">
-        No upcoming deadlines in the next 7 days.
+        No task deadlines available.
       </div>
     </article>
 
-    <article class="dashboard-card quick-card">
+    <article class="dashboard-card quick-card quick-actions-card">
       <div class="card-heading">
         <div>
           <span class="section-kicker">SHORTCUTS</span>
@@ -314,4 +467,30 @@
       </div>
     </article>
   </section>
+  <dialog #detailDialog class="dashboard-detail-dialog" aria-labelledby="detail-title" (cancel)="$event.preventDefault(); closeDetails()">
+    <section *ngIf="detail as selected">
+      <header class="detail-dialog-header">
+        <div><h2 id="detail-title">{{ selected.title }}</h2><p>{{ selected.grain || 'Records' }}</p></div>
+        <button type="button" autofocus class="detail-close" aria-label="Close details" (click)="closeDetails()"><i class="bi bi-x-lg"></i></button>
+      </header>
+      <p class="detail-info" *ngIf="!detailLoading && !detailError">{{ detailTotal | number }} records · Page {{ detailPage }} of {{ detailPages }}</p>
+      <div class="detail-status" *ngIf="detailLoading"><span class="loading-spinner"></span> Loading details…</div>
+      <div class="detail-status detail-error" *ngIf="detailError">{{ detailError }} <button type="button" (click)="retryDetails()">Retry</button></div>
+      <div class="detail-table-wrap" *ngIf="!detailLoading && !detailError && details.length">
+        <table class="detail-table">
+          <thead><tr><th>Task reference</th><th>Subject</th><th>Task category</th><th>Duration</th><th>Assignment</th><th>Assigned officers</th><th>Officer</th><th>Posting</th><th>Status</th><th>Due / created date</th><th *ngIf="canNavigateTaskMetrics">Action</th></tr></thead>
+          <tbody><tr *ngFor="let row of details">
+            <td>{{ row.refNo || (row.taskId ? 'Task ' + row.taskId : '—') }}</td><td>{{ row.subject || '—' }}</td><td>{{ row.category || '—' }}</td><td>{{ row.duration ? row.duration + ' days' : '—' }}</td><td>{{ row.assignmentNo || '—' }}</td><td>{{ row.taskAssignees || row.assigned || '—' }}</td><td>{{ row.officer || '—' }}</td><td>{{ row.posting || '—' }}</td>
+            <td><span class="task-status" [ngClass]="statusClass(row.status)">{{ row.status || '—' }}</span></td><td>{{ row.date }}</td>
+            <td *ngIf="canNavigateTaskMetrics"><button *ngIf="row.refNo" type="button" class="detail-open" (click)="openFullTask(row)">Open report <i class="bi bi-arrow-up-right"></i></button></td>
+          </tr></tbody>
+        </table>
+      </div>
+      <p class="detail-status" *ngIf="!detailLoading && !detailError && !details.length">No records for this selection.</p>
+      <footer class="detail-footer">
+        <button type="button" [disabled]="detailLoading || detailPage <= 1" (click)="pageDetails(-1)">Previous</button><span>{{ detailPage }} / {{ detailPages }}</span>
+        <button type="button" [disabled]="detailLoading || detailPage >= detailPages" (click)="pageDetails(1)">Next</button>
+      </footer>
+    </section>
+  </dialog>
 </main>

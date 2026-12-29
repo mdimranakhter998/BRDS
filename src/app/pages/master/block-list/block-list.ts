@@ -54,7 +54,7 @@ export class BlockList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
+    this.districts.load(this.master.getDropdownDistrictList(), only => this.selectDistrict(only.Code));
   }
 
   selectDistrict(code: number | null): void {
@@ -64,9 +64,10 @@ export class BlockList {
       this.list.clear();
       this.subdivisions.clear();
       return;
+      
     }
     this.subdivisions.load(this.master.getSubDivisionList(String(code)));
-    this.list.load(this.master.getBlockList(String(code)));
+    this.list.load(this.master.getDropdownBlockList(String(code)));
   }
 
   private subdivisionName(code: string | null | undefined): string {

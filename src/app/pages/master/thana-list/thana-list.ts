@@ -70,7 +70,7 @@ export class ThanaList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
+    this.districts.load(this.master.getDropdownDistrictList(), only => this.selectDistrict(only.Code));
   }
 
   selectDistrict(code: number | null): void {
@@ -97,7 +97,7 @@ export class ThanaList {
       this.list.clear();
       return;
     }
-    this.list.load(this.master.getThanaList({
+    this.list.load(this.master.getDropdownThanaList({
       districtCode: String(districtCode),
       subdivisionCode: code
     }));

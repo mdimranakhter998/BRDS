@@ -16,68 +16,85 @@
     (create)="openForm()"
     (view)="openDetails($event)">
 
-    <div filters class="master-filter task-filter">
-      <label>Sort By</label>
-      <ng-select [items]="sortOptions" bindLabel="name" bindValue="id" [clearable]="false"
-        [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Category</label>
-      <ng-select [items]="categories" bindLabel="Name" bindValue="Id" placeholder="All"
-        [ngModel]="filters().category" (ngModelChange)="setFilter('category', $event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Scheme</label>
-      <ng-select [items]="schemes" bindLabel="Name" bindValue="Id" placeholder="All"
-        [ngModel]="filters().scheme" (ngModelChange)="setFilter('scheme', $event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Status</label>
-      <ng-select [items]="statusOptions()" placeholder="All"
-        [ngModel]="filters().status" (ngModelChange)="setFilter('status', $event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Can be Delegated?</label>
-      <ng-select [items]="delegatedOptions" bindLabel="name" bindValue="id" placeholder="All"
-        [ngModel]="filters().delegated" (ngModelChange)="setFilter('delegated', $event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Location Type</label>
-      <ng-select [items]="locationTypes" bindLabel="Name" bindValue="Id" placeholder="All"
-        [ngModel]="filters().locationType" (ngModelChange)="setFilter('locationType', $event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>District</label>
-      <ng-select [items]="districtOptions()" placeholder="All"
-        [ngModel]="filters().district" (ngModelChange)="setFilter('district', $event)"></ng-select>
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Created From</label>
-      <input type="date" class="form-control filter-date" [max]="filters().to || null"
-        [value]="filters().from" (change)="setFilter('from', $any($event.target).value)">
-    </div>
-
-    <div filters class="master-filter task-filter">
-      <label>Created To</label>
-      <input type="date" class="form-control filter-date" [min]="filters().from || null"
-        [value]="filters().to" (change)="setFilter('to', $any($event.target).value)">
-    </div>
-
-    @if (hasFilters() || sortBy() !== 'newest') {
-      <div filters class="task-filter-reset">
-        <button type="button" class="btn-clear" (click)="resetFilters()">
-          <i class="fa-solid fa-rotate-left"></i>
-          Reset
-        </button>
+    <section filters class="task-filter-panel" aria-label="Task filters">
+      <div class="task-filter-heading">
+        <div class="task-filter-title">
+          <span class="task-filter-icon"><i class="fa-solid fa-sliders"></i></span>
+          <div>
+            <h4>Filter Tasks</h4>
+            <p>Refine the task list by the criteria below</p>
+          </div>
+        </div>
+        @if (hasFilters() || sortBy() !== 'newest') {
+          <button type="button" class="task-filter-reset" (click)="resetFilters()">
+            <i class="fa-solid fa-rotate-left"></i>
+            Reset filters
+          </button>
+        }
       </div>
-    }
+
+      <div class="task-filter-grid">
+        <div class="master-filter task-filter">
+          <label>Sort By</label>
+          <ng-select [items]="sortOptions" bindLabel="name" bindValue="id" [clearable]="false"
+            [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)"></ng-select>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>Category</label>
+          <ng-select [items]="categories" bindLabel="Name" bindValue="Id" placeholder="All"
+            [ngModel]="filters().category" (ngModelChange)="setFilter('category', $event)"></ng-select>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>Scheme</label>
+          <ng-select [items]="schemes" bindLabel="Name" bindValue="Id" placeholder="All"
+            [ngModel]="filters().scheme" (ngModelChange)="setFilter('scheme', $event)"></ng-select>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>Can be Delegated?</label>
+          <ng-select [items]="delegatedOptions" bindLabel="name" bindValue="id" placeholder="All"
+            [ngModel]="filters().delegated" (ngModelChange)="setFilter('delegated', $event)"></ng-select>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>Location Type</label>
+          <ng-select [items]="locationTypes" bindLabel="Name" bindValue="Id" placeholder="All"
+            [ngModel]="filters().locationType" (ngModelChange)="setFilter('locationType', $event)"></ng-select>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>District</label>
+          <ng-select [items]="districtOptions()" placeholder="All"
+            [ngModel]="filters().district" (ngModelChange)="setFilter('district', $event)"></ng-select>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>Created From</label>
+          <div class="task-date-control">
+            <input matInput [matDatepicker]="createdFromPicker" placeholder="Select start date"
+              [ngModel]="toFilterDate(filters().from)" [min]="filterFromMinDate"
+              [max]="toFilterDate(filters().to) ?? filterDateMax"
+              (dateChange)="setFilter('from', fromFilterDate($event.value))">
+            <mat-datepicker-toggle [for]="createdFromPicker" aria-label="Open created from calendar"></mat-datepicker-toggle>
+            <mat-datepicker #createdFromPicker panelClass="task-filter-calendar" (opened)="refreshTaskFilterDateBounds()"></mat-datepicker>
+          </div>
+        </div>
+
+        <div class="master-filter task-filter">
+          <label>Created To</label>
+          <div class="task-date-control">
+            <input matInput [matDatepicker]="createdToPicker" placeholder="Select end date"
+              [ngModel]="toFilterDate(filters().to)"
+              [min]="toFilterDate(filters().from) ?? createdToMinDate" [max]="filterDateMax"
+              (dateChange)="setCreatedToFilterDate($event.value)">
+            <mat-datepicker-toggle [for]="createdToPicker" aria-label="Open created to calendar"></mat-datepicker-toggle>
+            <mat-datepicker #createdToPicker panelClass="task-filter-calendar" (opened)="refreshTaskFilterDateBounds()"></mat-datepicker>
+          </div>
+        </div>
+      </div>
+    </section>
   </app-master-table>
 
   @if (selected(); as task) {
@@ -262,12 +279,12 @@
     </div>
   }
 
-  <div class="form-card" *ngIf="showForm">
+  <div class="form-card create-task-card" *ngIf="showForm">
 
     <div class="card-heading">
       <div class="heading-info">
         <div class="heading-icon">
-          <i class="fa-solid fa-list-check"></i>
+          <i class="fa-solid fa-file-circle-plus"></i>
         </div>
         <div>
           <h3>{{ showPreview ? 'Preview Task' : 'Create Task' }}</h3>
@@ -329,20 +346,6 @@
           </div>
 
           <div class="col-12 col-md-6 col-lg-4">
-            <label>Task Category <span>*</span></label>
-            <ng-select
-              [items]="categories"
-              bindLabel="Name"
-              bindValue="Id"
-              formControlName="category"
-              placeholder="Select Category">
-            </ng-select>
-            <div class="invalid-feedback d-block" *ngIf="f.category.touched && f.category.invalid">
-              Please select category.
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6 col-lg-4">
             <label>Task Scheme <span>*</span></label>
             <ng-select
               [items]="schemes"
@@ -353,6 +356,20 @@
             </ng-select>
             <div class="invalid-feedback d-block" *ngIf="f.scheme.touched && f.scheme.invalid">
               Please select scheme.
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6 col-lg-4">
+            <label>Task Category <span>*</span></label>
+            <ng-select
+              [items]="categories"
+              bindLabel="Name"
+              bindValue="Id"
+              formControlName="category"
+              placeholder="Select Category">
+            </ng-select>
+            <div class="invalid-feedback d-block" *ngIf="f.category.touched && f.category.invalid">
+              Please select category.
             </div>
           </div>
 
@@ -389,7 +406,14 @@
                 formControlName="locationType"
                 (change)="updateValidators()"
                 [attr.disabled]="isLocationEnabled(t.Id) ? null : true">
-              <label class="form-check-label" [for]="'loc-' + t.Id">{{ t.Name }}</label>
+              <label class="form-check-label" [for]="'loc-' + t.Id">
+                <i class="fa-solid location-choice-icon"
+                  [class.fa-map-location-dot]="t.Id === addressLocationId"
+                  [class.fa-location-crosshairs]="t.Id === gisLocationId"
+                  [class.fa-building]="t.Id === buildingLocationId"
+                  aria-hidden="true"></i>
+                <span>{{ t.Name }}</span>
+              </label>
             </div>
           </div>
 
@@ -489,8 +513,12 @@
 
             <div class="col-12 col-md-6 col-lg-4 d-flex flex-column justify-content-end">
               <button type="button" class="btn-map" (click)="openMap()">
-                <i class="fa-solid fa-map-location-dot"></i>
-                {{ f.latitude.value ? 'Change Location' : 'Pick on Map' }}
+                <span class="map-button-icon"><i class="fa-solid fa-map-location-dot"></i></span>
+                <span class="map-button-copy">
+                  <strong>{{ f.latitude.value ? 'Change Location' : 'Pick on Map' }}</strong>
+                  <small>{{ f.latitude.value ? 'Update the selected coordinates' : 'Choose the task location on the map' }}</small>
+                </span>
+                <i class="fa-solid fa-arrow-up-right-from-square map-button-arrow" aria-hidden="true"></i>
               </button>
               <div class="invalid-feedback d-block" *ngIf="f.latitude.touched && f.latitude.invalid">
                 Please pick a location on the map.
@@ -498,7 +526,7 @@
             </div>
 
             <div class="col-12 col-md-6 col-lg-4">
-              <label>Latitude <span>*</span></label>
+              <label><i class="fa-solid fa-compass-drafting coordinate-label-icon" aria-hidden="true"></i>Latitude <span>*</span></label>
               <input
                 type="text"
                 class="form-control coord-field"
@@ -509,7 +537,7 @@
             </div>
 
             <div class="col-12 col-md-6 col-lg-4">
-              <label>Longitude <span>*</span></label>
+              <label><i class="fa-solid fa-location-arrow coordinate-label-icon" aria-hidden="true"></i>Longitude <span>*</span></label>
               <input
                 type="text"
                 class="form-control coord-field"
@@ -630,16 +658,24 @@
                                 [items]="state.options"
                                 bindLabel="label"
                                 bindValue="index"
-                                [clearable]="false"
+                                [multiple]="true"
+                                [closeOnSelect]="false"
+                                [clearable]="true"
                                 [searchable]="state.options.length > 5"
                                 [ngModelOptions]="{ standalone: true }"
                                 [(ngModel)]="state.selected"
-                                placeholder="Select Posting">
+                                placeholder="Select one or more postings">
                                 <ng-template ng-option-tmp let-item="item">
                                   {{ item.label }}
                                   @if (item.primary) {
                                     <span class="primary-tag">Primary</span>
                                   }
+                                </ng-template>
+                                <ng-template ng-multi-label-tmp let-items="items" let-clear="clear">
+                                  <div class="ng-value" *ngFor="let item of items">
+                                    <span class="ng-value-label">{{ item.label }}</span>
+                                    <span class="ng-value-icon right" (click)="clear(item)" aria-hidden="true">×</span>
+                                  </div>
                                 </ng-template>
                               </ng-select>
                             }
@@ -651,7 +687,10 @@
                 </table>
               </div>
               <div class="invalid-feedback d-block" *ngIf="postingsTouched && !postingsReady">
-                Please select a posting for every officer.
+                Please select at least one posting for every officer.
+              </div>
+              <div class="posting-note mt-2">
+                You can select multiple postings for each officer.
               </div>
             </div>
           }

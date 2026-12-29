@@ -127,7 +127,12 @@
 
         <ng-container matColumnDef="refNo">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Ref No</th>
-          <td mat-cell *matCellDef="let row" class="text-nowrap">{{ row.refNo || '-' }}</td>
+          <td mat-cell *matCellDef="let row" class="text-nowrap">
+            <a class="report-ref-link" [routerLink]="['/admin/tasks/report/submission', row.refNo]" [attr.aria-label]="'View submission details for task ' + row.refNo">
+              {{ row.refNo || '-' }}
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+          </td>
         </ng-container>
 
         <ng-container matColumnDef="subject">
@@ -154,54 +159,8 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
           <td mat-cell *matCellDef="let row">
             <span class="status-chip" [ngClass]="row.status">{{ statusLabel(row.status) }}</span>
-            <div class="status-count">{{ row.done }} / {{ row.total }} done</div>
           </td>
         </ng-container>
-
-        @for (col of checklistColumns(); track col.key) {
-          <ng-container [matColumnDef]="col.key">
-            <th mat-header-cell *matHeaderCellDef class="checklist-head">
-              <i [class]="fieldIcon(col.type)"></i>
-              {{ col.name }}
-            </th>
-            <td mat-cell *matCellDef="let row" class="checklist-cell">
-              @switch (cell(row, col.key).state) {
-                @case ('na') {
-                  <span class="cell-na">NA</span>
-                }
-                @case ('pending') {
-                  <span class="cell-pending"><i class="fa-regular fa-clock"></i> Pending</span>
-                }
-                @default {
-                  @if (cell(row, col.key).documents.length) {
-                    <div class="cell-docs">
-                      @for (doc of cell(row, col.key).documents.slice(0, 3); track $index) {
-                        <button type="button" class="doc-thumb" [title]="doc.name" (click)="openViewer(row, col, doc)">
-                          @if (doc.kind === 'image') {
-                            <img [src]="thumbnail(doc)" [alt]="doc.name" loading="lazy">
-                          } @else {
-                            <i [class]="docIcon(doc)"></i>
-                          }
-                        </button>
-                      }
-                      @if (cell(row, col.key).documents.length > 3) {
-                        <button type="button" class="doc-thumb more" (click)="openViewer(row, col, cell(row, col.key).documents[3])">
-                          +{{ cell(row, col.key).documents.length - 3 }}
-                        </button>
-                      }
-                    </div>
-                  }
-                  @for (r of cell(row, col.key).responses; track $index) {
-                    <div class="cell-remark" [title]="r">{{ r }}</div>
-                  }
-                  @if (!cell(row, col.key).documents.length && !cell(row, col.key).responses.length) {
-                    <span class="cell-done"><i class="fa-solid fa-circle-check"></i> Done</span>
-                  }
-                }
-              }
-            </td>
-          </ng-container>
-        }
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
@@ -232,71 +191,5 @@
     </div>
 
   </div>
-
-  @if (viewing(); as v) {
-    <div class="viewer-overlay" (click)="closeViewer()">
-      <div class="viewer-modal" role="dialog" aria-modal="true" [attr.aria-label]="v.doc.name" (click)="$event.stopPropagation()">
-
-        <div class="viewer-header">
-          <div class="viewer-title">
-            <h4><i [class]="docIcon(v.doc)"></i> {{ v.doc.name }}</h4>
-            <small>{{ v.title }}</small>
-          </div>
-          <button type="button" class="viewer-close" aria-label="Close" (click)="closeViewer()">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-
-        <div class="viewer-body">
-          @if (viewError()) {
-            <div class="viewer-message">{{ viewError() }}</div>
-          } @else if (viewUrl(); as url) {
-            @switch (v.doc.kind) {
-              @case ('image') {
-                <img [src]="url" [alt]="v.doc.name">
-              }
-              @case ('pdf') {
-                <iframe [src]="url" [title]="v.doc.name"></iframe>
-              }
-              @case ('video') {
-                <video [src]="url" controls autoplay></video>
-              }
-              @default {
-                <div class="viewer-message">
-                  <i class="fa-solid fa-file"></i>
-                  This file type cannot be previewed. Use Download to open it.
-                </div>
-              }
-            }
-          }
-        </div>
-
-        <div class="viewer-footer">
-          <span class="viewer-count">
-            @if (v.docs.length > 1) {
-              {{ v.docs.indexOf(v.doc) + 1 }} of {{ v.docs.length }}
-            }
-          </span>
-          <div class="action-buttons">
-            @if (v.docs.length > 1) {
-              <button type="button" class="btn-clear" (click)="step(-1)">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-              </button>
-              <button type="button" class="btn-clear" (click)="step(1)">
-                Next
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            }
-            <button type="button" class="btn-submit" [disabled]="!viewUrl()" (click)="download()">
-              <i class="fa-solid fa-download"></i>
-              Download
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  }
 
 </div>

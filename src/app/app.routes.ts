@@ -257,6 +257,14 @@ export const routes: Routes = [
           permission: ['TASK_VIEW', 'TASK_EDIT', 'TASK_DELETE', 'TASK_DELEGATE']
         }
       },
+       {
+        path: 'tasks/report/submission/:taskRefNo',
+        loadComponent: () =>
+          import('./pages/task/task-submission-details/task-submission-details')
+            .then(m => m.TaskSubmissionDetailsComponent),
+        canActivate: [permissionGuard],
+        data: { permission: 'TASK_VIEW' }
+      },
 
       {
         path: 'change-password',

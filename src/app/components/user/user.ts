@@ -336,7 +336,7 @@ export class User implements OnInit {
     const userDepartmentId = this.getLoggedInDepartmentId();
     this.isDepartmentAssigned = false;
 
-    this.masterService.getDepartmentList().subscribe({
+    this.masterService.getDropdownDepartmentList().subscribe({
       next: response => {
         const departments = this.normalizeList(
           response,
@@ -414,9 +414,9 @@ loadDistricts(): void {
 
   
 
-  this.masterService.getUserDistrictList().subscribe({
+  this.masterService.getDropdownDistrictList().subscribe({
     next: (response) => {
-
+    console.log(response)
       const list = this.normalizeList(
         response,
         ['Code'],
@@ -424,7 +424,7 @@ loadDistricts(): void {
       );
 
       if (this.isDistrictAssigned) {
-
+        console.log(userDistrictId,this.districts)
         this.districts = list.filter(
           district =>
             Number(district.code) === Number(userDistrictId)
@@ -521,7 +521,7 @@ private getLoggedInDistrictCode(): string | null {
 
     const requestId = this.blockRequestId;
 
-    this.masterService.getBlockList(
+    this.masterService.getDropdownBlockList(
       String(districtCode).trim()
     ).subscribe({
       next: response => {
@@ -576,7 +576,7 @@ private getLoggedInDistrictCode(): string | null {
 
     const requestId = this.panchayatRequestId;
 
-    this.masterService.getPanchayatList(
+    this.masterService.getDropdownPanchayatList(
       String(blockCode).trim()
     ).subscribe({
       next: response => {
@@ -674,7 +674,7 @@ private loadEditDependentLists(user: UserRecord): void {
 
   const blockRequestId = ++this.blockRequestId;
 
-  this.masterService.getBlockList(districtCode).subscribe({
+  this.masterService.getDropdownBlockList(districtCode).subscribe({
     next: response => {
       if (blockRequestId !== this.blockRequestId) return;
 
@@ -711,7 +711,7 @@ private loadEditDependentLists(user: UserRecord): void {
 
       const panchayatRequestId = ++this.panchayatRequestId;
 
-      this.masterService.getPanchayatList(selectedBlock.code).subscribe({
+      this.masterService.getDropdownPanchayatList(selectedBlock.code).subscribe({
         next: panchayatResponse => {
           if (panchayatRequestId !== this.panchayatRequestId) return;
 
@@ -1082,6 +1082,9 @@ panchayat: '0'
       }).then(() => {
 
         this.cancelForm();
+        this.loadDepartments();
+        this.loadDesignations();
+        this.loadDistricts();
         this.userList?.loadUsers();
 
       });

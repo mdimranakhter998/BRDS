@@ -70,7 +70,7 @@ export class PanchayatList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
+    this.districts.load(this.master.getDropdownDistrictList(), only => this.selectDistrict(only.Code));
   }
 
   selectDistrict(code: number | null): void {
@@ -81,7 +81,7 @@ export class PanchayatList {
       this.blocks.clear();
       return;
     }
-    this.blocks.load(this.master.getBlockList(String(code)), only => this.selectBlock(only.BlockCode));
+    this.blocks.load(this.master.getDropdownBlockList(String(code)), only => this.selectBlock(only.BlockCode));
   }
 
   selectBlock(code: string | null): void {
@@ -92,6 +92,6 @@ export class PanchayatList {
       this.list.clear();
       return;
     }
-    this.list.load(this.master.getPanchayatList(code.trim()));
+    this.list.load(this.master.getDropdownPanchayatList(code.trim()));
   }
 }

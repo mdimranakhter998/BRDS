@@ -1,0 +1,172 @@
+<main class="submission-page">
+  <header class="page-topbar">
+    <a class="back-button" routerLink="/admin/tasks/report">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      <span>Back to Task Report</span>
+    </a>
+  </header>
+
+  <section class="task-hero" aria-labelledby="submission-title">
+    <div class="hero-heading">
+      <span class="hero-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span>
+      <div>
+        <span class="eyebrow">TASK SUBMISSION DETAILS</span>
+        <h1 id="submission-title">Submission overview</h1>
+        <p>Team member progress and checklist submissions for this task.</p>
+      </div>
+    </div>
+    <div class="ref-banner">
+      <span><i class="bi bi-hash" aria-hidden="true"></i> Task Reference Number</span>
+      <strong>{{ taskRefNo() || 'Reference number unavailable' }}</strong>
+    </div>
+  </section>
+
+  <section class="task-summary" aria-label="Task details">
+    <article class="summary-detail subject-detail">
+      <span class="detail-icon"><i class="bi bi-card-text" aria-hidden="true"></i></span>
+      <div><span class="detail-label">Subject</span><strong>{{ task()?.Subject || '—' }}</strong></div>
+    </article>
+    <article class="summary-detail">
+      <span class="detail-icon"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+      <div><span class="detail-label">Scheme</span><strong>{{ task()?.SchemeName || '—' }}</strong></div>
+    </article>
+    <article class="summary-detail">
+      <span class="detail-icon status-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+      <div><span class="detail-label">Overall Task Status</span><strong class="status-pill">{{ overallTaskStatus() }}</strong></div>
+    </article>
+    <article class="summary-detail">
+      <span class="detail-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+      <div><span class="detail-label">Total Assignments</span><strong>{{ assignments().length }}</strong></div>
+    </article>
+    <article class="summary-detail">
+      <span class="detail-icon"><i class="bi bi-list-check" aria-hidden="true"></i></span>
+      <div><span class="detail-label">Total Checklists</span><strong>{{ checklistCount() }}</strong></div>
+    </article>
+  </section>
+
+  <section class="placeholder-notice" *ngIf="error()" role="alert">
+    <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+    <p>{{ error() }}</p>
+  </section>
+
+  <section class="team-section" aria-labelledby="team-heading">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">ASSIGNMENT BREAKDOWN</span>
+        <h2 id="team-heading">Team member submissions</h2>
+      </div>
+      <span class="member-count"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ assignments().length }} team members</span>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state loading-state" role="status" aria-live="polite">
+        <span class="loading-spinner"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+        <h3>Loading submission details</h3>
+        <p>Loading task assignments and checklist results.</p>
+      </div>
+    } @else if (assignments().length) {
+      <div class="member-list">
+        @for (member of assignments(); track member.TaskAssignmentId) {
+          <article class="member-card" [class.expanded]="expandedAssignments().has(member.AssignmentNo)">
+            <button type="button" class="member-toggle" [attr.aria-expanded]="expandedAssignments().has(member.AssignmentNo)"
+              [attr.aria-controls]="'assignment-panel-' + member.TaskAssignmentId" (click)="toggleAssignment(member.AssignmentNo)">
+              <span class="member-avatar"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
+              <span class="member-identity">
+                <span class="member-name">{{ member.AssignedUserName }}</span>
+                <span class="member-designation">{{ member.AssignedDesignationName || '—' }}</span>
+              </span>
+              <span class="assignment-reference"><small>ASSIGNMENT NO</small><strong>{{ member.AssignmentNo }}</strong></span>
+              <span class="member-status" [ngClass]="member.AssignmentStatusName.toLowerCase().replace(' ', '-')">{{ member.AssignmentStatusName }}</span>
+              <span class="expand-icon"><i class="bi" [ngClass]="expandedAssignments().has(member.AssignmentNo) ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i></span>
+            </button>
+
+            @if (expandedAssignments().has(member.AssignmentNo)) {
+              <div class="member-panel" [id]="'assignment-panel-' + member.TaskAssignmentId">
+                <div class="assignment-meta">
+                  <span><small>Assignment state</small><strong>{{ member.AssignmentState }}</strong></span>
+                  <span><small>Assignment status</small><strong>{{ member.AssignmentStatusName }}</strong></span>
+                  <span><small>Checklist items</small><strong>{{ member.checklists.length }}</strong></span>
+                </div>
+
+                <div class="checklist-grid">
+                  @for (item of member.checklists; track item.checkListId) {
+                    <article class="checklist-card" [class.is-submitted]="item.state === 'submitted'">
+                      <span class="checklist-icon" [ngClass]="item.kind"><i class="bi" [ngClass]="item.icon" aria-hidden="true"></i></span>
+                      <div class="checklist-copy">
+                        <strong>{{ item.name }}</strong>
+                        <small>{{ item.kindLabel }}</small>
+                        <span class="check-status" [class.submitted]="item.state === 'submitted'" [class.unavailable]="item.state === 'unavailable'">
+                          <i class="bi" [ngClass]="item.state === 'submitted' ? 'bi-check-circle-fill' : 'bi-clock-history'" aria-hidden="true"></i>
+                          {{ item.state === 'submitted' ? 'Submitted' : item.state === 'pending' ? 'Pending' : 'Unavailable' }}
+                        </span>
+                        @if (item.createdOn) { <small class="submission-date"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ formatDate(item.createdOn) }}</small> }
+                        @if (item.responseRemarks) { <small class="file-note">{{ item.responseRemarks }}</small> }
+                        @if (item.closingTypeName) { <small class="file-note">{{ item.closingTypeName }}</small> }
+                      </div>
+                      @if (item.state === 'unavailable') {
+                        <span class="no-file"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Attachment status unavailable</span>
+                      } @else if (item.docPath) {
+                        <button type="button" class="attachment-link" (click)="openAttachmentPreview(item, member)">
+                          <i class="bi" [ngClass]="item.icon" aria-hidden="true"></i> Open {{ item.kindLabel }} attachment
+                          <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                        </button>
+                      } @else {
+                        <span class="no-file"><i class="bi bi-dash-circle" aria-hidden="true"></i> No attachment</span>
+                      }
+                    </article>
+                  }
+                </div>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span><i class="bi bi-inbox" aria-hidden="true"></i></span>
+        <h3>No team assignments</h3>
+        <p>Assignment details will appear here when they are available.</p>
+      </div>
+    }
+  </section>
+
+  @if (previewChecklist(); as attachment) {
+    <div class="preview-backdrop" role="presentation" (click)="closeAttachmentPreview()" (keydown.escape)="closeAttachmentPreview()">
+      <section class="preview-dialog attachment-preview" role="dialog" aria-modal="true" aria-labelledby="attachment-title" (click)="$event.stopPropagation()">
+        <header class="preview-header">
+          <span class="preview-title-icon"><i class="bi" [ngClass]="attachment.icon" aria-hidden="true"></i></span>
+          <div><span class="eyebrow">TASK ATTACHMENT</span><h2 id="attachment-title">{{ attachment.name }}</h2></div>
+          <button type="button" class="close-preview" autofocus aria-label="Close attachment preview" (click)="closeAttachmentPreview()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </header>
+        <div class="preview-body attachment-preview-body">
+          @if (previewLoading()) {
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <strong>Loading attachment…</strong>
+          } @else if (previewMediaError()) {
+            <span class="preview-empty-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
+            <strong>Attachment preview unavailable</strong>
+            <p>The file could not be loaded in this popup. You can open it directly.</p>
+            <a class="preview-action" [href]="attachment.docPath" target="_blank" rel="noopener noreferrer">Open attachment <i class="bi bi-arrow-up-right"></i></a>
+          } @else if (isVideoAttachment(attachment)) {
+            <video class="attachment-preview-video" [src]="attachment.previewUrl || attachment.docPath" controls playsinline (error)="onPreviewMediaError(attachment)">Your browser cannot play this video.</video>
+          } @else if (attachment.kind === 'image') {
+            <img class="attachment-preview-image" [src]="attachment.previewUrl || attachment.docPath" [alt]="attachment.name" (error)="onPreviewMediaError(attachment)">
+          } @else {
+            <span class="preview-empty-icon"><i class="bi" [ngClass]="attachment.icon" aria-hidden="true"></i></span>
+            <strong>{{ attachment.kindLabel }} attachment</strong>
+            <p>Inline preview is unavailable for this file type.</p>
+          }
+        </div>
+        <footer class="preview-footer">
+          <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ attachment.kindLabel }} attachment</span>
+          <div class="d-flex align-items-center gap-2">
+            @if (attachment.kind !== 'image' && attachment.kind !== 'video') {
+              <a class="preview-action" [href]="attachment.docPath" target="_blank" rel="noopener noreferrer">Open file <i class="bi bi-arrow-up-right"></i></a>
+            }
+            <button type="button" (click)="closeAttachmentPreview()">Close</button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  }
+</main>

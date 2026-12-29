@@ -704,7 +704,7 @@ export class UserPosting implements OnInit {
 
     this.districtLoading = true;
 
-    this.masterService.getUserDistrictList().subscribe({
+    this.masterService.getDropdownDistrictList().subscribe({
 
       next: response => {
 
@@ -875,7 +875,7 @@ export class UserPosting implements OnInit {
 
     this.blockLoading = true;
 
-    this.masterService.getBlockList(
+    this.masterService.getDropdownBlockList(
       districtCode
     ).subscribe({
 
@@ -924,62 +924,53 @@ export class UserPosting implements OnInit {
   }
 
   // Load panchayat based on selected block
-  onBlockChange(): void {
+ onBlockChange(): void {
 
-    const districtCode = this.f['district'].value;
+  const districtCode = String(
+    this.f['district'].value ?? ''
+  ).trim();
 
-    const blockCode = this.f['block'].value;
+  const blockCode = String(
+    this.f['block'].value ?? ''
+  ).trim();
 
-    this.panchayatRequestId++;
+  // Previous request invalidate
+  this.panchayatRequestId++;
 
+  const requestId = this.panchayatRequestId;
+
+  this.panchayatList = this.addAllOption([]);
+
+  this.postingForm.patchValue({
+    panchayat: null
+  }, { emitEvent: false });
+
+  if (
+    !districtCode ||
+    districtCode === '0' ||
+    !blockCode ||
+    blockCode === '0'
+  ) {
     this.panchayatLoading = false;
+    return;
+  }
 
-    this.panchayatList = this.addAllOption([]);
+  this.panchayatLoading = true;
 
-    this.postingForm.patchValue({
-      panchayat: null
-    });
-
-    if (
-      !districtCode ||
-      districtCode === '0' ||
-      !blockCode ||
-      blockCode === '0'
-    ) {
-
-      return;
-    }
-
-    const requestId = this.panchayatRequestId;
-
-    this.panchayatLoading = true;
-
-    this.masterService.getPanchayatList(
-      String(blockCode).trim()
-    ).subscribe({
+  this.masterService.getDropdownPanchayatList(blockCode)
+    .subscribe({
 
       next: response => {
 
-        if (requestId !== this.panchayatRequestId) {
-          return;
-        }
+        if (requestId !== this.panchayatRequestId) return;
 
         const list = this.normalizeList(
           response,
-          [
-            'Code',
-            'PanchayatCode',
-            'Id',
-            'PanchayatId'
-          ],
-          [
-            'Name',
-            'PanchayatName'
-          ]
+          ['Code', 'PanchayatCode', 'Id', 'PanchayatId'],
+          ['Name', 'PanchayatName']
         );
 
         this.panchayatList = this.addAllOption(list);
-
         this.panchayatLoading = false;
 
         this.cdr.detectChanges();
@@ -987,20 +978,17 @@ export class UserPosting implements OnInit {
 
       error: error => {
 
-        if (requestId !== this.panchayatRequestId) {
-          return;
-        }
+        if (requestId !== this.panchayatRequestId) return;
 
         console.error('Panchayat API Error:', error);
 
         this.panchayatList = this.addAllOption([]);
-
         this.panchayatLoading = false;
 
         this.cdr.detectChanges();
       }
     });
-  }
+}
 
   // Show or hide additional posting form
   toggleAdditionalDetails(event: Event): void {
@@ -1348,12 +1336,13 @@ if (!raw.district || raw.district === '0') {
   return;
 }
 
-if (!raw.block || raw.block === '0') {
+if (!raw.block || raw.block === undefined || raw.block === '') {
   Swal.fire('Block Required!', 'Please select a block.', 'warning');
   return;
 }
 
-if (!raw.panchayat || raw.panchayat === '0') {
+if (!raw.panchayat ||raw.panchayat === undefined || raw.panchayat === '') {
+ 
   Swal.fire('Panchayat Required!', 'Please select a panchayat.', 'warning');
   return;
 }
@@ -1570,7 +1559,7 @@ if (!raw.designation) {
 
     this.blockLoading = true;
 
-    this.masterService.getBlockList(
+    this.masterService.getDropdownBlockList(
       districtCode
     ).subscribe({
 
@@ -1615,7 +1604,7 @@ if (!raw.designation) {
 
         this.panchayatLoading = true;
 
-        this.masterService.getPanchayatList(
+        this.masterService.getDropdownPanchayatList(
           selectedBlock.id
         ).subscribe({
 
@@ -1992,7 +1981,8 @@ if (!raw.designation) {
               this.showAdditionalDetails = false;
 
               this.editingIndex = null;
-
+                this.loadDesignations();
+                this.loadDistricts();
               this.loadUserProfilePosting();
 
               this.cdr.detectChanges();

@@ -52,7 +52,7 @@ export class SubdivisionList {
   ];
 
   constructor() {
-    this.districts.load(this.master.getDistrictList(), only => this.selectDistrict(only.Code));
+    this.districts.load(this.master.getDropdownDistrictList(), only => this.selectDistrict(Number(only.Code)));
   }
 
   selectDistrict(code: number | null): void {

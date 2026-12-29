@@ -5,6 +5,7 @@ import { finalize, map, tap } from 'rxjs';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatInputModule } from '@angular/material/input';
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import Swal from 'sweetalert2';
 import * as L from 'leaflet';
@@ -15,7 +16,7 @@ import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { ActivatedRoute } from '@angular/router';
 import {
-  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isoDate, taskAssignmentNos, taskChecklist, taskDue, taskStatusSummary, toTaskRows
+  TASK_LIST_FROM_DATE, TaskCheckItem, TaskLocation, TaskRow, distinctJoin, ensureOk, isDoneStatus, isoDate, taskAssignmentNos, taskChecklist, taskDue, toTaskRows
 } from '../task.model';
 
 const countWords = (value: string | null): number =>
@@ -25,6 +26,9 @@ const maxWords = (max: number): ValidatorFn =>
   (control: AbstractControl) => countWords(control.value) > max ? { maxWords: true } : null;
 
 type TaskSort = 'newest' | 'oldest' | 'refNo' | 'subject' | 'durationAsc' | 'durationDesc';
+
+const localDateString = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 interface TaskFilters {
   category: number | null;
@@ -39,7 +43,7 @@ interface TaskFilters {
 
 const emptyFilters = (): TaskFilters => ({
   category: null, scheme: null, status: null, delegated: null,
-  locationType: null, district: null, from: '', to: ''
+  locationType: null, district: null, from: '', to: localDateString(new Date())
 });
 
 interface PostingOption {
@@ -53,7 +57,7 @@ interface OfficerPostings {
   loading: boolean;
   error: string;
   options: PostingOption[];
-  selected: number | null;
+  selected: number[];
 }
 
 const postingIdOf = (posting: any): string | null => {
@@ -89,7 +93,7 @@ interface PlaceResult {
 @Component({
   selector: 'app-task-creation',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgSelectModule, MatDatepickerModule, MasterTable],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, NgSelectModule, MatDatepickerModule, MatInputModule, MasterTable],
   providers: [provideNativeDateAdapter(), { provide: MAT_DATE_LOCALE, useValue: 'en-GB' }],
   templateUrl: './task-creation.html',
   styleUrls: ['../../../components/user/user.css', './task-creation.css']
@@ -117,7 +121,11 @@ export class TaskCreation implements OnInit {
   readonly gisLocationId = 2;
   readonly buildingLocationId = 3;
 
-  locationTypes: any[] = [];
+  locationTypes: any[] = [
+    { Id: this.addressLocationId, Name: 'Address' },
+    { Id: this.gisLocationId, Name: 'GIS' },
+    { Id: this.buildingLocationId, Name: 'Building' }
+  ];
   buildings: any[] = [];
 
   isLocationEnabled(id: number): boolean {
@@ -146,23 +154,18 @@ export class TaskCreation implements OnInit {
     { key: 'TaskRefNo', label: 'Ref No' },
     { key: 'Subject', label: 'Subject' },
     { key: 'AssignedTo', label: 'Assigned To', format: row => distinctJoin((row as TaskRow).Assignments.map(a => a.AssignedUserName)) },
-    { key: 'Status', label: 'Status', format: row => taskStatusSummary(row as TaskRow) },
     { key: 'DurationInDays', label: 'Duration (Days)' },
-    {
-      key: 'DaysLeft',
-      label: 'Days Left',
-      format: row => taskDue(row as TaskRow)?.label ?? '',
-      tone: row => taskDue(row as TaskRow)?.tone ?? '',
-      sortValue: row => {
-        const due = taskDue(row as TaskRow);
-        return !due ? Number.MAX_SAFE_INTEGER : due.tone === 'done' ? Number.MAX_SAFE_INTEGER - 1 : due.daysLeft;
-      }
-    },
     { key: 'IsDelegated', label: 'Can be Delegated?', format: row => (row as TaskRow).IsDelegated === 'Y' ? 'Yes' : 'No' },
     { key: 'Created_On', label: 'Created On', type: 'date' }
   ];
 
   readonly filters = signal<TaskFilters>(emptyFilters());
+  private readonly filterDateCache = new Map<string, Date>();
+  readonly createdToMinDate = new Date(2026, 0, 1);
+  filterFromMinDate = new Date(new Date().getFullYear(), 0, 1);
+  filterDateMax = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  private createdToUsesCurrentDate = true;
+  readonly dashboardKpi = signal<string | null>(null);
   readonly sortBy = signal<TaskSort>('newest');
 
   readonly sortOptions: { id: TaskSort; name: string }[] = [
@@ -187,12 +190,15 @@ export class TaskCreation implements OnInit {
 
   readonly hasFilters = computed(() => {
     const f = this.filters();
-    return Object.values(f).some(v => v !== null && v !== '');
+    return f.category !== null || f.scheme !== null || f.status !== null || f.delegated !== null ||
+      f.locationType !== null || f.district !== null || f.from !== '' ||
+      (f.to !== '' && f.to !== localDateString(new Date()));
   });
 
   readonly visibleTasks = computed(() => {
     const f = this.filters();
     const rows = this.list.rows().filter(t =>
+      this.matchesDashboardKpi(t) &&
       (f.category === null || t.CategoryId === f.category) &&
       (f.scheme === null || t.SchemeId === f.scheme) &&
       (f.status === null || t.Assignments.some(a => a.AssignmentStatusName?.trim() === f.status)) &&
@@ -219,7 +225,50 @@ export class TaskCreation implements OnInit {
     this.filters.update(f => ({ ...f, [key]: value ?? (key === 'from' || key === 'to' ? '' : null) }));
   }
 
+  toFilterDate(value: string): Date | null {
+    if (!value) {
+      return null;
+    }
+    const cached = this.filterDateCache.get(value);
+    if (cached) {
+      return cached;
+    }
+    const [year, month, day] = value.split('-').map(Number);
+    if (!year || !month || !day) {
+      return null;
+    }
+    const date = new Date(year, month - 1, day);
+    this.filterDateCache.set(value, date);
+    return date;
+  }
+
+  fromFilterDate(value: Date | null): string {
+    if (!value || Number.isNaN(value.getTime())) {
+      return '';
+    }
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  setCreatedToFilterDate(value: Date | null): void {
+    this.createdToUsesCurrentDate = false;
+    this.setFilter('to', this.fromFilterDate(value));
+  }
+
+  refreshTaskFilterDateBounds(): void {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    this.filterFromMinDate = new Date(now.getFullYear(), 0, 1);
+    this.filterDateMax = today;
+    if (this.createdToUsesCurrentDate) {
+      this.setFilter('to', this.fromFilterDate(today));
+    }
+  }
+
   resetFilters(): void {
+    this.createdToUsesCurrentDate = true;
     this.filters.set(emptyFilters());
     this.sortBy.set('newest');
   }
@@ -353,6 +402,7 @@ export class TaskCreation implements OnInit {
   }
 
   ngOnInit(): void {
+    this.dashboardKpi.set(this.route.snapshot.queryParamMap.get('kpi'));
     this.loadTasks();
     if (this.route.snapshot.data['mode'] === 'create') {
       this.openForm();
@@ -366,8 +416,30 @@ export class TaskCreation implements OnInit {
     this.master.getCheckList(this.deptId).subscribe(res => this.checklists = res.data ?? []);
     this.master.getLocation(this.deptId).subscribe(res =>
       this.locationTypes = [...(res.data ?? [])].sort((a, b) => a.Id - b.Id));
-    this.master.getDistrictList().subscribe(res => this.districts = res.data ?? []);
+    this.master.getDropdownDistrictList().subscribe(res => this.districts = res.data ?? []);
     this.loadBuildings();
+  }
+
+  private matchesDashboardKpi(task: TaskRow): boolean {
+    const statuses = task.Assignments.map(assignment =>
+      String(assignment.AssignmentStatusName ?? '').trim().toLowerCase()
+    );
+    const completed = statuses.length > 0 && statuses.every(isDoneStatus);
+
+    switch (this.dashboardKpi()) {
+      case 'pending':
+        return statuses.some(status => status.includes('pending') || status.includes('not started'));
+      case 'in-progress':
+        return statuses.some(status => status.includes('progress'));
+      case 'completed':
+        return completed;
+      case 'delegated':
+        return task.Delegations.length > 0;
+      case 'overdue':
+        return taskDue(task)?.tone === 'danger';
+      default:
+        return true;
+    }
   }
 
   private loadBuildings(): void {
@@ -608,7 +680,7 @@ export class TaskCreation implements OnInit {
 
     const district = this.f.district.value;
     if (district) {
-      this.master.getBlockList(String(district)).subscribe(res => this.blocks = res.data ?? []);
+      this.master.getDropdownBlockList(String(district)).subscribe(res => this.blocks = res.data ?? []);
     }
   }
 
@@ -619,9 +691,11 @@ export class TaskCreation implements OnInit {
     const district = this.f.district.value;
     const block = this.f.block.value;
     if (district && block) {
-      this.master.getPanchayatList(String(block))
+      this.master.getDropdownPanchayatList(String(block))
         .subscribe(res => this.panchayats = res.data ?? []);
+        console.log(this.panchayats)
     }
+    
   }
 
   openForm(): void {
@@ -668,7 +742,7 @@ export class TaskCreation implements OnInit {
   }
 
   loadPostings(id: number): void {
-    const state: OfficerPostings = { loading: true, error: '', options: [], selected: null };
+    const state: OfficerPostings = { loading: true, error: '', options: [], selected: [] };
     this.officerPostings[id] = state;
 
     this.master.getUserProfilePosting(this.deptId, id).subscribe({
@@ -680,7 +754,7 @@ export class TaskCreation implements OnInit {
         const options = ((profile?.UserPostings ?? profile?.profilePostings ?? []) as any[]).map(toPostingOption);
         state.loading = false;
         state.options = options;
-        state.selected = (options.find(o => o.primary) ?? options[0])?.index ?? null;
+        state.selected = options.filter(o => o.primary).map(o => o.index);
         state.error = options.length ? '' : 'No posting found for this officer.';
       },
       error: err => {
@@ -693,13 +767,20 @@ export class TaskCreation implements OnInit {
     });
   }
 
-  selectedPosting(id: number): PostingOption | null {
+  selectedPostings(id: number): PostingOption[] {
     const state = this.officerPostings[id];
-    return state?.options.find(o => o.index === state.selected) ?? null;
+    if (!state) return [];
+    return state.options.filter(option => state.selected.includes(option.index));
   }
 
   get postingsReady(): boolean {
-    return this.selectedOfficerIds.every(id => !this.officerPostings[id]?.loading && !!this.selectedPosting(id));
+    return this.selectedOfficerIds.every(id => {
+      const state = this.officerPostings[id];
+      return !!state && !state.loading && !state.error &&
+        state.selected.length > 0 &&
+        this.selectedPostings(id).length === state.selected.length &&
+        this.selectedPostings(id).every(posting => !!posting.id);
+    });
   }
 
   private userPostingId(): string | null {
@@ -768,7 +849,9 @@ export class TaskCreation implements OnInit {
           { label: 'Task Checklist', value: (v.checklist ?? []).map(id => nameOf(this.checklists, 'Id', id)).join(', ') },
           {
             label: 'Assigned Officers',
-            value: (v.officers ?? []).map(id => `${this.officerLabel(id)} — ${this.selectedPosting(id)?.label ?? ''}`).join('\n'),
+            value: (v.officers ?? []).map(id =>
+              `${this.officerLabel(id)} — ${this.selectedPostings(id).map(posting => posting.label).join(', ')}`
+            ).join('\n'),
             full: true
           }
         ]
@@ -813,10 +896,12 @@ export class TaskCreation implements OnInit {
       categoryId: String(v.category ?? ''),
       created_AppType: 'W',
       created_BrowserType: this.browserName(),
-      assignmentUsers: (v.officers ?? []).map(id => ({
-        userId: String(id),
-        userPostingId: this.selectedPosting(id)?.id ?? null
-      })),
+      assignmentUsers: (v.officers ?? []).flatMap(id =>
+        this.selectedPostings(id).map(posting => ({
+          userId: String(id),
+          userPostingId: posting.id
+        }))
+      ),
       locations: [location],
       checkListIds: (v.checklist ?? []).map(id => ({ checkListId: String(id) }))
     };
@@ -866,11 +951,35 @@ export class TaskCreation implements OnInit {
           return;
         }
 
-        Swal.fire({ icon: 'error', title: 'Failed!', text: res.message || 'Unable to create task.', confirmButtonColor: '#dc2626' });
+        // Save failed: keep the form values and return from Preview to Edit.
+        // Do not call clearForm() or closeForm() on failure.
+        this.showPreview = false;
+
+        Swal.fire({
+          icon: 'error',
+          title: 'Task Creation Failed!',
+          text: res.message || 'Unable to create task. Please correct the details and try again.',
+          confirmButtonColor: '#dc2626'
+        });
       },
       error: err => {
         this.isSaving = false;
-        Swal.fire({ icon: 'error', title: 'Error!', text: err?.error?.message || 'Something went wrong.', confirmButtonColor: '#dc2626' });
+
+        // HTTP/API error: preserve entered values and show the editable form.
+        this.showPreview = false;
+
+        const errorMessage =
+          err?.error?.message ||
+          err?.error?.inner?.message ||
+          err?.message ||
+          'Something went wrong. Please try again.';
+
+        Swal.fire({
+          icon: 'error',
+          title: 'Task Creation Failed!',
+          text: errorMessage,
+          confirmButtonColor: '#dc2626'
+        });
       }
     });
   }

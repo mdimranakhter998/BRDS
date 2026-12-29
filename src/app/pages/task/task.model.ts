@@ -45,6 +45,25 @@ export interface TaskChecklistRef {
   CheckListName: string;
 }
 
+/** A submitted checklist result returned by TaskResult/GetByAssignment. */
+export interface TaskResultRecord {
+  id: number;
+  taskId: number;
+  taskAssignmentNo: string;
+  userId: number;
+  officerName: string;
+  userPostingId: number;
+  checkListId: number;
+  questionName: string;
+  fieldType: string;
+  closingTypeID: number | null;
+  closingTypeName: string | null;
+  responseRemarks: string | null;
+  docPath: string | null;
+  createdOn: string | null;
+  modifiedOn: string | null;
+}
+
 export interface TaskPostingDetail {
   UserPostingId: number;
   UserId: number;

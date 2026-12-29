@@ -125,6 +125,9 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
   attachments: TaskAttachment[] = [];
 
+  submittedDocuments: any[] = [];
+  selectedDocument: any | null = null;
+
   loading = false;
 
   documentsLoading = false;
@@ -530,130 +533,190 @@ assignmentNo: String(
 
   private loadTaskDetails(): void {
 
-    const userId = this.auth.user()?.UserId;
+    const assignmentNo = String(
+      this.task?.assignmentNo ?? ''
+    ).trim();
 
-    if (
-      userId === null ||
-      userId === undefined ||
-      !this.taskRecord
-    ) {
+    if (!assignmentNo || assignmentNo === 'Not available') {
+      this.submittedDocuments = [];
+      this.documentsLoading = false;
+      this.detailsError = 'Assignment number is not available for this task.';
+      this.cdr.markForCheck();
       return;
     }
 
     this.documentsLoading = true;
-
     this.detailsError = '';
-
+    this.submittedDocuments = [];
     this.cdr.markForCheck();
 
-    this.master.getTaskReport(
-      String(userId),
-      this.taskId
-    ).subscribe({
-
+    this.master.getByAssignment(assignmentNo).subscribe({
       next: response => {
-
         try {
-          console.log("task result",response)
+          console.log('GetByAssignment response:', response);
 
-          const validResponse = ensureOk(response);
+          const validResponse: any = ensureOk(response);
+          let data: any = validResponse?.data ?? validResponse;
 
-          const data: any = validResponse.data;
-
-          const checklistData =
-            data?.Checklists ??
-            data?.checklists ??
-            (Array.isArray(data) ? data : []);
-
-          const rawChecklists: any[] =
-            Array.isArray(checklistData)
-              ? checklistData
-              : checklistData
-                ? [checklistData]
-                : [];
-
-          this.checklists = rawChecklists.map(
-            (checklist: any) => {
-
-              const checklistName =
-                checklist.CheckListName ??
-                checklist.ChecklistName ??
-                this.getChecklistName(checklist.CheckListId);
-
-              const documentData =
-                checklist.Documents ??
-                checklist.documents ??
-                [];
-
-              const rawDocuments = Array.isArray(documentData)
-                ? documentData
-                : documentData
-                  ? [documentData]
-                  : [];
-
-              const documents: TaskAttachment[] = rawDocuments
-                .filter((document: any) =>
-                  Boolean(
-                    document.Base64Data ??
-                    document.base64Data
-                  )
-                )
-                .map((document: any) =>
-                  this.createAttachment(
-                    document,
-                    checklistName
-                  )
-                );
-
-              const responseText =
-                checklist.ResponseRemarks ??
-                checklist.Response ??
-                checklist.responseRemarks ??
-                '';
-
-              return {
-                name: checklistName,
-                response: responseText,
-                documents
-              };
-
+          if (typeof data === 'string') {
+            try {
+              data = JSON.parse(data);
+            } catch {
+              data = [];
             }
-          );
+          }
 
-          this.attachments = this.checklists.flatMap(
-            checklist => checklist.documents
-          );
+          if (!Array.isArray(data)) {
+            data =
+              data?.data ??
+              data?.Data ??
+              data?.items ??
+              data?.Items ??
+              [];
+          }
+
+          if (typeof data === 'string') {
+            try {
+              data = JSON.parse(data);
+            } catch {
+              data = [];
+            }
+          }
+
+          this.submittedDocuments = (Array.isArray(data) ? data : [])
+            .filter((item: any) => item && (item.docPath || item.DocPath))
+            .map((item: any) => ({
+              ...item,
+              docPath: String(item.docPath ?? item.DocPath ?? '').trim(),
+              fieldType: String(item.fieldType ?? item.FieldType ?? '').trim(),
+              questionName: String(item.questionName ?? item.QuestionName ?? '').trim(),
+              officerName: String(item.officerName ?? item.OfficerName ?? '').trim(),
+              responseRemarks: String(item.responseRemarks ?? item.ResponseRemarks ?? '').trim(),
+              createdOn: item.createdOn ?? item.CreatedOn ?? null
+            }));
+          console.log('Submitted Documents:', this.submittedDocuments);
 
         } catch (error) {
-
-          this.detailsError =
-            error instanceof Error
-              ? error.message
-              : 'Unable to process submitted documents.';
-
+          console.error('Submitted Documents Processing Error:', error);
+          this.submittedDocuments = [];
+          this.detailsError = error instanceof Error
+            ? error.message
+            : 'Unable to process submitted documents.';
         }
 
         this.documentsLoading = false;
-
         this.cdr.markForCheck();
-
       },
-
       error: error => {
-
+        console.error('GetByAssignment API Error:', error);
         this.documentsLoading = false;
-
+        this.submittedDocuments = [];
         this.detailsError =
           error?.error?.message ||
           error?.message ||
           'Unable to load submitted documents.';
-
         this.cdr.markForCheck();
-
       }
-
     });
 
+  }
+
+  getDocumentName(path: string | null | undefined): string {
+    if (!path) return 'Document';
+
+    const normalizedPath = String(path).replace(/\\/g, '/');
+    const fileName = normalizedPath.split('/').pop()?.split('?')[0] || 'Document';
+    try {
+      return decodeURIComponent(fileName);
+    } catch {
+      return fileName;
+    }
+  }
+
+  getDocumentUrl(path: string | null | undefined): string {
+    const value = String(path ?? '').trim();
+    if (!value) return '';
+
+    // API already returns an absolute document URL in the submitted-document response.
+    if (/^https?:\/\//i.test(value)) return value;
+
+    // Protocol-relative URL.
+    if (value.startsWith('//')) return `${window.location.protocol}${value}`;
+
+    // Relative web paths can be resolved against the current origin.
+    if (value.startsWith('/')) return `${window.location.origin}${value}`;
+
+    // Android/iOS local cache paths are not reachable from the browser.
+    return '';
+  }
+
+  getSafeDocumentUrl(path: string | null | undefined): SafeResourceUrl | null {
+    const url = this.getDocumentUrl(path);
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  }
+
+  isImageDocument(file: any): boolean {
+    const path = String(file?.docPath ?? file?.DocPath ?? '').split('?')[0].toLowerCase();
+    const type = String(file?.fieldType ?? file?.FieldType ?? '').toUpperCase();
+
+    if (/\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path)) return true;
+    if (/\.(pdf|mp4|webm|mov|3gp|avi)$/i.test(path)) return false;
+
+    return type === 'I';
+  }
+
+  isPdfDocument(file: any): boolean {
+    const path = String(file?.docPath ?? file?.DocPath ?? '').split('?')[0].toLowerCase();
+    const type = String(file?.fieldType ?? file?.FieldType ?? '').toUpperCase();
+
+    if (/\.pdf$/i.test(path)) return true;
+    if (/\.(jpg|jpeg|png|gif|webp|bmp|mp4|webm|mov|3gp|avi)$/i.test(path)) return false;
+
+    return type === 'P';
+  }
+
+  isVideoDocument(file: any): boolean {
+    const path = String(file?.docPath ?? file?.DocPath ?? '').split('?')[0].toLowerCase();
+    const type = String(file?.fieldType ?? file?.FieldType ?? '').toUpperCase();
+
+    if (/\.(mp4|webm|mov|3gp|avi)$/i.test(path)) return true;
+    if (/\.(jpg|jpeg|png|gif|webp|bmp|pdf)$/i.test(path)) return false;
+
+    return type === 'V';
+  }
+
+  getDocumentIcon(fieldType: string | null | undefined): string {
+    switch (String(fieldType ?? '').toUpperCase()) {
+      case 'P': return 'picture_as_pdf';
+      case 'V': return 'videocam';
+      case 'I': return 'image';
+      default: return 'insert_drive_file';
+    }
+  }
+
+  openSubmittedDocument(file: any): void {
+    const path = typeof file === 'string'
+      ? file
+      : file?.docPath ?? file?.DocPath;
+
+    const url = this.getDocumentUrl(path);
+
+    if (!url) {
+      this.detailsError = 'This document path is not a web URL. The mobile local-cache path cannot be opened in the browser.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.selectedDocument = typeof file === 'string'
+      ? { docPath: path, fieldType: '', questionName: 'Submitted document' }
+      : file;
+
+    this.cdr.markForCheck();
+  }
+
+  closeDocumentPreview(): void {
+    this.selectedDocument = null;
+    this.cdr.markForCheck();
   }
 
 
@@ -925,7 +988,7 @@ assignmentNo: String(
   // =========================================
 
   get totalDocuments(): number {
-    return this.attachments.length;
+    return this.submittedDocuments.length;
   }
 
   get totalChecklists(): number {

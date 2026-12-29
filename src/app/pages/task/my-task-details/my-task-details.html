@@ -689,345 +689,90 @@
              SUBMITTED DOCUMENTS
         ====================================== -->
 
-        <div class="detail-card">
-
-
-          <!-- Documents Heading -->
+        <div class="detail-card submitted-documents-card">
 
           <div class="card-heading attachment-heading">
-
-
             <div class="heading-left">
-
               <mat-icon>folder_open</mat-icon>
-
               <h3>Submitted Documents</h3>
-
-              <span class="heading-count">
-                {{ totalDocuments }}
-              </span>
-
+              <span class="heading-count">{{ totalDocuments }}</span>
             </div>
+          </div>
 
+          <div class="document-loading" *ngIf="documentsLoading">
+            <mat-icon>sync</mat-icon>
+            Loading submitted documents...
+          </div>
 
-            <!-- Download All -->
+          <div class="document-error" *ngIf="detailsError">
+            {{ detailsError }}
+          </div>
+
+          <div class="submitted-documents-grid"
+               *ngIf="!documentsLoading && submittedDocuments.length > 0">
 
             <button
               type="button"
-              *ngIf="attachments.length > 0"
-              (click)="downloadAll()">
+              class="submitted-document-card"
+              *ngFor="let file of submittedDocuments"
+              (click)="openSubmittedDocument(file)"
+              [disabled]="!getDocumentUrl(file.docPath)">
 
-              <mat-icon>download</mat-icon>
+              <div class="document-thumbnail">
 
-              Download All
+                <img
+                  *ngIf="isImageDocument(file) && getDocumentUrl(file.docPath)"
+                  [src]="getDocumentUrl(file.docPath)"
+                  [alt]="getDocumentName(file.docPath)"
+                  loading="lazy"
+                  (error)="$any($event.target).style.display='none'">
+
+                <div class="document-type-thumbnail pdf-thumbnail"
+                     *ngIf="isPdfDocument(file)">
+                  <mat-icon>picture_as_pdf</mat-icon>
+                  <span>PDF</span>
+                </div>
+
+                <div class="document-type-thumbnail video-thumbnail"
+                     *ngIf="isVideoDocument(file)">
+                  <mat-icon>play_circle</mat-icon>
+                  <span>VIDEO</span>
+                </div>
+
+                <div class="document-type-thumbnail other-thumbnail"
+                     *ngIf="!isImageDocument(file) && !isPdfDocument(file) && !isVideoDocument(file)">
+                  <mat-icon>insert_drive_file</mat-icon>
+                  <span>FILE</span>
+                </div>
+
+                <span class="thumbnail-open-icon">
+                  <mat-icon>zoom_in</mat-icon>
+                </span>
+              </div>
+
+              <div class="document-card-info">
+                <strong>{{ getDocumentName(file.docPath) }}</strong>
+                <small>{{ file.questionName || 'Submitted file' }}</small>
+                <small *ngIf="file.createdOn">{{ formatDate(file.createdOn) }}</small>
+                <small *ngIf="file.responseRemarks">Remarks: {{ file.responseRemarks }}</small>
+              </div>
 
             </button>
 
-
           </div>
 
-
-          <!-- =================================
-               DOCUMENT LOADING
-          ================================== -->
-
-          <div
-            class="document-loading"
-            *ngIf="documentsLoading">
-
-            <mat-icon>sync</mat-icon>
-
-            Loading submitted documents...
-
+          <div class="document-preview-unavailable"
+               *ngIf="!documentsLoading && submittedDocuments.length > 0 && submittedDocuments.every(file => !getDocumentUrl(file.docPath))">
+            <mat-icon>visibility_off</mat-icon>
+            These files have local device paths and cannot be opened in the browser.
           </div>
 
-
-          <!-- =================================
-               DOCUMENT ERROR
-          ================================== -->
-
-          <div
-            class="document-error"
-            *ngIf="detailsError">
-
-            {{ detailsError }}
-
-          </div>
-
-
-          <!-- =================================
-               DOCUMENT GROUPS
-          ================================== -->
-
-          <ng-container
-            *ngIf="!documentsLoading && checklists.length > 0">
-
-
-            <div
-              class="checklist-document-group"
-              *ngFor="let checklist of checklists">
-
-
-              <!-- Checklist Name -->
-
-              <div class="document-group-heading">
-
-                <mat-icon>folder</mat-icon>
-
-                <strong>
-                  {{ checklist.name }}
-                </strong>
-
-                <span>
-                  {{ checklist.documents.length }} File(s)
-                </span>
-
-              </div>
-
-
-              <!-- Response Remarks -->
-
-              <div
-                class="response-remarks"
-                *ngIf="checklist.response">
-
-                {{ checklist.response }}
-
-              </div>
-
-
-              <!-- Documents -->
-
-              <ng-container
-                *ngIf="checklist.documents.length > 0">
-
-
-                <div
-                  *ngFor="let file of checklist.documents">
-
-
-                  <!-- Document Item -->
-
-                  <div class="document-item">
-
-
-                    <div class="document-file-info">
-
-
-                      <div
-                        class="file-icon"
-                        [ngClass]="file.kind">
-
-                        <mat-icon>
-
-                          {{
-                            file.kind === 'pdf'
-                              ? 'picture_as_pdf'
-                              : file.kind === 'image'
-                                ? 'image'
-                                : file.kind === 'video'
-                                  ? 'videocam'
-                                  : 'insert_drive_file'
-                          }}
-
-                        </mat-icon>
-
-                      </div>
-
-
-                      <div>
-
-                        <strong>
-                          {{ file.name }}
-                        </strong>
-
-                        <small>
-                          {{ file.extension.toUpperCase() || 'FILE' }}
-                        </small>
-
-                      </div>
-
-
-                    </div>
-
-
-                    <!-- Document Actions -->
-
-                    <div class="document-actions">
-
-
-                      <!-- View -->
-
-                      <button
-                        type="button"
-                        class="view-btn"
-                        title="View Document"
-                        (click)="viewAttachment(file)">
-
-                        <mat-icon>visibility</mat-icon>
-
-                      </button>
-
-
-                      <!-- Download -->
-
-                      <button
-                        type="button"
-                        class="download-btn"
-                        title="Download Document"
-                        (click)="downloadAttachment(file)">
-
-                        <mat-icon>download</mat-icon>
-
-                      </button>
-
-
-                    </div>
-
-
-                  </div>
-
-
-                  <!-- =================================
-                       IMAGE PREVIEW
-                  ================================== -->
-
-                  <div
-                    class="inline-preview"
-                    *ngIf="file.kind === 'image' && file.url">
-
-                    <div>
-
-                      <div class="preview-label">
-
-                        <mat-icon>image</mat-icon>
-
-                        Image Preview
-
-                      </div>
-
-
-                      <img
-                        [src]="file.url"
-                        [alt]="file.name"
-                        loading="lazy">
-
-                    </div>
-
-                  </div>
-
-
-                  <!-- =================================
-                       PDF PREVIEW
-                  ================================== -->
-
-                  <div
-                    class="inline-preview"
-                    *ngIf="file.kind === 'pdf' && file.url">
-
-                    <div>
-
-                      <div class="preview-label">
-
-                        <mat-icon>picture_as_pdf</mat-icon>
-
-                        PDF Preview
-
-                      </div>
-
-
-                      <iframe
-                        [src]="file.url"
-                        width="100%"
-                        height="350"
-                        title="PDF Document Preview">
-
-                      </iframe>
-
-                    </div>
-
-                  </div>
-
-
-                  <!-- =================================
-                       VIDEO PREVIEW
-                  ================================== -->
-
-                  <div
-                    class="inline-preview"
-                    *ngIf="file.kind === 'video' && file.url">
-
-                    <div>
-
-                      <div class="preview-label">
-
-                        <mat-icon>videocam</mat-icon>
-
-                        Video Preview
-
-                      </div>
-
-
-                      <video
-                        [src]="file.url"
-                        controls
-                        preload="metadata">
-
-                        Your browser does not support video playback.
-
-                      </video>
-
-                    </div>
-
-                  </div>
-
-
-                </div>
-
-
-              </ng-container>
-
-
-              <!-- No Document In This Checklist -->
-
-              <p
-                class="muted-text"
-                *ngIf="checklist.documents.length === 0">
-
-                No document submitted for this checklist.
-
-              </p>
-
-
-            </div>
-
-
-          </ng-container>
-
-
-          <!-- =================================
-               NO DOCUMENTS
-          ================================== -->
-
-          <div
-            class="no-documents"
-            *ngIf="
-              !documentsLoading &&
-              checklists.length === 0
-            ">
-
+          <div class="no-documents"
+               *ngIf="!documentsLoading && submittedDocuments.length === 0 && !detailsError">
             <mat-icon>folder_off</mat-icon>
-
-            <strong>
-              No Submitted Documents
-            </strong>
-
-            <p>
-              No documents have been submitted for this task.
-            </p>
-
+            <strong>No Submitted Documents</strong>
+            <p>No documents have been submitted for this task.</p>
           </div>
-
 
         </div>
 
@@ -1059,4 +804,81 @@
 
   </ng-container>
 
+</div>
+
+
+<!-- DOCUMENT PREVIEW POPUP -->
+<div
+  class="document-preview-backdrop"
+  *ngIf="selectedDocument as previewDoc"
+  (click)="closeDocumentPreview()">
+
+  <section
+    class="document-preview-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Submitted document preview"
+    (click)="$event.stopPropagation()">
+
+    <header class="document-preview-modal-header">
+      <div class="modal-document-title">
+        <mat-icon>{{ getDocumentIcon(previewDoc.fieldType) }}</mat-icon>
+        <div>
+          <strong>{{ getDocumentName(previewDoc.docPath) }}</strong>
+          <small>{{ previewDoc.questionName || 'Submitted document' }}</small>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="modal-close-btn"
+        aria-label="Close preview"
+        (click)="closeDocumentPreview()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+
+    <div class="document-preview-modal-body">
+
+      <img
+        *ngIf="isImageDocument(previewDoc)"
+        [src]="getDocumentUrl(previewDoc.docPath)"
+        [alt]="getDocumentName(previewDoc.docPath)">
+
+      <iframe
+        *ngIf="isPdfDocument(previewDoc)"
+        [src]="getSafeDocumentUrl(previewDoc.docPath)"
+        [title]="getDocumentName(previewDoc.docPath)">
+      </iframe>
+
+      <video
+        *ngIf="isVideoDocument(previewDoc)"
+        [src]="getDocumentUrl(previewDoc.docPath)"
+        controls
+        autoplay
+        preload="metadata">
+      </video>
+
+      <div
+        class="modal-file-fallback"
+        *ngIf="!isImageDocument(previewDoc) && !isPdfDocument(previewDoc) && !isVideoDocument(previewDoc)">
+        <mat-icon>insert_drive_file</mat-icon>
+        <strong>Preview is not available for this file type.</strong>
+      </div>
+
+    </div>
+
+    <footer class="document-preview-modal-footer">
+      <span *ngIf="previewDoc.officerName">Submitted By: {{ previewDoc.officerName }}</span>
+      <span *ngIf="previewDoc.createdOn">Submitted On: {{ formatDate(previewDoc.createdOn) }}</span>
+      <a
+        [href]="getDocumentUrl(previewDoc.docPath)"
+        target="_blank"
+        rel="noopener noreferrer">
+        <mat-icon>open_in_new</mat-icon>
+        Open in new tab
+      </a>
+    </footer>
+
+  </section>
 </div>
