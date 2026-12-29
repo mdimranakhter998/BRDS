@@ -216,7 +216,40 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
   }
 
+get canDelegateCurrentTask(): boolean {
+  const task = this.taskRecord;
 
+  if (!task || this.taskType !== 'Assigned') {
+    return false;
+  }
+
+  const userId = this.auth.user()?.UserId;
+  const posting = this.auth.currentPosting();
+  const userPostingId = posting?.UserPostingId ?? posting?.Id;
+
+  if (
+    userId == null ||
+    userPostingId == null ||
+    String(userId).trim() === '' ||
+    String(userPostingId).trim() === ''
+  ) {
+    return false;
+  }
+
+  const assignment = (task.Assignments ?? []).find(item =>
+    String(item.AssignedUserId ?? '') === String(userId) &&
+    String(item.AssignedUserPostingId ?? '') === String(userPostingId)
+  );
+
+  return (
+    this.auth.hasPermission('TASK_DELEGATE') &&
+    !!assignment &&
+    String((task as any).CanDelegateTask ?? 'N').toUpperCase() === 'Y' &&
+    String((assignment as any).CanDelegateTask ?? 'N').toUpperCase() === 'Y' &&
+    String(task.IsDelegated ?? 'N').toUpperCase() === 'N' &&
+    String((assignment as any).IsDelegatedToUser ?? 'N').toUpperCase() === 'N'
+  );
+}
   // =========================================
   // INITIALIZATION
   // =========================================
@@ -268,7 +301,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
       this.setTask(stateTask);
 
-      this.loadTaskDetails();
+      //this.loadTaskDetails();
 
     } else {
 
@@ -279,9 +312,6 @@ export class MyTaskDetails implements OnInit, OnDestroy {
   }
 
 
-  // =========================================
-  // LOAD TASK FROM API
-  // =========================================
 
   private loadTaskFromList(): void {
 
@@ -354,7 +384,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
             this.setTask(selectedTask);
 
-            this.loadTaskDetails();
+           // this.loadTaskDetails();
 
           }
 
@@ -1006,7 +1036,10 @@ assignmentNo: String(
       ['/admin/my-tasks'],
       {
         state: {
-          taskListState: this.taskListState
+          taskListState: this.taskListState,
+          openDelegateTaskId: this.canDelegateCurrentTask
+          ? this.taskId
+          : null
         }
       }
     );

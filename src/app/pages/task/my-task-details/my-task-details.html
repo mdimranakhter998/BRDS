@@ -89,72 +89,68 @@
     <!-- =====================================
          TASK BANNER
     ====================================== -->
+<!-- TASK BANNER -->
+<div class="task-banner">
 
-    <div class="task-banner">
+  <div class="banner-icon">
+    <mat-icon>assignment</mat-icon>
+  </div>
 
-      <div class="banner-icon">
+  <div class="banner-content">
 
-        <mat-icon>assignment</mat-icon>
+    <div class="banner-title">
 
-      </div>
+      <h2>{{ task.title }}</h2>
 
-
-      <div class="banner-content">
-
-        <div class="banner-title">
-
-          <h2>{{ task.title }}</h2>
-
-          <span
-            class="status-badge"
-            [ngClass]="task.status.toLowerCase().replace(' ', '-')">
-
-            {{ task.status }}
-
-          </span>
-
-        </div>
-
-
-        <p>
-          {{ task.description }}
-        </p>
-
-
-        <div class="banner-reference">
-
-          <span>
-
-            <mat-icon>confirmation_number</mat-icon>
-
-            {{ task.refNo }}
-
-          </span>
-
-          
-
-          <span>
-
-            <mat-icon>category</mat-icon>
-
-            {{ task.category }}
-
-          </span>
-
-
-          <span>
-
-            <mat-icon>business</mat-icon>
-
-            {{ task.scheme }}
-
-          </span>
-
-        </div>
-
-      </div>
+      <span
+        class="status-badge"
+        [ngClass]="task.status.toLowerCase().replace(' ', '-')">
+        {{ task.status }}
+      </span>
 
     </div>
+
+    <p>{{ task.description }}</p>
+
+    <div class="banner-reference">
+
+      <span>
+        <mat-icon>confirmation_number</mat-icon>
+        {{ task.refNo }}
+      </span>
+
+      <span>
+        <mat-icon>category</mat-icon>
+        {{ task.category }}
+      </span>
+
+      <span>
+        <mat-icon>business</mat-icon>
+        {{ task.scheme }}
+      </span>
+
+    </div>
+
+    <!-- DELEGATE BUTTON -->
+    <div class="task-banner-actions">
+
+      <button
+        *ngIf="canDelegateCurrentTask"
+        type="button"
+        class="delegate-task-btn"
+        aria-label="Delegate this task"
+        (click)="backToList()">
+
+        <mat-icon>forward_to_inbox</mat-icon>
+        Delegate Task
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
 
 
     <!-- =====================================
@@ -689,7 +685,7 @@
              SUBMITTED DOCUMENTS
         ====================================== -->
 
-        <div class="detail-card submitted-documents-card">
+        <div class="detail-card submitted-documents-card" style="display: none;">
 
           <div class="card-heading attachment-heading">
             <div class="heading-left">
@@ -787,7 +783,7 @@
     ====================================== -->
 
     <div class="bottom-actions">
-
+      
       <button
         class="back-btn"
         type="button"

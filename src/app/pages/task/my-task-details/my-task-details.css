@@ -1785,3 +1785,78 @@
     margin-left: 0;
   }
 }
+.details-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.delegate-task-btn,
+.task-report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delegate-task-btn {
+  color: #fff;
+  background: #0875c9;
+  border: 1px solid #0875c9;
+}
+
+.task-report-btn {
+  color: #14527e;
+  background: #fff;
+  border: 1px solid #cfe1f2;
+}
+
+.details-actions mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+@media (max-width: 650px) {
+  .details-actions {
+    justify-content: flex-start;
+  }
+}
+.task-banner-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.delegate-task-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: #0f766e;
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.delegate-task-btn:hover {
+  background: #115e59;
+}
+
+.delegate-task-btn mat-icon {
+  font-size: 19px;
+  width: 19px;
+  height: 19px;
+}

@@ -86,7 +86,7 @@ export class MyTask implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
-
+private pendingDelegateTaskId: string | null = null;
   activeTab: 'Assigned' | 'Delegated' = 'Assigned';
 
   searchText = '';
@@ -169,51 +169,61 @@ export class MyTask implements OnInit {
     this.cdr.markForCheck();
   }
 
-  ngOnInit(): void {
+ ngOnInit(): void {
 
-    const restoredState = (history.state ?? {}) as {
-      taskListState?: Partial<MyTaskListState>;
-    };
+  const restoredState = (history.state ?? {}) as {
+    taskListState?: Partial<MyTaskListState>;
+    openDelegateTaskId?: string | number | null;
+  };
 
-    const taskListState = restoredState.taskListState;
+  const taskListState = restoredState.taskListState;
 
-    if (
-      taskListState &&
-      (
-        taskListState.activeTab === 'Assigned' ||
-        taskListState.activeTab === 'Delegated'
-      )
-    ) {
-      this.activeTab = taskListState.activeTab;
-      this.searchText = taskListState.searchText ?? '';
-      this.selectedStatus =
-        taskListState.selectedStatus ?? 'All Status';
+  this.pendingDelegateTaskId =
+    restoredState.openDelegateTaskId != null
+      ? String(restoredState.openDelegateTaskId)
+      : null;
 
-      this.pageIndex = Math.max(
-        0,
-        taskListState.pageIndex ?? 0
-      );
+  if (
+    taskListState &&
+    (
+      taskListState.activeTab === 'Assigned' ||
+      taskListState.activeTab === 'Delegated'
+    )
+  ) {
+    this.activeTab = taskListState.activeTab;
+    this.searchText = taskListState.searchText ?? '';
+    this.selectedStatus =
+      taskListState.selectedStatus ?? 'All Status';
 
-      this.pageSize = [5, 10, 25, 50].includes(
-        taskListState.pageSize ?? 0
-      )
-        ? taskListState.pageSize!
-        : this.pageSize;
-    }
+    this.pageIndex = Math.max(
+      0,
+      taskListState.pageIndex ?? 0
+    );
 
-    if (
-      this.activeTab === 'Assigned'
-        ? !this.canViewAssignedTasks
-        : !this.canViewDelegatedTasks
-    ) {
-      this.activeTab = this.canViewAssignedTasks
-        ? 'Assigned'
-        : 'Delegated';
-    }
-
-    this.loadTasks();
+    this.pageSize = [5, 10, 25, 50].includes(
+      taskListState.pageSize ?? 0
+    )
+      ? taskListState.pageSize!
+      : this.pageSize;
   }
 
+  // Delegation can only be performed from Assigned tasks.
+  if (this.pendingDelegateTaskId) {
+    this.activeTab = 'Assigned';
+  }
+
+  if (
+    this.activeTab === 'Assigned'
+      ? !this.canViewAssignedTasks
+      : !this.canViewDelegatedTasks
+  ) {
+    this.activeTab = this.canViewAssignedTasks
+      ? 'Assigned'
+      : 'Delegated';
+  }
+
+  this.loadTasks();
+}
   loadTasks(): void {
 
     const userId = this.auth.user()?.UserId;
@@ -272,11 +282,28 @@ export class MyTask implements OnInit {
             { allowJsonStrings: false }
           );
 
-          this.tasks = rows.flatMap(task =>
-            this.toMyTaskRows(task)
-          );
+         this.tasks = rows.flatMap(task =>
+  this.toMyTaskRows(task)
+);
 
-          this.pageIndex = 0;
+this.pageIndex = 0;
+
+
+if (this.pendingDelegateTaskId) {
+
+  const taskToDelegate = this.tasks.find(task =>
+    String(task.task.TaskId) === this.pendingDelegateTaskId &&
+    task.type === 'Assigned'
+  );
+
+  this.pendingDelegateTaskId = null;
+
+  if (taskToDelegate && this.canDelegateTask(taskToDelegate)) {
+
+    this.openDelegationModal(taskToDelegate);
+
+  }
+}
 
         } catch (error) {
 
