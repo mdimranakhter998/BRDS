@@ -784,3 +784,25 @@
     font-size: 12px;
   }
 }
+
+
+/* Permissions outside the current user's GetMyPermissions scope */
+.permission-item.permission-locked {
+  background: #f5f6f8;
+  border-color: #e2e6eb;
+}
+.permission-item.permission-locked:hover {
+  background: #f5f6f8;
+  border-color: #e2e6eb;
+}
+.permission-name mat-icon.locked-icon {
+  color: #8b95a1;
+}
+.permission-status.status-locked {
+  color: #7b8490;
+  font-weight: 650;
+}
+.permission-switch input:disabled + .switch-slider {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

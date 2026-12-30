@@ -391,8 +391,9 @@ export class User implements OnInit {
   }
 
   loadDesignations(): void {
-    this.masterService.getDesignationList().subscribe({
+    this.masterService.getDropdownDesignationList().subscribe({
       next: response => {
+        console.log(response)
         this.designations = this.normalizeList(
           response,
           ['Id'],

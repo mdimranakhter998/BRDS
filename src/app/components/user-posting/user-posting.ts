@@ -671,7 +671,7 @@ export class UserPosting implements OnInit {
 
     this.designationLoading = true;
 
-    this.masterService.getDesignationList().subscribe({
+    this.masterService.getDropdownDesignationList().subscribe({
 
       next: response => {
 

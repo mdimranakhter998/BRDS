@@ -27,16 +27,24 @@
 
     </div>
 
-    <button
-      class="back-btn"
-      type="button"
-      (click)="backToList()">
+    <div class="details-actions">
+      <button
+        *ngIf="taskRecord?.TaskRefNo || task?.refNo"
+        class="task-report-btn"
+        type="button"
+        (click)="openTaskReport()">
+        <mat-icon>assessment</mat-icon>
+        Task Report
+      </button>
 
-      <mat-icon>arrow_back</mat-icon>
-
-      Back to My Tasks
-
-    </button>
+      <button
+        class="back-btn"
+        type="button"
+        (click)="backToList()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to My Tasks
+      </button>
+    </div>
 
   </div>
 
@@ -138,8 +146,7 @@
         *ngIf="canDelegateCurrentTask"
         type="button"
         class="delegate-task-btn"
-        aria-label="Delegate this task"
-        (click)="backToList()">
+        (click)="openDelegationModal()">
 
         <mat-icon>forward_to_inbox</mat-icon>
         Delegate Task
@@ -802,6 +809,130 @@
 
 </div>
 
+
+
+<!-- TASK DELEGATION MODAL -->
+<div
+  class="delegation-overlay"
+  *ngIf="showDelegationModal"
+  (click)="closeDelegationModal()">
+
+  <section
+    class="delegation-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delegation-title"
+    (click)="$event.stopPropagation()">
+
+    <header class="delegation-header">
+      <div class="delegation-heading">
+        <mat-icon>group_add</mat-icon>
+        <h2 id="delegation-title">Delegate Task</h2>
+      </div>
+
+      <button
+        type="button"
+        class="delegation-close"
+        aria-label="Close dialog"
+        [disabled]="submittingDelegation"
+        (click)="closeDelegationModal()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+
+    <div class="delegation-body">
+      <div class="delegation-task-summary" *ngIf="task as currentTask">
+        <mat-icon>description</mat-icon>
+        <div>
+          <strong>Task Reference No.: {{ currentTask.refNo }}</strong>
+          <span>Subject: {{ currentTask.title }}</span>
+          <span>Scheme: {{ currentTask.scheme }}</span>
+        </div>
+      </div>
+
+      <label for="details-delegation-employee">
+        Select Employee <span>*</span>
+      </label>
+      <select
+        id="details-delegation-employee"
+        name="detailsDelegationEmployee"
+        [(ngModel)]="selectedDelegationEmployeeId"
+        (ngModelChange)="onDelegationEmployeeChange()"
+        [disabled]="loadingDelegationUsers || submittingDelegation || !delegationEmployees.length">
+        <option value="">Select an employee</option>
+        <option *ngFor="let employee of delegationEmployees" [value]="employee.userId">
+          {{ employee.name }}
+        </option>
+      </select>
+
+      <label for="details-delegation-posting">
+        Select Posting <span>*</span>
+      </label>
+      <select
+        id="details-delegation-posting"
+        name="detailsDelegationPosting"
+        [(ngModel)]="selectedDelegationUserKey"
+        [disabled]="loadingDelegationUsers || submittingDelegation ||
+          !selectedDelegationEmployeeId || !delegationPostings.length">
+        <option value="">Select a posting</option>
+        <option *ngFor="let posting of delegationPostings" [value]="posting.key">
+          {{ posting.designation || 'Posting' }}
+        </option>
+      </select>
+
+      <small
+        class="delegation-field-hint"
+        *ngIf="selectedDelegationEmployeeId && !loadingDelegationUsers && !delegationPostings.length">
+        No posting is available for this employee.
+      </small>
+
+      <div class="delegation-loading" *ngIf="loadingDelegationUsers">
+        <span class="loader"></span>
+        Loading eligible users...
+      </div>
+
+      <label for="details-delegation-reason">
+        Remarks <span class="optional">(Optional)</span>
+      </label>
+      <textarea
+        id="details-delegation-reason"
+        name="detailsDelegationReason"
+        [(ngModel)]="delegationReason"
+        maxlength="500"
+        rows="4"
+        [disabled]="submittingDelegation"
+        placeholder="Enter delegation remarks..."></textarea>
+
+      <div class="delegation-character-count">
+        {{ delegationReason.length }} / 500
+      </div>
+
+      <div class="delegation-error" role="alert" *ngIf="delegationError">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ delegationError }}</span>
+      </div>
+    </div>
+
+    <footer class="delegation-footer">
+      <button
+        type="button"
+        class="delegation-cancel"
+        [disabled]="submittingDelegation"
+        (click)="closeDelegationModal()">
+        Cancel
+      </button>
+
+      <button
+        type="button"
+        class="delegation-submit"
+        [disabled]="loadingDelegationUsers || submittingDelegation || !selectedDelegationUser"
+        (click)="submitDelegation()">
+        <mat-icon>{{ submittingDelegation ? 'sync' : 'send' }}</mat-icon>
+        {{ submittingDelegation ? 'Delegating...' : 'Delegate Now' }}
+      </button>
+    </footer>
+  </section>
+</div>
 
 <!-- DOCUMENT PREVIEW POPUP -->
 <div

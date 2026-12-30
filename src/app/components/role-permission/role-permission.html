@@ -58,7 +58,7 @@
 
       <div>
         <h3>Module Access</h3>
-        <p>Granted permissions are marked below. Expand a module to see each one.</p>
+        <p>Your permissions are editable. Other permissions remain visible and locked.</p>
       </div>
 
       <div class="permission-total" *ngIf="selectedRoleId">
@@ -101,7 +101,7 @@
       class="loading-state"
       *ngIf="
         selectedRoleId &&
-        (loadingPermissions || loadingAssigned)
+        (loadingPermissions || loadingAssigned || loadingMyPermissions)
       ">
 
       <mat-icon class="spin">sync</mat-icon>
@@ -115,6 +115,8 @@
         selectedRoleId &&
         !loadingPermissions &&
         !loadingAssigned &&
+        !loadingMyPermissions &&
+        myPermissionsLoaded &&
         permissionsLoaded
       ">
 
@@ -173,7 +175,7 @@
                 <input
                   type="checkbox"
                   [checked]="isModuleEnabled(group)"
-                  [disabled]="!canEditPermissions || loadingAssigned || saving"
+                  [disabled]="isModuleToggleDisabled(group)"
                   (change)="toggleModule(
                     group,
                     $any($event.target).checked
@@ -197,14 +199,19 @@
               <div
                 class="permission-item"
                 *ngFor="let permission of group.permissions"
-                [class.permission-granted]="selectedPermissionIds.includes(permission.id)">
+                [class.permission-granted]="selectedPermissionIds.includes(permission.id)"
+                [class.permission-locked]="isPermissionLocked(permission)">
 
                 <div class="permission-name">
-                  <mat-icon [class.granted-icon]="selectedPermissionIds.includes(permission.id)">
+                  <mat-icon
+                    [class.granted-icon]="selectedPermissionIds.includes(permission.id)"
+                    [class.locked-icon]="isPermissionLocked(permission)">
                     {{
-                      selectedPermissionIds.includes(permission.id)
-                        ? 'check_circle'
-                        : 'radio_button_unchecked'
+                      isPermissionLocked(permission)
+                        ? 'lock'
+                        : selectedPermissionIds.includes(permission.id)
+                          ? 'check_circle'
+                          : 'radio_button_unchecked'
                     }}
                   </mat-icon>
 
@@ -213,16 +220,21 @@
 
                 <span
                   class="permission-status"
-                  [class.status-granted]="selectedPermissionIds.includes(permission.id)">
-                  {{ selectedPermissionIds.includes(permission.id) ? 'Granted' : 'Not granted' }}
+                  [class.status-granted]="selectedPermissionIds.includes(permission.id)"
+                  [class.status-locked]="isPermissionLocked(permission)">
+                  {{
+                    isPermissionLocked(permission)
+                      ? (selectedPermissionIds.includes(permission.id) ? 'Granted · Locked' : 'Locked')
+                      : (selectedPermissionIds.includes(permission.id) ? 'Granted' : 'Not granted')
+                  }}
                 </span>
 
                 <label class="switch permission-switch">
 
                   <input
                     type="checkbox"
-                    [checked]="selectedPermissionIds.includes(permission.id)"
-                    [disabled]="!canEditPermissions || loadingAssigned || saving"
+                    [checked]="isPermissionChecked(permission)"
+                    [disabled]="!canEditPermissions || isPermissionLocked(permission) || loadingAssigned || loadingMyPermissions || saving"
                     (change)="togglePermission(
                       permission,
                       $any($event.target).checked
@@ -299,6 +311,8 @@
           loadingRoles ||
           loadingPermissions ||
           loadingAssigned ||
+          loadingMyPermissions ||
+          !myPermissionsLoaded ||
           saving ||
           !permissionsLoaded
         "

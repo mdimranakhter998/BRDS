@@ -755,6 +755,12 @@ getByAssignment(
     );
   }
 
+  getMyPermissions(): Observable<ApiResponse<any[]>> {
+    return this.get<any[]>(
+      '/Additional/GetMyPermissions'
+    );
+  }
+
   getRolePermissions(
     roleId: number
   ): Observable<ApiResponse<any>> {
@@ -837,11 +843,52 @@ getDropdownDepartmentList(): Observable<ApiResponse<any[]>> {
     );
   }
 
-  getDropdownDesignationList(): Observable<ApiResponse<any[]>> {
-    return this.get<any[]>(
-      '/Dropdown/GetDesignationList'
-    );
-  }
+getDropdownDesignationList(): Observable<ApiResponse<any[]>> {
+  return this.get<any[]>('/Dropdown/GetDesignationList').pipe(
+    map(response => {
+      const activePosting = this.auth.currentPosting();
+
+      if (!activePosting) {
+        return {
+          ...response,
+          data: []
+        };
+      }
+
+      const hasValue = (value: any): boolean =>
+        value !== null &&
+        value !== undefined &&
+        String(value).trim() !== '' &&
+        Number(value) !== 0;
+
+      // Determine active posting level from location codes
+      let postingLevel = 1; // State
+
+      if (hasValue(activePosting.PanchayatCode)) {
+        postingLevel = 4;
+      } else if (hasValue(activePosting.BlockCode)) {
+        postingLevel = 3;
+      } else if (hasValue(activePosting.DistrictCode)) {
+        postingLevel = 2;
+      }
+
+      const data = Array.isArray(response.data)
+        ? response.data
+        : [];
+
+      const filteredData = data.filter((item: any) => {
+        const userTypeId = Number(item.UserTypeId);
+
+        return userTypeId >= postingLevel && userTypeId <= 4;
+      });
+
+      return {
+        ...response,
+        data: filteredData
+      };
+    })
+  );
+}
 
 getDropdownDistrictList(): Observable<ApiResponse<any[]>> {
     return this.get<any[]>(

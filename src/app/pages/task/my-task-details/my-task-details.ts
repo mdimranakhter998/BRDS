@@ -1,5 +1,7 @@
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import Swal from 'sweetalert2';
 
 import {
   ChangeDetectionStrategy,
@@ -89,11 +91,26 @@ interface TaskDetailsView {
 }
 
 
+
+interface DelegationUserOption {
+  key: string;
+  userId: string;
+  userPostingId: string;
+  name: string;
+  designation: string;
+}
+
+interface DelegationEmployeeOption {
+  userId: string;
+  name: string;
+}
+
 @Component({
   selector: 'app-my-task-details',
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     MatIconModule
   ],
   templateUrl: './my-task-details.html',
@@ -136,8 +153,269 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 
   detailsError = '';
 
+
   private objectUrls: string[] = [];
 
+  showDelegationModal = false;
+  loadingDelegationUsers = false;
+  submittingDelegation = false;
+  delegationUsers: DelegationUserOption[] = [];
+  selectedDelegationEmployeeId = '';
+  selectedDelegationUserKey = '';
+  delegationReason = '';
+  delegationError = '';
+  private delegationAssignmentId: number | null = null;
+
+
+
+  get delegationEmployees(): DelegationEmployeeOption[] {
+    const employees = new Map<string, DelegationEmployeeOption>();
+
+    for (const user of this.delegationUsers) {
+      if (!employees.has(user.userId)) {
+        employees.set(user.userId, {
+          userId: user.userId,
+          name: user.name
+        });
+      }
+    }
+
+    return Array.from(employees.values()).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    );
+  }
+
+  get delegationPostings(): DelegationUserOption[] {
+    if (!this.selectedDelegationEmployeeId) {
+      return [];
+    }
+
+    return this.delegationUsers
+      .filter(user => user.userId === this.selectedDelegationEmployeeId)
+      .sort((a, b) => a.designation.localeCompare(b.designation));
+  }
+
+  get selectedDelegationUser(): DelegationUserOption | undefined {
+    return this.delegationPostings.find(
+      user => user.key === this.selectedDelegationUserKey
+    );
+  }
+
+  onDelegationEmployeeChange(): void {
+    this.selectedDelegationUserKey = '';
+    this.delegationError = '';
+    this.cdr.markForCheck();
+  }
+
+  openDelegationModal(): void {
+    const task = this.taskRecord;
+
+    if (!task || !this.canDelegateCurrentTask || this.submittingDelegation) {
+      return;
+    }
+
+    const userId = this.auth.user()?.UserId;
+    const posting = this.auth.currentPosting();
+    const userPostingId = posting?.UserPostingId ?? posting?.Id;
+
+    const assignment = (task.Assignments ?? []).find(item =>
+      String(item.AssignedUserId ?? '') === String(userId ?? '') &&
+      String(item.AssignedUserPostingId ?? '') === String(userPostingId ?? '')
+    );
+
+    const assignmentId = Number(assignment?.TaskAssignmentId);
+
+    this.delegationAssignmentId =
+      Number.isSafeInteger(assignmentId) && assignmentId > 0
+        ? assignmentId
+        : null;
+
+    this.delegationUsers = [];
+    this.selectedDelegationEmployeeId = '';
+    this.selectedDelegationUserKey = '';
+    this.delegationReason = '';
+    this.delegationError = '';
+    this.showDelegationModal = true;
+
+    if (!this.delegationAssignmentId) {
+      this.delegationError =
+        'Could not identify your task assignment. Refresh the task and try again.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.loadingDelegationUsers = true;
+    this.cdr.markForCheck();
+
+    this.master.getDelegationUsers(this.delegationAssignmentId).subscribe({
+      next: response => {
+        try {
+          const validResponse = ensureOk(response);
+          const data: any = validResponse.data;
+          const candidates = Array.isArray(data)
+            ? data
+            : data?.Users ?? data?.users ?? data?.UserList ??
+              data?.userList ?? data?.Items ?? data?.items ?? [];
+
+          this.delegationUsers = Array.isArray(candidates)
+            ? candidates.flatMap(item => this.toDelegationUsers(item))
+            : [];
+
+          if (!this.delegationUsers.length) {
+            this.delegationError = 'No eligible users are available for delegation.';
+          }
+        } catch (error) {
+          this.delegationError = error instanceof Error
+            ? error.message
+            : 'Unable to load users for delegation.';
+        }
+
+        this.loadingDelegationUsers = false;
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.loadingDelegationUsers = false;
+        this.delegationError = error?.error?.message || error?.message ||
+          'Unable to load users for delegation.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  private toDelegationUsers(item: any): DelegationUserOption[] {
+    const userId = String(
+      item?.userId ?? item?.UserId ?? item?.UserID ??
+      item?.delegatedUserId ?? item?.DelegatedUserId ?? ''
+    ).trim();
+
+    const name = String(
+      item?.userName ?? item?.UserName ?? item?.FullName ??
+      item?.name ?? item?.Name ?? ''
+    ).trim();
+
+    let postings: any[] = [];
+    const postingData = item?.Postings ?? item?.postings ?? [];
+    try {
+      postings = typeof postingData === 'string'
+        ? JSON.parse(postingData || '[]')
+        : postingData;
+    } catch {
+      postings = [];
+    }
+
+    if (!userId || !name || !Array.isArray(postings)) {
+      return [];
+    }
+
+    return postings.flatMap((posting: any): DelegationUserOption[] => {
+      const userPostingId = String(
+        posting?.UserPostingId ?? posting?.userPostingId ?? posting?.UserPostingID ?? ''
+      ).trim();
+      if (!userPostingId) return [];
+
+      const locationLabel = (code: any, locationName: any, label: string): string => {
+        const value = String(code ?? '').trim();
+        if (value === '0') return `All ${label}`;
+        return String(locationName ?? '').trim() || (value ? `${label} (${value})` : label);
+      };
+
+      const district = locationLabel(
+        posting?.DistrictCode ?? posting?.districtCode,
+        posting?.DistrictName ?? posting?.districtName,
+        'District'
+      );
+      const block = locationLabel(
+        posting?.BlockCode ?? posting?.blockCode,
+        posting?.BlockName ?? posting?.blockName,
+        'Block'
+      );
+      const panchayat = locationLabel(
+        posting?.PanchayatCode ?? posting?.panchayatCode,
+        posting?.PanchayatName ?? posting?.panchayatName,
+        'Panchayat'
+      );
+
+      return [{
+        key: `${userId}:${userPostingId}`,
+        userId,
+        userPostingId,
+        name,
+        designation: `${district} | ${block} | ${panchayat}`
+      }];
+    });
+  }
+
+  closeDelegationModal(): void {
+    if (this.submittingDelegation) return;
+
+    this.showDelegationModal = false;
+    this.delegationAssignmentId = null;
+    this.delegationUsers = [];
+    this.selectedDelegationEmployeeId = '';
+    this.selectedDelegationUserKey = '';
+    this.delegationReason = '';
+    this.delegationError = '';
+    this.loadingDelegationUsers = false;
+    this.cdr.markForCheck();
+  }
+
+  submitDelegation(): void {
+    const recipient = this.selectedDelegationUser;
+
+    if (
+      !this.taskRecord || !this.canDelegateCurrentTask || !recipient ||
+      !this.delegationAssignmentId || this.submittingDelegation
+    ) {
+      return;
+    }
+
+    this.submittingDelegation = true;
+    this.delegationError = '';
+    this.cdr.markForCheck();
+
+    this.master.delegateTask({
+      assignmentId: this.delegationAssignmentId,
+      delegatedToUserId: recipient.userId,
+      delegatedUserPostingId: recipient.userPostingId,
+      delegatedRemarks: this.delegationReason.trim()
+    }).subscribe({
+      next: response => {
+        this.submittingDelegation = false;
+        try {
+          const validResponse = ensureOk(response);
+          if (validResponse.statuscode !== '200') {
+            this.delegationError = validResponse.message || 'Unable to delegate this task.';
+            this.cdr.markForCheck();
+            return;
+          }
+        } catch (error) {
+          this.delegationError = error instanceof Error
+            ? error.message
+            : 'Unable to delegate this task.';
+          this.cdr.markForCheck();
+          return;
+        }
+
+        const recipientName = recipient.designation
+          ? `${recipient.name} (${recipient.designation})`
+          : recipient.name;
+
+        this.closeDelegationModal();
+        void Swal.fire({
+          icon: 'success',
+          title: 'Task Delegated',
+          text: `Task delegated to ${recipientName}.`,
+          confirmButtonColor: '#0875c9'
+        });
+      },
+      error: error => {
+        this.submittingDelegation = false;
+        this.delegationError = error?.error?.message || error?.message ||
+          'Unable to delegate this task.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
 
   // =========================================
   // CHECKLIST ICON MAPPING
@@ -1031,19 +1309,30 @@ assignmentNo: String(
   // =========================================
 
   backToList(): void {
-
-    void this.router.navigate(
-      ['/admin/my-tasks'],
-      {
-        state: {
-          taskListState: this.taskListState,
-          openDelegateTaskId: this.canDelegateCurrentTask
-          ? this.taskId
-          : null
-        }
+    // Returning to the task list must only restore its filters/page.
+    // Do not pass openDelegateTaskId here; that flag is reserved for an
+    // explicit delegation action and otherwise reopens the modal on My Tasks.
+    void this.router.navigate(['/admin/my-tasks'], {
+      state: {
+        taskListState: this.taskListState,
+        openDelegateTaskId: null
       }
-    );
+    });
+  }
 
+  openTaskReport(): void {
+    const taskRefNo = String(this.taskRecord?.TaskRefNo ?? this.task?.refNo ?? '').trim();
+    if (!taskRefNo) {
+      void Swal.fire({
+        icon: 'warning',
+        title: 'Task reference not available',
+        text: 'Unable to open the task report because the task reference number is missing.',
+        confirmButtonColor: '#0875c9'
+      });
+      return;
+    }
+
+    void this.router.navigate(['/admin/tasks/report/submission', taskRefNo]);
   }
 
 

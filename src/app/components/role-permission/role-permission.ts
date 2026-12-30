@@ -5,7 +5,8 @@ import {
   OnDestroy,
   inject,
   ChangeDetectorRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  effect
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -71,13 +72,90 @@ export class RolePermission implements OnInit, OnDestroy {
   loadingRoles = false;
   loadingPermissions = false;
   loadingAssigned = false;
+  loadingMyPermissions = false;
+  myPermissionsLoaded = false;
+  myPermissionIds = new Set<number>();
+  private lastPermissionContext = '';
   saving = false;
 
   rolesLoaded = false;
   permissionsLoaded = false;
 
+  // Refresh authority when the active Role or Posting changes.
+  private permissionContextEffect = effect(() => {
+    const roleId = this.auth.selectedRoleId();
+    const posting = this.auth.selectedPosting();
+    const postingId = Number(posting?.UserPostingId ?? posting?.Id ?? 0);
+    const contextKey = `${Number(roleId ?? 0)}_${postingId}`;
+
+    if (!roleId || !postingId || postingId <= 0) {
+      this.myPermissionsLoaded = false;
+      this.myPermissionIds.clear();
+      this.lastPermissionContext = '';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (contextKey !== this.lastPermissionContext) {
+      this.lastPermissionContext = contextKey;
+      this.loadMyPermissions();
+    }
+  });
+
   get canEditPermissions(): boolean {
     return this.auth.hasPermission('ROLE_PERMISSION_EDIT');
+  }
+
+  canManagePermission(permission: PermissionOption): boolean {
+    return this.myPermissionsLoaded &&
+      this.myPermissionIds.has(permission.id);
+  }
+
+  isPermissionLocked(permission: PermissionOption): boolean {
+    return !this.canManagePermission(permission);
+  }
+
+  isModuleToggleDisabled(group: ModuleGroup): boolean {
+    return !this.canEditPermissions ||
+      !this.myPermissionsLoaded ||
+      !group.permissions.some(permission => this.canManagePermission(permission)) ||
+      this.loadingAssigned ||
+      this.saving;
+  }
+
+  loadMyPermissions(): void {
+    this.loadingMyPermissions = true;
+    this.myPermissionsLoaded = false;
+    this.myPermissionIds.clear();
+    this.cdr.markForCheck();
+
+    this.masterService.getMyPermissions()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          console.log("my permsission",response)
+          const data = this.responseArray(response);
+          this.myPermissionIds = new Set(
+            data
+              .map((item: any) => Number(item.permissionId ?? item.PermissionId))
+              .filter((id: number) => Number.isInteger(id) && id > 0)
+          );
+          this.loadingMyPermissions = false;
+          this.myPermissionsLoaded = true;
+          this.cdr.markForCheck();
+        },
+        error: (error: any) => {
+          this.myPermissionIds.clear();
+          this.loadingMyPermissions = false;
+          this.myPermissionsLoaded = false;
+          this.cdr.markForCheck();
+          Swal.fire(
+            'Permission Error',
+            error?.message || 'Unable to load your permissions. Editing is disabled.',
+            'error'
+          );
+        }
+      });
   }
 
   ngOnInit(): void {
@@ -445,30 +523,53 @@ export class RolePermission implements OnInit, OnDestroy {
       });
   }
 
-  isModuleEnabled(group: ModuleGroup): boolean {
+  isPermissionChecked(permission: PermissionOption): boolean {
+    return this.selectedPermissionIds.includes(permission.id);
+  }
 
-    return group.permissions.length > 0 &&
-      group.permissions.every(permission =>
+  isModuleEnabled(group: ModuleGroup): boolean {
+    const manageable = group.permissions.filter(permission =>
+      this.canManagePermission(permission)
+    );
+
+    return manageable.length > 0 &&
+      manageable.every(permission =>
         this.selectedPermissionIds.includes(permission.id)
       );
   }
 
+  // Total permissions currently assigned to the selected role.
+  // Includes locked permissions so existing assignments remain visible.
   getEnabledCount(group: ModuleGroup): number {
-
     return group.permissions.filter(permission =>
+      this.selectedPermissionIds.includes(permission.id)
+    ).length;
+  }
+
+  // Number of assigned permissions that the current user is allowed to manage.
+  getManageableEnabledCount(group: ModuleGroup): number {
+    return group.permissions.filter(permission =>
+      this.canManagePermission(permission) &&
       this.selectedPermissionIds.includes(permission.id)
     ).length;
   }
 
   toggleModule(group: ModuleGroup, enabled: boolean): void {
 
-    if (!this.canEditPermissions || this.loadingAssigned || this.saving) {
+    if (
+      !this.canEditPermissions ||
+      !this.myPermissionsLoaded ||
+      this.loadingAssigned ||
+      this.saving
+    ) {
       return;
     }
 
-    const ids = group.permissions.map(
-      permission => permission.id
-    );
+    const ids = group.permissions
+      .filter(permission => this.canManagePermission(permission))
+      .map(permission => permission.id);
+
+    if (ids.length === 0) return;
 
     if (enabled) {
 
@@ -495,7 +596,12 @@ export class RolePermission implements OnInit, OnDestroy {
     enabled: boolean
   ): void {
 
-    if (!this.canEditPermissions || this.loadingAssigned || this.saving) {
+    if (
+      !this.canEditPermissions ||
+      !this.canManagePermission(permission) ||
+      this.loadingAssigned ||
+      this.saving
+    ) {
       return;
     }
 
@@ -544,6 +650,8 @@ export class RolePermission implements OnInit, OnDestroy {
     if (
       this.loadingAssigned ||
       this.loadingPermissions ||
+      this.loadingMyPermissions ||
+      !this.myPermissionsLoaded ||
       this.saving
     ) {
       return;
