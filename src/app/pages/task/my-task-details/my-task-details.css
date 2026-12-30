@@ -56,6 +56,16 @@
    PAGE HEADING
 ========================================= */
 
+/* Same position and height as the back button on the My Task report page. */
+.details-topbar {
+  display: flex;
+  margin-bottom: 18px;
+}
+
+.details-topbar .back-btn {
+  min-height: 40px;
+}
+
 .details-heading {
   display: flex;
   align-items: center;
@@ -1813,9 +1823,22 @@
 }
 
 .task-report-btn {
-  color: #14527e;
-  background: #fff;
-  border: 1px solid #cfe1f2;
+  padding: 11px 18px;
+  color: #fff;
+  background: #155a89;
+  border: 1px solid #155a89;
+  box-shadow: 0 3px 10px rgba(21, 90, 137, .28);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+
+.task-report-btn:hover {
+  background: #0f466c;
+  box-shadow: 0 5px 14px rgba(21, 90, 137, .36);
+}
+
+.task-report-btn:focus-visible {
+  outline: 3px solid #8cc4ec;
+  outline-offset: 2px;
 }
 
 .details-actions mat-icon {

@@ -1111,10 +1111,6 @@ assignmentNo: String(
   }
 
 
-  // =========================================
-  // CREATE PREVIEW URL
-  // =========================================
-
   private createPreviewUrl(
     base64: string,
     mime: string
@@ -1154,10 +1150,6 @@ assignmentNo: String(
 
   }
 
-
-  // =========================================
-  // MIME TYPE
-  // =========================================
 
   private mimeType(
     extension: string,
@@ -1213,10 +1205,6 @@ assignmentNo: String(
 
   }
 
-
-  // =========================================
-  // MAP LOCATION
-  // =========================================
 
   private mapLocation(location: any): TaskLocationView {
 
@@ -1332,13 +1320,11 @@ assignmentNo: String(
       return;
     }
 
-    void this.router.navigate(['/admin/tasks/report/submission', taskRefNo]);
+    void this.router.navigate(['/admin/my-task-report', taskRefNo], {
+      state: { fromMyTaskDetails: true }
+    });
   }
 
-
-  // =========================================
-  // VIEW DOCUMENT
-  // =========================================
 
   viewAttachment(file: TaskAttachment): void {
 

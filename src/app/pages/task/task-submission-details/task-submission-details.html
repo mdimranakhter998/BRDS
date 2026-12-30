@@ -1,9 +1,16 @@
-<main class="submission-page">
+<main class="submission-page" [class.mine]="mine">
   <header class="page-topbar">
-    <a class="back-button" routerLink="/admin/tasks/report">
-      <i class="bi bi-arrow-left" aria-hidden="true"></i>
-      <span>Back to Task Report</span>
-    </a>
+    @if (mine) {
+      <button type="button" class="back-button" (click)="backToMyTask()">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back to My Task</span>
+      </button>
+    } @else {
+      <a class="back-button" routerLink="/admin/tasks/report">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back to Task Report</span>
+      </a>
+    }
   </header>
 
   <section class="task-hero" aria-labelledby="submission-title">
@@ -12,7 +19,7 @@
       <div>
         <span class="eyebrow">TASK SUBMISSION DETAILS</span>
         <h1 id="submission-title">Submission overview</h1>
-        <p>Team member progress and checklist submissions for this task.</p>
+        <p>{{ mine ? 'Your progress and checklist submissions for this task.' : 'Team member progress and checklist submissions for this task.' }}</p>
       </div>
     </div>
     <div class="ref-banner">
@@ -32,11 +39,11 @@
     </article>
     <article class="summary-detail">
       <span class="detail-icon status-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
-      <div><span class="detail-label">Overall Task Status</span><strong class="status-pill">{{ overallTaskStatus() }}</strong></div>
+      <div><span class="detail-label">{{ mine ? 'My Submission Status' : 'Overall Task Status' }}</span><strong class="status-pill">{{ overallTaskStatus() }}</strong></div>
     </article>
     <article class="summary-detail">
       <span class="detail-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
-      <div><span class="detail-label">Total Assignments</span><strong>{{ assignments().length }}</strong></div>
+      <div><span class="detail-label">{{ mine ? 'My Assignments' : 'Total Assignments' }}</span><strong>{{ assignments().length + missingAssignments() }}</strong></div>
     </article>
     <article class="summary-detail">
       <span class="detail-icon"><i class="bi bi-list-check" aria-hidden="true"></i></span>
@@ -49,13 +56,22 @@
     <p>{{ error() }}</p>
   </section>
 
+  @if (missingAssignments()) {
+    <section class="placeholder-notice" role="status">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      <p>{{ missingAssignments() }} of {{ assignments().length + missingAssignments() }} assignments have no submissions yet, and the server did not return their officer details.</p>
+    </section>
+  }
+
   <section class="team-section" aria-labelledby="team-heading">
     <div class="section-heading">
       <div>
         <span class="eyebrow">ASSIGNMENT BREAKDOWN</span>
-        <h2 id="team-heading">Team member submissions</h2>
+        <h2 id="team-heading">{{ mine ? 'My submissions' : 'Team member submissions' }}</h2>
       </div>
-      <span class="member-count"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ assignments().length }} team members</span>
+      @if (!mine) {
+        <span class="member-count"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ assignments().length }} team members</span>
+      }
     </div>
 
     @if (loading()) {
@@ -84,7 +100,7 @@
               <div class="member-panel" [id]="'assignment-panel-' + member.TaskAssignmentId">
                 <div class="assignment-meta">
                   <span><small>Assignment state</small><strong>{{ member.AssignmentState }}</strong></span>
-                  <span><small>Assignment status</small><strong>{{ member.AssignmentStatusName }}</strong></span>
+                  <span><small>Assignment status</small><strong [class.submitted]="member.AssignmentStatusName === 'Submitted'">{{ member.AssignmentStatusName }}</strong></span>
                   <span><small>Checklist items</small><strong>{{ member.checklists.length }}</strong></span>
                 </div>
 
@@ -124,7 +140,7 @@
     } @else {
       <div class="empty-state">
         <span><i class="bi bi-inbox" aria-hidden="true"></i></span>
-        <h3>No team assignments</h3>
+        <h3>{{ mine ? 'No assignments for you' : 'No team assignments' }}</h3>
         <p>Assignment details will appear here when they are available.</p>
       </div>
     }

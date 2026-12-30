@@ -5,6 +5,16 @@
        PAGE HEADING
   ====================================== -->
 
+  <div class="details-topbar">
+    <button
+      class="back-btn"
+      type="button"
+      (click)="backToList()">
+      <mat-icon>arrow_back</mat-icon>
+      Back to My Tasks
+    </button>
+  </div>
+
   <div class="details-heading">
 
     <div>
@@ -34,15 +44,7 @@
         type="button"
         (click)="openTaskReport()">
         <mat-icon>assessment</mat-icon>
-        Task Report
-      </button>
-
-      <button
-        class="back-btn"
-        type="button"
-        (click)="backToList()">
-        <mat-icon>arrow_back</mat-icon>
-        Back to My Tasks
+        View My Task Report
       </button>
     </div>
 

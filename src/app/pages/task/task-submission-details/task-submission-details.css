@@ -50,6 +50,7 @@
   background: #fff;
   border: 1px solid var(--line);
   text-decoration: none;
+  cursor: pointer;
   transition: border-color .18s ease, background .18s ease, transform .18s ease;
 }
 
@@ -236,6 +237,7 @@
 .assignment-reference strong { color: #12618e; font-size: 12px; overflow-wrap: anywhere; }
 .member-status { padding: 7px 11px; color: #886119; background: #fff6df; border: 1px solid #f2e3b9; border-radius: 18px; font-size: 11px; font-weight: 750; white-space: nowrap; }
 .member-status.in-progress { color: #176b9a; background: #eaf5fc; border-color: #cfe6f5; }
+.member-status.submitted,
 .member-status.completed { color: #14734a; background: #ecf8f1; border-color: #d1eddd; }
 .member-status small { opacity: .75; font-size: 8px; text-transform: uppercase; }
 .expand-icon { display: grid; place-items: center; width: 30px; height: 30px; margin-left: 2px; color: #39769c; background: #f2f8fc; border-radius: 9px; }
@@ -258,6 +260,7 @@
 .checklist-copy > strong { color: #234a66; font-size: 14px; }
 .check-status { display: inline-flex; align-items: center; gap: 5px; color: #9a6c16; font-size: 12px; font-weight: 750; }
 .check-status.submitted { color: #168052; }
+.assignment-meta strong.submitted { color: #168052; }
 .submission-date { color: #6f8597; font-size: 12px; }
 .submission-date i { margin-right: 3px; }
 .file-note { color: #917333; font-size: 10px; }
@@ -338,4 +341,11 @@
   .checklist-card { flex-wrap: wrap; }
   .preview-action, .no-file { margin-left: 46px; }
   .placeholder-notice { font-size: 10px; }
+}
+
+/* Opened from My Task Details: same page padding, so both back buttons sit in the same place. */
+.submission-page.mine { max-width: none; padding: 18px 22px; }
+
+@media (max-width: 650px) {
+  .submission-page.mine { padding: 14px 10px; }
 }

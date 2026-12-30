@@ -1,6 +1,6 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Observable, Subscription, catchError, forkJoin, map, of, timeout } from 'rxjs';
 
 import { AuthService } from '../../../services/auth-service';
@@ -9,6 +9,7 @@ import { environment } from '../../../../environments/environment';
 import {
   ensureOk,
   isoDate,
+  ownAssignments,
   TASK_LIST_FROM_DATE,
   TaskAssignment,
   TaskResultRecord,
@@ -114,6 +115,11 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly master = inject(MasterService);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+
+  /** Opened from My Tasks: show only the signed-in user's own assignments. */
+  readonly mine = this.route.snapshot.data['mine'] === true;
 
   readonly taskRefNo = signal('');
   readonly task = signal<TaskRow | null>(null);
@@ -121,6 +127,8 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly expandedAssignments = signal<Set<string>>(new Set());
   readonly assignments = signal<TeamMemberSubmission[]>([]);
+  /** Assignments the task has but the API gave no details for (see loadFromTaskResults). */
+  readonly missingAssignments = signal(0);
   readonly previewChecklist = signal<SubmissionChecklistItem | null>(null);
   readonly previewLoading = signal(false);
   readonly previewMediaError = signal(false);
@@ -140,7 +148,7 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
     if (!this.task()) return 'Unavailable';
     if (!members.length) return 'Pending';
     if (members.some(member => member.AssignmentStatusName === 'Unavailable')) return 'Unavailable';
-    if (members.every(member => member.AssignmentStatusName === 'Submitted')) return 'Completed';
+    if (!this.missingAssignments() && members.every(member => member.AssignmentStatusName === 'Submitted')) return 'Completed';
     if (members.some(member => member.AssignmentStatusName !== 'Pending')) return 'In Progress';
     return 'Pending';
   });
@@ -157,6 +165,13 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
     this.routeSubscription?.unsubscribe();
     this.activeLoad?.unsubscribe();
     this.previewRequest?.unsubscribe();
+  }
+
+  backToMyTask(): void {
+    // Task Details reads its task from history state, so go back to that entry instead of
+    // opening a new one. A directly opened link has no such entry.
+    if (history.state?.fromMyTaskDetails) this.location.back();
+    else void this.router.navigate(['/admin/my-tasks']);
   }
 
   toggleAssignment(assignmentNo: string): void {
@@ -323,6 +338,7 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
     this.taskRefNo.set(taskRefNo);
     this.task.set(null);
     this.assignments.set([]);
+    this.missingAssignments.set(0);
     this.expandedAssignments.set(new Set());
     this.error.set('');
     this.loading.set(false);
@@ -345,7 +361,8 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     const load = new Subscription();
     this.activeLoad = load;
-    load.add(this.master.getTaskList(params).subscribe({
+    const tasks$ = this.mine ? this.master.getMyTaskList(params) : this.master.getTaskList(params);
+    load.add(tasks$.subscribe({
       next: response => {
         console.log('[TaskSubmissionDetails] GetTaskList complete API response', response);
         console.log('[TaskSubmissionDetails] GetTaskList response status/error details', {
@@ -354,8 +371,14 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
         });
         try {
           const valid = ensureOk(response);
-          const rows = valid.statuscode === '404' ? [] : toTaskRows(valid.data);
-          const task = rows.find(row => String(row.TaskRefNo ?? '').trim().toUpperCase() === taskRefNo.toUpperCase());
+          const data: unknown = valid.data;
+          // GetMyTaskList can return a single task object instead of an array.
+          const single = !!data && typeof data === 'object' && 'TaskId' in data;
+          const rows = valid.statuscode === '404' ? [] : toTaskRows(single ? [data] : data);
+          const match = rows.find(row => String(row.TaskRefNo ?? '').trim().toUpperCase() === taskRefNo.toUpperCase());
+          const task = match && this.mine
+            ? { ...match, Assignments: ownAssignments(match, userId, userPostingId) }
+            : match;
           if (!task) {
             this.task.set(null);
             this.assignments.set([]);
@@ -392,8 +415,9 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
   private loadAssignmentResults(task: TaskRow, load: Subscription): void {
     const taskAssignments = task.Assignments ?? [];
     if (!taskAssignments.length) {
-      this.assignments.set([]);
-      this.loading.set(false);
+      // Never fall back for "mine": GetByTaskId returns every officer's answers.
+      if (this.mine) this.loading.set(false);
+      else this.loadFromTaskResults(task, load);
       return;
     }
 
@@ -411,6 +435,45 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
       error: error => {
         console.error('[TaskSubmissionDetails] Assignment result aggregation error', error);
         this.error.set(error?.message || 'Unable to load assignment submissions.');
+        this.loading.set(false);
+      }
+    }));
+  }
+
+  /**
+   * GetTaskList omits the assignments of some tasks. Rebuild them from the submitted answers, which
+   * carry the assignment number and officer. Officers who have not submitted anything stay unknown.
+   */
+  private loadFromTaskResults(task: TaskRow, load: Subscription): void {
+    load.add(this.master.getTaskResultsByTaskId(task.TaskId).pipe(
+      map(response => {
+        const data: unknown = ensureOk(response).data;
+        return (Array.isArray(data) ? data : []) as TaskResultRecord[];
+      }),
+      catchError(error => {
+        if (error?.status === 404) return of([] as TaskResultRecord[]);
+        throw error;
+      })
+    ).subscribe({
+      next: records => {
+        const groups = new Map<string, TaskResultRecord[]>();
+        for (const record of records) {
+          const assignmentNo = record.taskAssignmentNo?.trim() ?? '';
+          groups.set(assignmentNo, [...(groups.get(assignmentNo) ?? []), record]);
+        }
+
+        const members = [...groups].map(([AssignmentNo, answers], index) =>
+          // No real assignment id is available; the page only needs a unique one.
+          this.mapAssignment(task, { TaskAssignmentId: -(index + 1), AssignmentNo } as TaskAssignment, answers)
+        );
+
+        this.assignments.set(members);
+        this.missingAssignments.set(Math.max((task.NoOfAssignments || 0) - members.length, 0));
+        if (members.length) this.expandedAssignments.set(new Set([members[0].AssignmentNo]));
+        this.loading.set(false);
+      },
+      error: error => {
+        this.error.set(error?.error?.message || error?.message || 'Unable to load task submissions.');
         this.loading.set(false);
       }
     }));

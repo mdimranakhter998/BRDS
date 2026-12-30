@@ -337,6 +337,42 @@ export const taskStatusSummary = (task: TaskRow): string => {
 export const taskAssignmentNos = (task: TaskRow): string =>
   distinctJoin(task.Assignments.map(a => a.AssignmentNo).sort()) || task.AssignmentNo?.trim() || '';
 
+/** The task's assignments held by this user and posting: assigned directly, or delegated to them. */
+export const ownAssignments = (
+  task: TaskRow,
+  userId: string | number,
+  userPostingId: string | number
+): TaskAssignment[] => {
+  const same = (a: unknown, b: unknown) => String(a ?? '') === String(b);
+
+  const assigned = task.Assignments.filter(a =>
+    same(a.AssignedUserId, userId) && same(a.AssignedUserPostingId, userPostingId)
+  );
+
+  const delegated = task.Delegations
+    .filter(d =>
+      same(d.DelegatedToUserId, userId) &&
+      same(d.DelegatedUserPostingId, userPostingId) &&
+      String(d.IsDelegatedToUser ?? 'N').trim().toUpperCase() === 'Y' &&
+      !assigned.some(a => a.TaskAssignmentId === d.TaskAssignmentId)
+    )
+    .map(d => {
+      const original = task.Assignments.find(a => a.TaskAssignmentId === d.TaskAssignmentId);
+      return {
+        ...original,
+        TaskAssignmentId: d.TaskAssignmentId,
+        // The task-level AssignmentNo is the viewer's own assignment.
+        AssignmentNo: original?.AssignmentNo ?? task.AssignmentNo,
+        AssignedUserId: d.DelegatedToUserId,
+        AssignedUserPostingId: d.DelegatedUserPostingId,
+        AssignedUserName: d.DelegatedToUserName,
+        AssignedDesignationName: d.DelegatedDesignationName
+      } as TaskAssignment;
+    });
+
+  return [...assigned, ...delegated];
+};
+
 /**
  * The "Can this task be delegated?" choice made at creation, or null when the response does not say.
  * GetTaskList carries it only on each assignment (CanDelegateTask); the task-level IsDelegated means

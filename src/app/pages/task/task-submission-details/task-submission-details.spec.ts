@@ -1,0 +1,53 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import { AuthService } from '../../../services/auth-service';
+import { MasterService } from '../../../services/master-service';
+import { TaskSubmissionDetailsComponent } from './task-submission-details';
+
+const ok = (data: unknown) => of({ statuscode: '200', message: '', authToken: null, data });
+const task = {
+  TaskId: 71, UserID: 1, UserPostingId: 2, TaskRefNo: 'TASK71', NoOfAssignments: 2,
+  Assignments: [], Checklists: [{ TaskChecklistId: 1, CheckListId: 5, CheckListName: 'Photo' }]
+};
+const answer = { taskAssignmentNo: 'A1', checkListId: 5, officerName: 'Officer One', fieldType: 'I' };
+
+function render(mine: boolean, results: unknown) {
+  const master = {
+    getTaskList: vi.fn(() => ok([task])),
+    getMyTaskList: vi.fn(() => ok([task])),
+    getTaskResultsByTaskId: vi.fn(() => results)
+  };
+  TestBed.configureTestingModule({
+    imports: [TaskSubmissionDetailsComponent],
+    providers: [
+      provideRouter([]),
+      { provide: MasterService, useValue: master },
+      { provide: AuthService, useValue: { user: () => ({ UserId: 1 }), currentPosting: () => ({ UserPostingId: 2 }) } },
+      { provide: ActivatedRoute, useValue: { snapshot: { data: { mine } }, paramMap: of(convertToParamMap({ taskRefNo: 'TASK71' })) } }
+    ]
+  });
+  const fixture = TestBed.createComponent(TaskSubmissionDetailsComponent);
+  fixture.detectChanges();
+  return { master, page: fixture.componentInstance, text: fixture.nativeElement.textContent as string };
+}
+
+describe('TaskSubmissionDetails when the task list omits assignments', () => {
+  it('shows the submissions found by task id, without calling the task completed', () => {
+    const { page, text } = render(false, ok([answer]));
+    expect(text).toContain('Officer One');
+    expect(text).toContain('1 of 2 assignments have no submissions yet');
+    expect(page.overallTaskStatus()).toBe('In Progress');
+  });
+
+  it('explains an empty page when nothing is submitted', () => {
+    const { page, text } = render(false, throwError(() => ({ status: 404 })));
+    expect(page.error()).toBe('');
+    expect(text).toContain('2 of 2 assignments have no submissions yet');
+  });
+
+  it("never loads other officers' answers on the My Task report", () => {
+    expect(render(true, ok([answer])).master.getTaskResultsByTaskId).not.toHaveBeenCalled();
+  });
+});

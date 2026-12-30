@@ -299,6 +299,16 @@ export const routes: Routes = [
       },
 
       {
+        // Same page as tasks/report/submission, limited to the signed-in user's own assignments.
+        path: 'my-task-report/:taskRefNo',
+        loadComponent: () =>
+          import('./pages/task/task-submission-details/task-submission-details')
+            .then(m => m.TaskSubmissionDetailsComponent),
+        canActivate: [permissionGuard],
+        data: { permission: ['MY_TASK_VIEW', 'TASK_DELEGATE_VIEW'], mine: true }
+      },
+
+      {
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'
