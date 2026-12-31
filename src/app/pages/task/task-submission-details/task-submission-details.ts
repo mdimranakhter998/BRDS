@@ -16,6 +16,7 @@ import {
   TaskRow,
   toTaskRows
 } from '../task.model';
+import { MyTaskDetails } from '../my-task-details/my-task-details';
 
 type SubmissionState = 'submitted' | 'pending' | 'unavailable';
 type PreviewKind = 'image' | 'pdf' | 'video' | 'other';
@@ -107,7 +108,7 @@ const mapFieldType = (fieldType: string | null | undefined): { kind: PreviewKind
 @Component({
   selector: 'app-task-submission-details',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, MyTaskDetails],
   templateUrl: './task-submission-details.html',
   styleUrl: './task-submission-details.css'
 })
@@ -151,6 +152,15 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
     if (!this.missingAssignments() && members.every(member => member.AssignmentStatusName === 'Submitted')) return 'Completed';
     if (members.some(member => member.AssignmentStatusName !== 'Pending')) return 'In Progress';
     return 'Pending';
+  });
+
+  /** The task for the description block; officers come from the submissions when the list omits them. */
+  readonly reportTask = computed<TaskRow | null>(() => {
+    const task = this.task();
+    if (this.mine || this.loading() || !task) return null;
+    return task.Assignments.length
+      ? task
+      : { ...task, Assignments: this.assignments() as unknown as TaskAssignment[] };
   });
 
   ngOnInit(): void {

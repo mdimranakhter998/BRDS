@@ -1,11 +1,11 @@
 
-<div class="task-details-page">
+<div class="task-details-page" [class.embedded]="reportTask">
 
   <!-- =====================================
        PAGE HEADING
   ====================================== -->
 
-  <div class="details-topbar">
+  <div class="details-topbar" *ngIf="!reportTask">
     <button
       class="back-btn"
       type="button"
@@ -15,7 +15,7 @@
     </button>
   </div>
 
-  <div class="details-heading">
+  <div class="details-heading" *ngIf="!reportTask">
 
     <div>
 
@@ -345,7 +345,8 @@
             </div>
 
 
-            <div>
+            <!-- Department is the signed-in user's own, so it is left out of the report. -->
+            <div *ngIf="!reportTask">
 
               <span>Department</span>
 
@@ -791,7 +792,7 @@
          BOTTOM ACTION
     ====================================== -->
 
-    <div class="bottom-actions">
+    <div class="bottom-actions" *ngIf="!reportTask">
       
       <button
         class="back-btn"

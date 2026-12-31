@@ -7,6 +7,8 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   inject
@@ -26,8 +28,10 @@ import { AuthService } from '../../../services/auth-service';
 
 import {
   TASK_LIST_FROM_DATE,
+  distinctJoin,
   ensureOk,
   isoDate,
+  taskAssignmentNos,
   toTaskRows,
   type TaskDelegation,
   type TaskAssignment,
@@ -117,7 +121,11 @@ interface DelegationEmployeeOption {
   styleUrls: ['./my-task-details.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class MyTaskDetails implements OnInit, OnDestroy {
+export class MyTaskDetails implements OnInit, OnChanges, OnDestroy {
+
+  /** Set by the admin task report, which embeds this page read-only for a task of any officer. */
+  @Input() reportTask: TaskRow | null = null;
+  @Input() reportStatus = '';
 
   private readonly router = inject(Router);
   private readonly master = inject(MasterService);
@@ -497,7 +505,7 @@ export class MyTaskDetails implements OnInit, OnDestroy {
 get canDelegateCurrentTask(): boolean {
   const task = this.taskRecord;
 
-  if (!task || this.taskType !== 'Assigned') {
+  if (!task || this.reportTask || this.taskType !== 'Assigned') {
     return false;
   }
 
@@ -532,7 +540,13 @@ get canDelegateCurrentTask(): boolean {
   // INITIALIZATION
   // =========================================
 
+  ngOnChanges(): void {
+    if (this.reportTask) this.setTask(this.reportTask);
+  }
+
   ngOnInit(): void {
+
+    if (this.reportTask) return;
 
     const state = (history.state ?? {}) as {
       taskId?: string | number;
@@ -769,6 +783,13 @@ assignmentNo: String(
         task.DurationInDays ?? 0
 
     };
+
+    if (this.reportTask) {
+      // The defaults above describe the viewer's own assignment; the report covers every officer.
+      this.task.assignmentNo = taskAssignmentNos(task);
+      this.task.assignedTo = distinctJoin(assignments.map(item => item.AssignedUserName ?? null)) || 'Not available';
+      this.task.status = this.reportStatus;
+    }
 
     this.locations = (task.Locations ?? []).map(
       (location: any) => this.mapLocation(location)

@@ -8,7 +8,7 @@ import { TaskSubmissionDetailsComponent } from './task-submission-details';
 
 const ok = (data: unknown) => of({ statuscode: '200', message: '', authToken: null, data });
 const task = {
-  TaskId: 71, UserID: 1, UserPostingId: 2, TaskRefNo: 'TASK71', NoOfAssignments: 2,
+  TaskId: 71, UserID: 1, UserPostingId: 2, TaskRefNo: 'TASK71', Description: 'Inspect the site', NoOfAssignments: 2,
   Assignments: [], Checklists: [{ TaskChecklistId: 1, CheckListId: 5, CheckListName: 'Photo' }]
 };
 const answer = { taskAssignmentNo: 'A1', checkListId: 5, officerName: 'Officer One', fieldType: 'I' };
@@ -45,6 +45,18 @@ describe('TaskSubmissionDetails when the task list omits assignments', () => {
     const { page, text } = render(false, throwError(() => ({ status: 404 })));
     expect(page.error()).toBe('');
     expect(text).toContain('2 of 2 assignments have no submissions yet');
+  });
+
+  it('shows the full task description above the submissions on the admin report only', () => {
+    const { text } = render(false, ok([answer]));
+    expect(text).toContain('Inspect the site');
+    expect(text).toContain('Task Location');
+    expect(text.indexOf('Task Information')).toBeLessThan(text.indexOf('Team member submissions'));
+    expect(text).not.toContain('Back to My Tasks');
+    expect(text).not.toContain('Delegate Task');
+
+    TestBed.resetTestingModule();
+    expect(render(true, ok([answer])).text).not.toContain('Task Information');
   });
 
   it("never loads other officers' answers on the My Task report", () => {

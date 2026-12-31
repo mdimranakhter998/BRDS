@@ -28,6 +28,14 @@
   line-height: 1.5;
 }
 
+/* Inside the admin task report, which supplies its own page padding and background. */
+.task-details-page.embedded {
+  min-height: 0;
+  padding: 0;
+  margin: 14px 0 27px;
+  background: none;
+}
+
 /* =========================================
    MATERIAL ICONS
 ========================================= */
