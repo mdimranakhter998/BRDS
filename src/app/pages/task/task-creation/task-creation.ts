@@ -1,7 +1,7 @@
-import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { finalize, map, tap } from 'rxjs';
+import { MonoTypeOperatorFunction, Subscription, finalize, map, tap } from 'rxjs';
 import { AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -105,10 +105,20 @@ export class TaskCreation implements OnInit {
   private master = inject(MasterService);
   private http = inject(HttpClient);
   private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+
+  /** The app is zoneless and this page keeps plain fields, so every API call must request a re-render. */
+  private refreshView<T>(): MonoTypeOperatorFunction<T> {
+    return finalize(() => this.cdr.markForCheck());
+  }
 
   categories: any[] = [];
   schemes: any[] = [];
   officers: any[] = [];
+  officersLoading = false;
+  officersError = '';
+  private assignablePostingIds = new Set<string>();
+  private officersRequest?: Subscription;
   districts: any[] = [];
   blocks: any[] = [];
   panchayats: any[] = [];
@@ -304,8 +314,8 @@ export class TaskCreation implements OnInit {
     isDelegated: [false],
     locationType: [this.addressLocationId],
     district: [null],
-    block: [null],
-    panchayat: [null],
+    block: [null as string | null],
+    panchayat: [null as number | null],
     address: [''],
     building: [null as number | null],
     latitude: [null as string | null],
@@ -436,16 +446,12 @@ export class TaskCreation implements OnInit {
     if (this.route.snapshot.data['mode'] === 'create') {
       this.openForm();
     }
-    this.master.getTaskCategory().subscribe(res => this.categories = res.data ?? []);
-    this.master.getSchemeList({}).subscribe(res => this.schemes = res.data ?? []);
-    this.master.getProfileList().subscribe(res => {
-      console.log('GetProfileList response:', res);
-      this.officers = (res.data ?? []).map(o => ({ ...o, label: `${o.Name} (${o.ProfileId})` }));
-    });
-    this.master.getCheckList(this.deptId).subscribe(res => this.checklists = res.data ?? []);
-    this.master.getLocation(this.deptId).subscribe(res =>
+    this.master.getTaskCategory().pipe(this.refreshView()).subscribe(res => this.categories = res.data ?? []);
+    this.master.getSchemeList({}).pipe(this.refreshView()).subscribe(res => this.schemes = res.data ?? []);
+    this.master.getCheckList(this.deptId).pipe(this.refreshView()).subscribe(res => this.checklists = res.data ?? []);
+    this.master.getLocation(this.deptId).pipe(this.refreshView()).subscribe(res =>
       this.locationTypes = [...(res.data ?? [])].sort((a, b) => a.Id - b.Id));
-    this.master.getDropdownDistrictList().subscribe(res => this.districts = res.data ?? []);
+    this.master.getDropdownDistrictList().pipe(this.refreshView()).subscribe(res => this.districts = res.data ?? []);
     this.loadBuildings();
   }
 
@@ -477,7 +483,7 @@ export class TaskCreation implements OnInit {
       if (!buildingType) {
         return;
       }
-      this.master.getAssetList(this.deptId, String(buildingType.AssetTypeId)).subscribe({
+      this.master.getAssetList(this.deptId, String(buildingType.AssetTypeId)).pipe(this.refreshView()).subscribe({
         next: assets => this.buildings = (assets.data ?? [])
           .filter(b => b.IsActive !== 'N')
           .map(b => ({ ...b, label: [b.Name, b.DistrictName].filter(Boolean).join(' — ') })),
@@ -521,6 +527,69 @@ export class TaskCreation implements OnInit {
       this.blocks = [];
       this.panchayats = [];
     }
+    this.loadOfficers();
+  }
+
+  /** The codes the officer list is fetched for, or null until the task location is chosen. */
+  private officerScope(): { districtCode: string; blockCode: string; panchayatCode: string } | null {
+    const type = this.f.locationType.value;
+    const scope = (district: unknown, block: unknown, panchayat: unknown) => ({
+      districtCode: String(district ?? 0).trim(),
+      blockCode: String(block ?? 0).trim(),
+      panchayatCode: String(panchayat ?? 0).trim()
+    });
+
+    if (type === this.addressLocationId) {
+      const { district, block, panchayat } = this.form.getRawValue();
+      return district === null || block === null || panchayat === null ? null : scope(district, block, panchayat);
+    }
+    if (type === this.buildingLocationId) {
+      const building = this.selectedBuilding;
+      return building ? scope(building.DistrictId, building.BlockId, building.PanchayatId) : null;
+    }
+    // A GIS point carries no area codes, so offer the officers of the creator's own area.
+    const posting = this.auth.currentPosting();
+    return posting ? scope(posting.DistrictCode, posting.BlockCode, posting.PanchayatCode) : null;
+  }
+
+  /** Reload the officers for the chosen location and drop selected ones who cannot be assigned there. */
+  loadOfficers(): void {
+    this.officersRequest?.unsubscribe();
+    this.officersLoading = false;
+    this.officersError = '';
+
+    const scope = this.officerScope();
+    if (!scope) {
+      this.setOfficers([]);
+      return;
+    }
+
+    this.officersLoading = true;
+    this.officersRequest = this.master.getTaskAssignableOfficers(scope).pipe(this.refreshView()).subscribe({
+      next: res => {
+        this.officersLoading = false;
+        this.setOfficers(res.data ?? []);
+        this.officersError = this.officers.length ? '' : res.message && !res.data
+          ? res.message
+          : 'No officers are available for this location.';
+      },
+      error: err => {
+        this.officersLoading = false;
+        this.setOfficers([]);
+        this.officersError = err?.error?.message || 'Could not load officers.';
+      }
+    });
+  }
+
+  private setOfficers(rows: any[]): void {
+    this.assignablePostingIds = new Set(rows.map(row => String(row.UserPostingId)));
+    // One row per posting: list each officer once.
+    this.officers = [...new Map(rows.map(row => [
+      row.UserId, { Id: row.UserId, label: `${row.Name} (${row.LoginUserId})` }
+    ])).values()];
+    this.f.officers.setValue(this.selectedOfficerIds.filter(id => this.officers.some(o => o.Id === id)));
+    this.officerPostings = {};
+    this.syncPostings();
   }
 
   applyDurationRange(): void {
@@ -709,8 +778,10 @@ export class TaskCreation implements OnInit {
 
     const district = this.f.district.value;
     if (district) {
-      this.master.getDropdownBlockList(String(district)).subscribe(res => this.blocks = res.data ?? []);
+      this.master.getDropdownBlockList(String(district)).pipe(this.refreshView()).subscribe(res =>
+        this.blocks = [{ BlockCode: '0', Name: 'All Blocks' }, ...(res.data ?? [])]);
     }
+    this.loadOfficers();
   }
 
   onBlockChange(): void {
@@ -719,12 +790,15 @@ export class TaskCreation implements OnInit {
 
     const district = this.f.district.value;
     const block = this.f.block.value;
-    if (district && block) {
-      this.master.getDropdownPanchayatList(String(block))
-        .subscribe(res => this.panchayats = res.data ?? []);
-        console.log(this.panchayats)
+    const all = { Code: 0, Name: 'All Panchayats' };
+    if (block === '0') {
+      this.panchayats = [all];
+      this.f.panchayat.setValue(all.Code);
+    } else if (district && block) {
+      this.master.getDropdownPanchayatList(String(block)).pipe(this.refreshView())
+        .subscribe(res => this.panchayats = [all, ...(res.data ?? [])]);
     }
-    
+    this.loadOfficers();
   }
 
   openForm(): void {
@@ -774,16 +848,17 @@ export class TaskCreation implements OnInit {
     const state: OfficerPostings = { loading: true, error: '', options: [], selected: [] };
     this.officerPostings[id] = state;
 
-    this.master.getUserProfilePosting(this.deptId, id).subscribe({
+    this.master.getUserProfilePosting(this.deptId, id).pipe(this.refreshView()).subscribe({
       next: res => {
         if (this.officerPostings[id] !== state) {
           return;
         }
         const profile = Array.isArray(res.data) ? res.data[0] : res.data;
-        const options = ((profile?.UserPostings ?? profile?.profilePostings ?? []) as any[]).map(toPostingOption);
+        const options = ((profile?.UserPostings ?? profile?.profilePostings ?? []) as any[]).map(toPostingOption)
+          .filter(o => this.assignablePostingIds.has(String(o.id)));
         state.loading = false;
         state.options = options;
-        state.selected = options.filter(o => o.primary).map(o => o.index);
+        state.selected = options.filter(o => o.primary || options.length === 1).map(o => o.index);
         state.error = options.length ? '' : 'No posting found for this officer.';
       },
       error: err => {
@@ -967,7 +1042,7 @@ export class TaskCreation implements OnInit {
 
     this.isSaving = true;
 
-    this.master.createTask(payload).subscribe({
+    this.master.createTask(payload).pipe(this.refreshView()).subscribe({
       next: res => {
         this.isSaving = false;
 
@@ -980,35 +1055,29 @@ export class TaskCreation implements OnInit {
           return;
         }
 
-        // Save failed: keep the form values and return from Preview to Edit.
-        // Do not call clearForm() or closeForm() on failure.
-        this.showPreview = false;
-
-        Swal.fire({
-          icon: 'error',
-          title: 'Task Creation Failed!',
-          text: res.message || 'Unable to create task. Please correct the details and try again.',
-          confirmButtonColor: '#dc2626'
-        });
+        this.showSaveError(res.message);
       },
       error: err => {
         this.isSaving = false;
+        this.showSaveError(err?.error?.message || err?.error?.inner?.message || err?.message);
+      }
+    });
+  }
 
-        // HTTP/API error: preserve entered values and show the editable form.
-        this.showPreview = false;
-
-        const errorMessage =
-          err?.error?.message ||
-          err?.error?.inner?.message ||
-          err?.message ||
-          'Something went wrong. Please try again.';
-
-        Swal.fire({
-          icon: 'error',
-          title: 'Task Creation Failed!',
-          text: errorMessage,
-          confirmButtonColor: '#dc2626'
-        });
+  /** The entered values are kept: edit them now, or close and use Edit / Confirm on the preview. */
+  private showSaveError(message?: string): void {
+    Swal.fire({
+      icon: 'error',
+      title: 'Task Creation Failed!',
+      text: message || 'Unable to create task. Please correct the details and try again.',
+      showCancelButton: true,
+      confirmButtonText: 'Edit Task',
+      cancelButtonText: 'Close',
+      confirmButtonColor: '#0870c9'
+    }).then(result => {
+      if (result.isConfirmed) {
+        this.backToEdit();
+        this.cdr.markForCheck();
       }
     });
   }

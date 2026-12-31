@@ -460,7 +460,8 @@
                 bindLabel="Name"
                 bindValue="Code"
                 formControlName="panchayat"
-                placeholder="Select Panchayat">
+                placeholder="Select Panchayat"
+                (change)="loadOfficers()">
               </ng-select>
               <div class="invalid-feedback d-block" *ngIf="f.panchayat.touched && f.panchayat.invalid">
                 Please select panchayat.
@@ -489,7 +490,8 @@
                 bindLabel="label"
                 bindValue="Id"
                 formControlName="building"
-                placeholder="Select Building">
+                placeholder="Select Building"
+                (change)="loadOfficers()">
               </ng-select>
               <div class="invalid-feedback d-block" *ngIf="f.building.touched && f.building.invalid">
                 Please select building.
@@ -623,9 +625,17 @@
               formControlName="officers"
               [multiple]="true"
               [closeOnSelect]="false"
-              placeholder="Select Officers"
+              [loading]="officersLoading"
+              [placeholder]="officers.length || officersLoading ? 'Select Officers' : 'Select task location first'"
+              notFoundText="No officers available"
               (change)="syncPostings()">
             </ng-select>
+            @if (officersError) {
+              <span class="posting-note text-danger">
+                {{ officersError }}
+                <button type="button" class="btn-link-retry" (click)="loadOfficers()">Retry</button>
+              </span>
+            }
             <div class="invalid-feedback d-block" *ngIf="f.officers.touched && f.officers.invalid">
               Please select at least one officer.
             </div>

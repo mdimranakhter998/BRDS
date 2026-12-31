@@ -31,6 +31,7 @@ import {
   distinctJoin,
   ensureOk,
   isoDate,
+  ownAssignments,
   taskAssignmentNos,
   toTaskRows,
   type TaskDelegation,
@@ -723,7 +724,7 @@ get canDelegateCurrentTask(): boolean {
 
     const assignments = this.getAssignments(task);
     const delegatedTo = this.joinLocation(
-      (task.Delegations ?? []).map(item =>
+      this.inScope(task, task.Delegations).map(item =>
         item.DelegatedToUserName ?? item.AssignedUserName
       )
     );
@@ -807,9 +808,21 @@ assignmentNo: String(
   private getAssignments(task: TaskRow): (TaskAssignment | TaskDelegation)[] {
 
     return this.taskType === 'Delegated'
-      ? task.Delegations ?? []
-      : task.Assignments ?? [];
+      ? this.inScope(task, task.Delegations)
+      : this.inScope(task, task.Assignments);
 
+  }
+
+  /** The admin report covers every officer; My Task Details only the signed-in user's own assignments. */
+  private inScope<T extends { TaskAssignmentId: number }>(task: TaskRow, items: T[]): T[] {
+    if (this.reportTask) return items ?? [];
+
+    const posting = this.auth.currentPosting();
+    const ownIds = new Set(
+      ownAssignments(task, this.auth.user()?.UserId ?? '', posting?.UserPostingId ?? posting?.Id ?? '')
+        .map(item => item.TaskAssignmentId)
+    );
+    return (items ?? []).filter(item => ownIds.has(item.TaskAssignmentId));
   }
 
 
@@ -1259,7 +1272,7 @@ assignmentNo: String(
 
     const mapQuery = isGps
       ? `${lat},${lng}`
-      : address;
+      : address.replace(/, All (Blocks|Panchayats)/g, '');
 
     const mapUrl = mapQuery
       ? this.sanitizer.bypassSecurityTrustResourceUrl(
