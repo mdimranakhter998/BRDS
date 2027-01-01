@@ -1,4 +1,4 @@
-import { ownAssignments, TaskRow } from './task.model';
+import { ownAssignments, TaskRow, toTaskRows } from './task.model';
 
 describe('ownAssignments', () => {
   const task = {
@@ -27,5 +27,24 @@ describe('ownAssignments', () => {
 
   it('falls back to the task-level number when the original assignment is not returned', () => {
     expect(numbers(40, 400)).toEqual(['A-OWN']);
+  });
+});
+
+describe('toTaskRows area names', () => {
+  const names = (location: object) => {
+    const [l] = toTaskRows([{ TaskId: 1, UserID: 1, UserPostingId: 1, Locations: [location] }])[0].Locations;
+    return [l.BlockName, l.PanchayatName];
+  };
+
+  it('labels an omitted or zero block / panchayat under a district as all', () => {
+    expect(names({ DistrictCode: 230 })).toEqual(['All Blocks', 'All Panchayats']);
+    expect(names({ DistrictCode: 230, BlockCode: 0, PanchayatCode: 0 })).toEqual(['All Blocks', 'All Panchayats']);
+    expect(names({ DistrictCode: 230, BlockCode: 1403, BlockName: 'Bihta' })).toEqual(['Bihta', 'All Panchayats']);
+  });
+
+  it('does not guess for GIS points, buildings or a code without a name', () => {
+    expect(names({ Lat: '25.6', Lng: '85.1' })).toEqual([null, null]);
+    expect(names({ DistrictCode: 230, AssetId: 1 })).toEqual([null, null]);
+    expect(names({ DistrictCode: 230, BlockCode: 1403, PanchayatCode: 5 })).toEqual([null, null]);
   });
 });

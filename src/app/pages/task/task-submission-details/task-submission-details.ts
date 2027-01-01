@@ -7,6 +7,7 @@ import { AuthService } from '../../../services/auth-service';
 import { MasterService } from '../../../services/master-service';
 import { environment } from '../../../../environments/environment';
 import {
+  distinctJoin,
   ensureOk,
   isoDate,
   ownAssignments,
@@ -62,6 +63,10 @@ interface TeamMemberSubmission {
   AssignedUserId: number | null;
   AssignedUserName: string;
   AssignedDesignationName: string;
+  /** Set when the assignment was handed on to another officer. */
+  DelegatedTo: string;
+  /** Who actually submitted the answers (the assignee or their delegate). */
+  SubmittedBy: string;
   AssignmentStatusName: string;
   AssignmentState: string;
   checklists: SubmissionChecklistItem[];
@@ -686,13 +691,18 @@ export class TaskSubmissionDetailsComponent implements OnInit, OnDestroy {
       AssignedUserId: payload?.AssignedUserId ?? assignment.AssignedUserId ?? firstRecord?.userId ?? null,
       AssignedUserName:
         payload?.AssignedUserName ||
-        records.find(record => record.officerName)?.officerName ||
         assignment.AssignedUserName ||
+        records.find(record => record.officerName)?.officerName ||
         'Officer name unavailable',
       AssignedDesignationName:
         payload?.AssignedDesignationName ||
         assignment.AssignedDesignationName ||
         '',
+      DelegatedTo:
+        assignment.IsDelegatedToUser === 'Y' && assignment.DelegatedToUserName !== assignment.AssignedUserName
+          ? assignment.DelegatedToUserName ?? ''
+          : '',
+      SubmittedBy: distinctJoin(records.map(record => record.officerName)),
       AssignmentStatusName: status,
       AssignmentState:
         payload?.AssignmentState ||

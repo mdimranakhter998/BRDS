@@ -94,6 +94,7 @@
               <span class="member-identity">
                 <span class="member-name">{{ member.AssignedUserName }}</span>
                 <span class="member-designation">{{ member.AssignedDesignationName || '—' }}</span>
+                @if (member.DelegatedTo) { <span class="member-designation">Delegated to {{ member.DelegatedTo }}</span> }
               </span>
               <span class="assignment-reference"><small>ASSIGNMENT NO</small><strong>{{ member.AssignmentNo }}</strong></span>
               <span class="member-status" [ngClass]="member.AssignmentStatusName.toLowerCase().replace(' ', '-')">{{ member.AssignmentStatusName }}</span>
@@ -105,11 +106,12 @@
                 <div class="assignment-meta">
                   <span><small>Assignment state</small><strong>{{ member.AssignmentState }}</strong></span>
                   <span><small>Assignment status</small><strong [class.submitted]="member.AssignmentStatusName === 'Submitted'">{{ member.AssignmentStatusName }}</strong></span>
+                  @if (member.SubmittedBy) { <span><small>Submitted by</small><strong>{{ member.SubmittedBy }}</strong></span> }
                   <span><small>Checklist items</small><strong>{{ member.checklists.length }}</strong></span>
                 </div>
 
                 <div class="checklist-grid">
-                  @for (item of member.checklists; track item.checkListId) {
+                  @for (item of member.checklists; track $index) {
                     <article class="checklist-card" [class.is-submitted]="item.state === 'submitted'">
                       <span class="checklist-icon" [ngClass]="item.kind"><i class="bi" [ngClass]="item.icon" aria-hidden="true"></i></span>
                       <div class="checklist-copy">

@@ -13,10 +13,11 @@ const task = {
 };
 const answer = { taskAssignmentNo: 'A1', checkListId: 5, officerName: 'Officer One', fieldType: 'I' };
 
-function render(mine: boolean, results: unknown) {
+function render(mine: boolean, results: unknown, row: unknown = task, byAssignment: Record<string, unknown[]> = {}) {
   const master = {
-    getTaskList: vi.fn(() => ok([task])),
-    getMyTaskList: vi.fn(() => ok([task])),
+    getTaskList: vi.fn(() => ok([row])),
+    getMyTaskList: vi.fn(() => ok([row])),
+    getByAssignment: vi.fn((no: string) => ok(byAssignment[no] ?? [])),
     getTaskResultsByTaskId: vi.fn(() => results)
   };
   TestBed.configureTestingModule({
@@ -61,5 +62,36 @@ describe('TaskSubmissionDetails when the task list omits assignments', () => {
 
   it("never loads other officers' answers on the My Task report", () => {
     expect(render(true, ok([answer])).master.getTaskResultsByTaskId).not.toHaveBeenCalled();
+  });
+});
+
+describe('TaskSubmissionDetails for a task with several officers', () => {
+  const row = {
+    ...task,
+    Assignments: [
+      { TaskAssignmentId: 1, AssignmentNo: 'A1', AssignedUserId: 1, AssignedUserPostingId: 2, AssignedUserName: 'Own Officer' },
+      { TaskAssignmentId: 2, AssignmentNo: 'A2', AssignedUserId: 8, AssignedUserPostingId: 9, AssignedUserName: 'Other Officer',
+        IsDelegatedToUser: 'Y', DelegatedToUserName: 'Delegate Officer' }
+    ],
+    Locations: [{ TaskLocationId: 1, DistrictCode: 230, DistrictName: 'PATNA', LocationType: 'CODE' }]
+  };
+  const results = { A1: [{ ...answer, officerName: 'Own Officer' }], A2: [{ ...answer, officerName: 'Delegate Officer' }] };
+
+  it('lists every officer on the report, keeping the assignee when a delegate submitted', () => {
+    const { page, text } = render(false, ok([]), row, results);
+    expect(page.assignments().map(m => [m.AssignmentNo, m.AssignedUserName, m.DelegatedTo, m.SubmittedBy])).toEqual([
+      ['A1', 'Own Officer', '', 'Own Officer'],
+      ['A2', 'Other Officer', 'Delegate Officer', 'Delegate Officer']
+    ]);
+    expect(text).toContain('A1, A2');
+    expect(text).toContain('All Blocks');
+    expect(text).toContain('All Panchayats');
+  });
+
+  it("requests and shows only the user's own assignment on the My Task report", () => {
+    const { master, text } = render(true, ok([]), row, results);
+    expect(master.getByAssignment.mock.calls).toEqual([['A1']]);
+    expect(text).toContain('Own Officer');
+    expect(text).not.toContain('Other Officer');
   });
 });

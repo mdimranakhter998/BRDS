@@ -331,9 +331,16 @@ export class MasterService {
     );
   }
 
-  getProfileList(): Observable<ApiResponse<any[]>> {
-    return this.get<any[]>(
-      '/Master/GetProfileList'
+  /** Officers (one row per posting) who can be given a task at this location. Code '0' means "all". */
+  getTaskAssignableOfficers(location: {
+    districtCode: string;
+    blockCode: string;
+    panchayatCode: string;
+  }): Observable<ApiResponse<any[]>> {
+
+    return this.post<any[]>(
+      '/Master/GetTaskAssignableOfficers',
+      location
     );
   }
 

@@ -17,6 +17,7 @@ export interface TaskAssignment {
   IsDelegatedToUser: 'Y' | 'N' | null;
   /** The "Can this task be delegated?" choice made when the task was created. */
   CanDelegateTask?: 'Y' | 'N' | null;
+  DelegatedToUserName?: string | null;
   AssignmentStatusId: number | null;
   AssignmentStatusName: string | null;
 }
@@ -189,6 +190,20 @@ const taskArray = <T>(
   throw new Error(`Task response field ${field} must be an array.`);
 };
 
+/**
+ * "All" is sent as code 0 on creation, but the task APIs then leave the code and name out altogether.
+ * The form makes block and panchayat mandatory for an address, so none under a district means all.
+ * Buildings (AssetId) are skipped: theirs can be genuinely unknown.
+ */
+const withAllAreaNames = (location: TaskLocation): TaskLocation => {
+  const all = (code: unknown) => !!location.DistrictCode && !location.AssetId && !Number(code ?? 0);
+  return {
+    ...location,
+    BlockName: location.BlockName || (all(location.BlockCode) ? 'All Blocks' : null),
+    PanchayatName: location.PanchayatName || (all(location.PanchayatCode) ? 'All Panchayats' : null)
+  };
+};
+
 const parseTaskIdentity = (value: unknown, field: string): number => {
   if (value === null || value === undefined || String(value).trim() === '') {
     throw new Error(`Task response is missing ${field}.`);
@@ -257,7 +272,7 @@ export const toTaskRows = (
         taskData.Locations ?? taskData.LocationsJson,
         'Locations',
         allowJsonStrings
-      )),
+      )).map(withAllAreaNames),
       Checklists: distinctBy(taskArray<TaskChecklistRef>(
         taskData.Checklists ?? taskData.ChecklistsJson,
         'Checklists',
