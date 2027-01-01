@@ -286,7 +286,17 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
         return '-';
     }
   }
+getLocationName(
+  code: string | number | null | undefined,
+  name: string | null | undefined
+): string {
 
+  if (code !== null && code !== undefined && String(code).trim() === '0') {
+    return 'All';
+  }
+
+  return String(name ?? '').trim() || '-';
+}
   private extractUserArray(response: any): any[] {
     let payload: any = response?.data ?? response;
 
@@ -362,9 +372,20 @@ toggleUserStatus(user: UserRecord, checked: boolean): void {
           gender: this.getGender(item.Gender ?? item.gender),
           dob: item.DOB ?? item.Dob ?? item.dob ?? null,
           designation: item.DesignationName ?? item.designationName ?? '-',
-          district: item.DistName ?? item.DistrictName ?? item.districtName ?? '-',
-          block: item.BlokName ?? item.BlockName ?? item.blockName ?? '-',
-          panchayat: item.PanchayatName ?? item.panchayatName ?? '-',
+          district: this.getLocationName(
+            item.DistrictCode ?? item.DistCode ?? item.districtCode,
+            item.DistName ?? item.DistrictName ?? item.districtName
+          ),
+
+          block: this.getLocationName(
+            item.BlockCode ?? item.BlokCode ?? item.blockCode,
+            item.BlokName ?? item.BlockName ?? item.blockName
+          ),
+
+        panchayat: this.getLocationName(
+          item.PanchayatCode ?? item.PanchayatId ?? item.panchayatCode,
+          item.PanchayatName ?? item.panchayatName
+        ),
           email: String(item.Email ?? item.email ?? '').trim() || '-',
           phone: String(item.MobileNo ?? item.Phone ?? item.mobileNo ?? '').trim() || '-',
           altPhone: String(item.AlternateMobileNo ?? item.alternateMobileNo ?? '').trim() || '-',

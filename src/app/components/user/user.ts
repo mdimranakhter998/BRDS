@@ -141,7 +141,7 @@ export class User implements OnInit {
   private route = inject(ActivatedRoute);
 
   userForm!: FormGroup;
-
+showConfirmAadhaar = false;
   users: UserRecord[] = [];
 
   showForm = false;
@@ -250,6 +250,24 @@ export class User implements OnInit {
         Validators.pattern(/^[6-9][0-9]{9}$/)
       ],
       aadhaar: [
+        '',
+        [
+          Validators.required,
+          Validators.pattern(/^[0-9]{12}$/),
+          control => {
+            const value = String(control.value ?? '');
+
+            if (!value || !/^[0-9]{12}$/.test(value)) {
+              return null;
+            }
+
+            return this.isValidAadhaar(value)
+              ? null
+              : { invalidAadhaar: true };
+          }
+        ]
+      ],
+      confirmAadhaar: [
         '',
         [
           Validators.required,
@@ -636,6 +654,48 @@ private getLoggedInDistrictCode(): string | null {
     this.userForm.get('aadhaar')?.setValue(input.value);
   }
 
+  allowOnlyConfirmAadhaarNumbers(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    input.value = input.value.replace(/[^0-9]/g, '').slice(0, 12);
+    this.userForm.get('confirmAadhaar')?.setValue(input.value);
+  }
+
+  isValidAadhaar(aadhaar: string): boolean {
+    const number = String(aadhaar ?? '').trim();
+    if (!/^[0-9]{12}$/.test(number)) return false;
+
+    const d = [
+      [0,1,2,3,4,5,6,7,8,9],
+      [1,2,3,4,0,6,7,8,9,5],
+      [2,3,4,0,1,7,8,9,5,6],
+      [3,4,0,1,2,8,9,5,6,7],
+      [4,0,1,2,3,9,5,6,7,8],
+      [5,9,8,7,6,0,4,3,2,1],
+      [6,5,9,8,7,1,0,4,3,2],
+      [7,6,5,9,8,2,1,0,4,3],
+      [8,7,6,5,9,3,2,1,0,4],
+      [9,8,7,6,5,4,3,2,1,0]
+    ];
+
+    const p = [
+      [0,1,2,3,4,5,6,7,8,9],
+      [1,5,7,6,2,8,3,0,9,4],
+      [5,8,0,3,7,9,6,1,4,2],
+      [8,9,1,6,0,4,3,5,2,7],
+      [9,4,5,3,1,2,6,8,7,0],
+      [4,2,8,6,5,7,3,9,0,1],
+      [2,7,9,3,8,0,6,4,1,5],
+      [7,0,4,6,9,1,3,2,5,8]
+    ];
+
+    let checksum = 0;
+    number.split('').reverse().map(Number).forEach((digit, index) => {
+      checksum = d[checksum][p[index % 8][digit]];
+    });
+
+    return checksum === 0;
+  }
+
   toggleAadhaarVisibility(): void {
     this.showAadhaar = !this.showAadhaar;
   }
@@ -804,7 +864,7 @@ private loadEditDependentLists(user: UserRecord): void {
         const item = response.data;
         console.log('Fetched User Details:', item);
         if (!item) {
-          Swal.fire('Error!', 'User details not found.', 'error');
+          Swal.fire('Information!', 'User details not found.', 'info');
           return;
         }
 
@@ -823,6 +883,7 @@ private loadEditDependentLists(user: UserRecord): void {
           phone: item.MobileNo?.trim() ?? '',
           altPhone: item.AlternateMobileNo?.trim() ?? '',
           aadhaar: item.AadhaarNo ?? '',
+          confirmAadhaar: item.AadhaarNo ?? '',
           department: String(item.DeptId ?? ''),
           designation: String(item.DesignationId ?? ''),
           district: item.DistrictId
@@ -889,6 +950,7 @@ private loadEditDependentLists(user: UserRecord): void {
     phone: '',
     altPhone: '',
     aadhaar: '',
+    confirmAadhaar: '',
 
     department: this.getLoggedInDepartmentId(),
 
@@ -1001,6 +1063,19 @@ panchayat: '0'
       return;
     }
 
+    const aadhaar = String(this.userForm.get('aadhaar')?.value ?? '').trim();
+    const confirmAadhaar = String(this.userForm.get('confirmAadhaar')?.value ?? '').trim();
+
+    if (aadhaar !== confirmAadhaar) {
+      this.userForm.get('confirmAadhaar')?.markAsTouched();
+      Swal.fire(
+        'Aadhaar Mismatch!',
+        'Aadhaar Number and Confirm Aadhaar Number must be the same.',
+        'warning'
+      );
+      return;
+    }
+
     if (this.userForm.invalid) {
       this.userForm.markAllAsTouched();
       return;
@@ -1092,12 +1167,12 @@ panchayat: '0'
 
     } else {
 
-      Swal.fire({
-        icon: 'error',
-        title: 'Failed!',
-        text: response?.message || 'Unable to save user.',
-        confirmButtonText: 'OK'
-      });
+     Swal.fire({
+      icon: 'info',
+      title: 'Information!',
+      text: response?.message || 'Unable to save user.',
+      confirmButtonText: 'OK'
+    });
 
     }
   },
@@ -1302,11 +1377,11 @@ validateDobInput(event: Event): void {
 
           } else {
 
-            Swal.fire(
-              'Failed!',
-              response.message || 'Unable to delete user.',
-              'error'
-            );
+           Swal.fire(
+          'Information!',
+          response.message || 'Unable to delete user.',
+          'info'
+        );
           }
         },
 

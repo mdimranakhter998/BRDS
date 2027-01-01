@@ -54,9 +54,35 @@ export class AdminLayout implements OnInit {
   // USER DETAILS
   // ==============================
 
-  get currentRole(): string {
-    return this.user()?.Role?.Name ?? '';
+
+get currentRole(): string {
+
+  const user = this.user();
+
+  // First get selected role from current session
+  const roleName = user?.Role?.Name;
+
+  if (roleName) {
+    return roleName;
   }
+
+  // Fallback: Find role using selected RoleId and PostingId
+  const roleId = this.auth.selectedRoleId();
+
+  const postingId = Number(
+    this.currentPosting?.UserPostingId ??
+    this.currentPosting?.Id
+  );
+
+  const role = user?.RolesPermissions?.find(
+    (item: any) =>
+      Number(item.RoleId) === Number(roleId) &&
+      Number(item.UserPostingId) === postingId
+  );
+
+  return role?.RoleName ?? 'Not Assigned';
+}
+
 
   get displayName(): string {
     const user = this.user();
@@ -101,6 +127,7 @@ export class AdminLayout implements OnInit {
   get currentDepartment(): string {
     return this.user()?.Department?.Name || 'Not Assigned';
   }
+  
 
   get currentDistrict(): string {
     const posting = this.currentPosting;
@@ -273,13 +300,16 @@ export class AdminLayout implements OnInit {
       });
     }
 
-    // if (hasPermission('TASK_RESULT_VIEW')) {
-      taskItems.push({
-        label: 'Task Report',
-        icon: 'fa-solid fa-chart-column',
-        route: '/admin/tasks/report'
-      });
-    //}
+   
+if (hasPermission('TASK_RESULT_VIEW')) {
+
+  taskItems.push({
+    label: 'Task Report',
+    icon: 'fa-solid fa-chart-column',
+    route: '/admin/tasks/report'
+  });
+
+}
 
     if (taskItems.length) {
       menu.push({

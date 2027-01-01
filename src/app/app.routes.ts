@@ -243,7 +243,7 @@ export const routes: Routes = [
           import('./pages/task/task-report/task-report')
             .then(m => m.TaskReport),
         canActivate: [permissionGuard],
-        data: { permission: 'TASK_VIEW' }
+        data: { permission: 'TASK_RESULT_VIEW' }
       },
 
       {

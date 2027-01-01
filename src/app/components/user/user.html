@@ -217,11 +217,71 @@
             <div
               class="invalid-feedback d-block"
               *ngIf="f['aadhaar'].touched && f['aadhaar'].invalid">
-              Enter a valid 12 digit Aadhaar number.
+              <span *ngIf="f['aadhaar'].hasError('required')">
+                Aadhaar number is required.
+              </span>
+              <span *ngIf="f['aadhaar'].hasError('pattern')">
+                Enter 12 digit Aadhaar number.
+              </span>
+              <span *ngIf="f['aadhaar'].hasError('invalidAadhaar')">
+                Please enter a valid Aadhaar number.
+              </span>
             </div>
             
           </div>
 
+<div class="col-12 col-md-6 col-lg-4">
+  <label>Confirm Aadhaar Number <span>*</span></label>
+
+  <div class="position-relative">
+
+    <input
+      [type]="showConfirmAadhaar ? 'text' : 'password'"
+      class="form-control"
+      formControlName="confirmAadhaar"
+      maxlength="12"
+      inputmode="numeric"
+      autocomplete="new-password"
+      placeholder="Re-enter 12 digit Aadhaar"
+      [readonly]="isEditMode"
+      (input)="allowOnlyConfirmAadhaarNumbers($event)"
+      [class.is-invalid]="
+        f['confirmAadhaar'].touched &&
+        (
+          f['confirmAadhaar'].invalid ||
+          f['confirmAadhaar'].value !== f['aadhaar'].value
+        )
+      ">
+
+    <button
+      type="button"
+      class="btn btn-link position-absolute top-50 end-0 translate-middle-y text-primary"
+      (click)="showConfirmAadhaar = !showConfirmAadhaar"
+      [attr.aria-label]="showConfirmAadhaar ? 'Hide Confirm Aadhaar' : 'Show Confirm Aadhaar'">
+
+      <i
+        [class]="showConfirmAadhaar
+          ? 'fa-solid fa-eye-slash'
+          : 'fa-solid fa-eye'">
+      </i>
+
+    </button>
+
+  </div>
+
+  <div
+    class="invalid-feedback d-block"
+    *ngIf="f['confirmAadhaar'].touched && f['confirmAadhaar'].hasError('required')">
+    Confirm Aadhaar number is required.
+  </div>
+
+  <div
+    class="invalid-feedback d-block"
+    *ngIf="f['confirmAadhaar'].touched &&
+    f['confirmAadhaar'].value !== f['aadhaar'].value">
+    Aadhaar numbers do not match.
+  </div>
+</div>
 <div class="aadhaar-notice">
   <i class="fa-solid fa-circle-info"></i>
   <span>

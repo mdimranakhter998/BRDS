@@ -367,304 +367,353 @@ export class UserPosting implements OnInit {
   }
 
   // Load primary and additional posting details
-  loadUserProfilePosting(): void {
 
-    const deptId = String(
-      this.userInfo.deptId || this.auth.deptId
-    ).trim();
+loadUserProfilePosting(): void {
 
-    const selectedUserId = String(
-      this.userInfo.userId ?? ''
-    ).trim();
+  const deptId = String(
+    this.userInfo.deptId || this.auth.deptId
+  ).trim();
 
-    if (!deptId || !selectedUserId) {
+  const selectedUserId = String(
+    this.userInfo.userId ?? ''
+  ).trim();
 
-      console.error(
-        'Department ID or Selected User ID missing:',
-        { deptId, selectedUserId }
-      );
+  if (!deptId || !selectedUserId) {
 
-      return;
-    }
+    console.error(
+      'Department ID or Selected User ID missing:',
+      { deptId, selectedUserId }
+    );
 
-    this.userInfo.deptId = deptId;
+    return;
+  }
 
-    this.profilePostingLoading = true;
+  this.userInfo.deptId = deptId;
+  this.profilePostingLoading = true;
 
-    this.masterService.getUserProfilePosting(
-      deptId,
-      selectedUserId
-    ).subscribe({
+  this.masterService.getUserProfilePosting(
+    deptId,
+    selectedUserId
+  ).subscribe({
 
-      next: (response: any) => {
+    next: (response: any) => {
 
-        console.log('posting', response);
+      console.log('User Posting API Response:', response);
 
-        const responseData =
-          response?.data ?? response?.Data ?? [];
+      const responseData =
+        response?.data ?? response?.Data ?? [];
 
-        const profile = Array.isArray(responseData)
-          ? responseData[0]
-          : responseData;
+      const profile = Array.isArray(responseData)
+        ? responseData[0]
+        : responseData;
 
-        if (!profile) {
+      if (!profile) {
 
-          this.existingAdditionalPostings = [];
+        this.existingAdditionalPostings = [];
 
-          this.primaryPosting.districtCode = '';
-          this.primaryPosting.districtName = '-';
-
-          this.isPrimaryDistrictLocked = false;
-
-          this.profilePostingLoading = false;
-
-          this.cdr.detectChanges();
-
-          return;
-        }
-
-        this.userInfo = {
-
-          ...this.userInfo,
-
-          deptId,
-
-          name: profile.Name ?? profile.name ?? '-',
-
-          email: profile.Email ?? profile.email ?? '-',
-
-          phone: profile.MobileNo ?? profile.mobileNo ?? '-'
+        this.primaryPosting = {
+          districtCode: '',
+          districtName: '-',
+          blockCode: '',
+          blockName: '-',
+          panchayatCode: '',
+          panchayatName: '-',
+          designationId: '',
+          designationName: '-',
+          officeMobileNo: '-',
+          officeEmail: '-'
         };
 
-        const postingData =
-          profile.UserPostings ??
-          profile.userPostings ??
-          profile.profilePostings;
+        this.isPrimaryDistrictLocked = false;
+        this.profilePostingLoading = false;
 
-        const postings = Array.isArray(postingData)
-          ? postingData
-          : [];
+        this.cdr.detectChanges();
+        return;
+      }
 
-        const primary = postings.find(
+      // User Information
+      this.userInfo = {
+
+        ...this.userInfo,
+
+        deptId,
+
+        name: profile.Name ?? profile.name ?? '-',
+
+        email: profile.Email ?? profile.email ?? '-',
+
+        phone: profile.MobileNo ?? profile.mobileNo ?? '-'
+      };
+
+      const postingData =
+        profile.UserPostings ??
+        profile.userPostings ??
+        profile.profilePostings;
+
+      const postings = Array.isArray(postingData)
+        ? postingData
+        : [];
+
+      // Helper: Show All when code is 0
+      const getLocationName = (
+        code: any,
+        name: any
+      ): string => {
+
+        const value = String(code ?? '').trim();
+
+        if (value === '0') {
+          return 'All';
+        }
+
+        return String(name ?? '-').trim() || '-';
+      };
+
+      // Helper: Normalize location code
+      const getLocationCode = (code: any): string => {
+
+        return String(code ?? '').trim();
+      };
+
+      // Find Primary Posting
+      const primary = postings.find(
+        (item: any) =>
+          String(
+            item.IsPrimaryPosting ??
+            item.isPrimaryPosting ??
+            ''
+          ).trim().toUpperCase() === 'Y'
+      );
+
+      // Additional Posting Details
+      this.existingAdditionalPostings = postings
+
+        .filter(
           (item: any) =>
             String(
               item.IsPrimaryPosting ??
               item.isPrimaryPosting ??
               ''
-            ).trim().toUpperCase() === 'Y'
-        );
+            ).trim().toUpperCase() === 'N'
+        )
 
-        this.existingAdditionalPostings = postings
+        .map((item: any) => {
 
-          .filter(
-            (item: any) =>
-              String(
-                item.IsPrimaryPosting ??
-                item.isPrimaryPosting ??
-                ''
-              ).trim().toUpperCase() === 'N'
-          )
-
-          .map((item: any) => {
-
-            const designation =
-              item.Designation ?? item.designation;
-
-            return {
-
-              postingId: String(
-                item.UserPostingId ??
-                item.userPostingId ??
-                item.PostingId ??
-                item.postingId ??
-                ''
-              ),
-
-              districtName:
-                item.DistrictName ??
-                item.districtName ??
-                item.District?.Name ??
-                '-',
-
-              districtCode: String(
-                item.DistrictCode ??
-                item.districtCode ??
-                item.District?.Id ??
-                ''
-              ),
-
-              blockName:
-                item.BlockName ??
-                item.blockName ??
-                item.Block?.Name ??
-                '-',
-
-              blockCode: String(
-                item.BlockCode ??
-                item.blockCode ??
-                item.Block?.Id ??
-                ''
-              ),
-
-              panchayatName:
-                item.PanchayatName ??
-                item.panchayatName ??
-                item.Panchayat?.Name ??
-                '-',
-
-              panchayatCode: String(
-                item.PanchayatCode ??
-                item.panchayatCode ??
-                item.Panchayat?.Id ??
-                ''
-              ),
-
-              designation:
-                (
-                  typeof designation === 'string'
-                    ? designation
-                    : designation?.Name
-                ) || '-',
-
-              designationId: String(
-                item.DesignationId ??
-                item.designationId ??
-                designation?.Id ??
-                ''
-              ),
-
-              officeMobileNo: String(
-                item.OfficeMobileNo ??
-                item.officeMobileNo ??
-                ''
-              ),
-
-              officeEmail: String(
-                item.OfficeEmail ??
-                item.officeEmail ??
-                ''
-              ),
-
-              isActive: this.getActiveStatus(item)
-            };
-          });
-
-        if (primary) {
+          console.log('Additional Posting:', item);
 
           const designation =
-            primary.Designation ?? primary.designation;
+            item.Designation ?? item.designation;
 
-          this.primaryPosting = {
+          const districtCode = getLocationCode(
+            item.DistrictCode
+          );
 
-            districtCode: String(
-              primary.DistrictCode ??
-              primary.districtCode ??
+          const blockCode = getLocationCode(
+            item.BlockCode
+          );
+
+          const panchayatCode = getLocationCode(
+            item.PanchayatCode
+          );
+
+          return {
+
+            postingId: String(
+              item.UserPostingId ??
+              item.userPostingId ??
+              item.PostingId ??
+              item.postingId ??
               ''
             ),
 
-            districtName:
-              primary.DistrictName ??
-              primary.districtName ??
-              '-',
-
-            blockCode: String(
-              primary.BlockCode ??
-              primary.blockCode ??
-              ''
+            districtName: getLocationName(
+              districtCode,
+              item.DistrictName
             ),
 
-            blockName:
-              primary.BlockName ??
-              primary.blockName ??
-              '-',
+            districtCode,
 
-            panchayatCode: String(
-              primary.PanchayatCode ??
-              primary.panchayatCode ??
-              ''
+            blockName: getLocationName(
+              blockCode,
+              item.BlockName
             ),
 
-            panchayatName:
-              primary.PanchayatName ??
-              primary.panchayatName ??
-              '-',
+            blockCode,
 
-            designationId: String(
-              primary.DesignationId ??
-              primary.designationId ??
-              designation?.Id ??
-              ''
+            panchayatName: getLocationName(
+              panchayatCode,
+              item.PanchayatName
             ),
 
-            designationName:
+            panchayatCode,
+
+            designation:
               (
                 typeof designation === 'string'
                   ? designation
                   : designation?.Name
               ) || '-',
 
-            officeMobileNo: String(
-              primary.OfficeMobileNo ??
-              primary.officeMobileNo ??
+            designationId: String(
+              item.DesignationId ??
+              item.designationId ??
+              designation?.Id ??
               ''
-            ).trim() ||
-              this.userInfo.phone.trim() ||
-              '-',
+            ),
+
+            officeMobileNo: String(
+              item.OfficeMobileNo ??
+              item.officeMobileNo ??
+              ''
+            ),
 
             officeEmail: String(
-              primary.OfficeEmail ??
-              primary.officeEmail ??
+              item.OfficeEmail ??
+              item.officeEmail ??
               ''
-            ).trim() ||
-              this.userInfo.email.trim() ||
-              '-'
+            ),
+
+            isActive: this.getActiveStatus(item)
           };
 
-        } else {
+        });
 
-          this.primaryPosting = {
+      // Primary Posting Details
+      if (primary) {
 
-            districtCode: '',
-            districtName: '-',
+        const designation =
+          primary.Designation ?? primary.designation;
 
-            blockCode: '',
-            blockName: '-',
-
-            panchayatCode: '',
-            panchayatName: '-',
-
-            designationId: '',
-            designationName: '-',
-
-            officeMobileNo: '-',
-            officeEmail: '-'
-          };
-        }
-
-        // Apply district rule after loading primary posting
-        this.applyPrimaryDistrictLock();
-
-        this.profilePostingLoading = false;
-
-        this.cdr.detectChanges();
-      },
-
-      error: error => {
-
-        console.error('Profile Posting API Error:', error);
-
-        this.profilePostingLoading = false;
-
-        this.cdr.detectChanges();
-
-        Swal.fire(
-          'Error!',
-          'Unable to fetch user posting details.',
-          'error'
+        const districtCode = getLocationCode(
+          primary.DistrictCode ??
+          primary.districtCode
         );
+
+        const blockCode = getLocationCode(
+          primary.BlockCode ??
+          primary.blockCode
+        );
+
+        const panchayatCode = getLocationCode(
+          primary.PanchayatCode ??
+          primary.panchayatCode
+        );
+
+        this.primaryPosting = {
+
+          districtCode,
+
+          districtName: getLocationName(
+            districtCode,
+            primary.DistrictName ??
+            primary.districtName
+          ),
+
+          blockCode,
+
+          blockName: getLocationName(
+            blockCode,
+            primary.BlockName ??
+            primary.blockName
+          ),
+
+          panchayatCode,
+
+          panchayatName: getLocationName(
+            panchayatCode,
+            primary.PanchayatName ??
+            primary.panchayatName
+          ),
+
+          designationId: String(
+            primary.DesignationId ??
+            primary.designationId ??
+            designation?.Id ??
+            ''
+          ),
+
+          designationName:
+            (
+              typeof designation === 'string'
+                ? designation
+                : designation?.Name
+            ) || '-',
+
+          officeMobileNo: String(
+            primary.OfficeMobileNo ??
+            primary.officeMobileNo ??
+            ''
+          ).trim() ||
+            this.userInfo.phone.trim() ||
+            '-',
+
+          officeEmail: String(
+            primary.OfficeEmail ??
+            primary.officeEmail ??
+            ''
+          ).trim() ||
+            this.userInfo.email.trim() ||
+            '-'
+        };
+
+      } else {
+
+        this.primaryPosting = {
+
+          districtCode: '',
+          districtName: '-',
+
+          blockCode: '',
+          blockName: '-',
+
+          panchayatCode: '',
+          panchayatName: '-',
+
+          designationId: '',
+          designationName: '-',
+
+          officeMobileNo: '-',
+          officeEmail: '-'
+        };
       }
-    });
-  }
+
+      console.log(
+        'Primary Posting:',
+        this.primaryPosting
+      );
+
+      console.log(
+        'Additional Postings:',
+        this.existingAdditionalPostings
+      );
+
+      // Apply primary district selection/locking rule
+      this.applyPrimaryDistrictLock();
+
+      this.profilePostingLoading = false;
+
+      this.cdr.detectChanges();
+    },
+
+    error: error => {
+
+      console.error(
+        'Profile Posting API Error:',
+        error
+      );
+
+      this.profilePostingLoading = false;
+
+      this.cdr.detectChanges();
+
+      Swal.fire(
+        'Error!',
+        'Unable to fetch user posting details.',
+        'error'
+      );
+    }
+  });
+}
 
   // Load designation master
   loadDesignations(): void {
@@ -713,8 +762,9 @@ export class UserPosting implements OnInit {
           ['Code'],
           ['Name']
         );
+        
 
-        this.districts = this.addAllOption(list);
+        this.districts = list;
 
         // Apply primary district rule after master is loaded
         this.applyPrimaryDistrictLock();
@@ -737,88 +787,69 @@ export class UserPosting implements OnInit {
     });
   }
 
-  /**
-   * Primary district available:
-   * Automatically select and lock it.
-   *
-   * Primary district unavailable:
-   * Enable manual district selection.
-   */
-  private applyPrimaryDistrictLock(): void {
 
-    const districtCode = String(
-      this.primaryPosting.districtCode ?? ''
-    ).trim();
+private applyPrimaryDistrictLock(): void {
 
-    // No primary district: allow manual selection
-    if (!districtCode || Number(districtCode) <= 0) {
+  const districtCode = String(
+    this.primaryPosting.districtCode ?? ''
+  ).trim();
 
-      this.isPrimaryDistrictLocked = false;
+  const blockCode = String(
+    this.primaryPosting.blockCode ?? ''
+  ).trim();
 
-      this.postingForm.patchValue({
+  const panchayatCode = String(
+    this.primaryPosting.panchayatCode ?? ''
+  ).trim();
 
-        district: null,
-        block: null,
-        panchayat: null
+  // No primary district: allow manual district selection
+  if (!districtCode || Number(districtCode) <= 0) {
 
-      }, { emitEvent: false });
+    this.isPrimaryDistrictLocked = false;
 
-      this.blockList = this.addAllOption([]);
+    this.postingForm.patchValue({
+      district: null,
+      block: null,
+      panchayat: null
+    }, { emitEvent: false });
 
-      this.panchayatList = this.addAllOption([]);
+    this.blockList = this.addAllOption([]);
+    this.panchayatList = this.addAllOption([]);
 
-      return;
-    }
-
-    // Find primary district in district master
-    const primaryDistrict = this.districts.find(
-      district =>
-        district.id !== '0' &&
-        Number(district.id) === Number(districtCode)
-    );
-
-    // If primary district is not in master, allow manual selection
-    if (!primaryDistrict) {
-
-      this.isPrimaryDistrictLocked = false;
-
-      this.postingForm.patchValue({
-
-        district: null,
-        block: null,
-        panchayat: null
-
-      }, { emitEvent: false });
-
-      this.blockList = this.addAllOption([]);
-
-      this.panchayatList = this.addAllOption([]);
-
-      return;
-    }
-
-    // Primary district exists: lock it
-    this.isPrimaryDistrictLocked = true;
-
-    const currentDistrict = String(
-      this.f['district']?.value ?? ''
-    ).trim();
-
-    if (currentDistrict !== primaryDistrict.id) {
-
-      this.postingForm.patchValue({
-
-        district: primaryDistrict.id,
-
-        block: null,
-
-        panchayat: null
-
-      }, { emitEvent: false });
-
-      this.onDistrictChange();
-    }
+    return;
   }
+
+  // Primary district exists: always lock district.
+  // Even when Block = 0 and Panchayat = 0.
+  const primaryDistrict = this.districts.find(
+    district =>
+      district.id !== '0' &&
+      Number(district.id) === Number(districtCode)
+  );
+
+  if (!primaryDistrict) {
+    this.isPrimaryDistrictLocked = false;
+
+    this.postingForm.patchValue({
+      district: null,
+      block: null,
+      panchayat: null
+    }, { emitEvent: false });
+    return;
+  }
+
+  this.isPrimaryDistrictLocked = false;
+
+  this.postingForm.patchValue({
+    district: primaryDistrict.id,
+    block: null,
+    panchayat: null
+  }, { emitEvent: false });
+
+  // Load blocks for the selected primary district
+  this.onDistrictChange();
+}
+
 
   // Load blocks based on selected district
   onDistrictChange(): void {
@@ -1128,7 +1159,7 @@ export class UserPosting implements OnInit {
                 response?.message ??
                   response?.Message ??
                   'Unable to update posting status.',
-                'error'
+                'info'
               );
             }
 
@@ -1875,7 +1906,7 @@ if (!raw.designation) {
       Swal.fire(
         'Invalid District!',
         'Please check the district selected for additional postings.',
-        'error'
+        'info'
       );
 
       return;
@@ -1952,7 +1983,7 @@ if (!raw.designation) {
               'Submission Failed!',
               response?.message ||
                 'Unable to save posting records.',
-              'error'
+              'info'
             );
 
             this.cdr.detectChanges();

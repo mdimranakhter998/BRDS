@@ -664,7 +664,7 @@ export class RolePermission implements OnInit, OnDestroy {
       Swal.fire(
         'Invalid Role',
         'Selected role is invalid.',
-        'error'
+        'info'
       );
 
       return;
@@ -746,7 +746,7 @@ export class RolePermission implements OnInit, OnDestroy {
               response?.message ??
                 response?.Message ??
                 'Permission assignment failed.',
-              'warning'
+              'info'
             );
           }
         },

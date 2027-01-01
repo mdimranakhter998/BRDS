@@ -901,7 +901,7 @@ export class UserRole implements OnInit {
       Swal.fire(
         'Invalid User',
         'Invalid user ID.',
-        'error'
+        'info'
       );
 
       return;
@@ -915,7 +915,7 @@ export class UserRole implements OnInit {
       Swal.fire(
         'Invalid Posting',
         'Invalid posting ID.',
-        'error'
+        'info'
       );
 
       return;
@@ -930,7 +930,7 @@ export class UserRole implements OnInit {
       Swal.fire(
         'Invalid Role',
         'One or more role IDs are invalid.',
-        'error'
+        'info'
       );
 
       return;
@@ -945,7 +945,7 @@ export class UserRole implements OnInit {
       Swal.fire(
         'Invalid Role',
         'Selected roles do not belong to this posting level.',
-        'error'
+        'info'
       );
 
       return;
